@@ -1,0 +1,11 @@
+// Build settings for the Loopus app target.
+// Defaults are safe placeholders for unsigned simulator builds.
+// The TestFlight lane writes Config/Overrides.xcconfig (git-ignored) with the real
+// bundle ID, team, build number and signing settings. Never commit that file.
+
+PRODUCT_BUNDLE_IDENTIFIER = com.example.loopus
+DEVELOPMENT_TEAM =
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+
+#include? "Overrides.xcconfig"

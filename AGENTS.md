@@ -1,0 +1,60 @@
+# AGENTS.md: rules for coding agents working on Loopus
+
+`SPECIFICATION.md` is the source of truth. Record any deviation as an ADR in `docs/adr/`.
+
+## Current phase
+
+**Phase 0 (infrastructure).** Do not start Phase 1 (real Nightscout connection) until the owner confirms they have installed a TestFlight build on their iPhone. Build one phase at a time, in small PRs.
+
+## Invariants (never break these)
+
+### Read-only
+- Only HTTP GET to the allowlisted Nightscout endpoints in `Packages/NightscoutClient/Sources/ReadOnlyPolicy.swift`. Every request goes through `PolicyEnforcingTransport`.
+- No generic write API, no POST/PUT/PATCH/DELETE, no direct database access, no admin secret.
+- Never send commands to Loop, change pump settings, create treatments, deliver insulin, or calculate recommended doses or therapy settings. Analytics are descriptive and retrospective.
+- Not an alarm app. Freshness thresholds are display only. Never claim continuous background monitoring.
+
+### Privacy and secrets
+- No real patient data, Nightscout URLs, tokens or exports in the repository, CI logs, CI artifacts, issues, PRs or AI prompts. Fixtures are synthetic and carry `"synthetic": true`.
+- Access tokens go in the Keychain only, never in UserDefaults, files or CI.
+- Redact credentials from URLs, logs, errors, crash reports and exports. The token-exchange URL contains the token: never log it.
+- HTTPS only, normal certificate validation, no credential-carrying cross-origin redirects.
+- No telemetry, analytics SDKs or third-party network services.
+- Signing material (`.p8`, `.p12`, profiles, match password) lives only in GitHub secrets and the private match repository.
+
+### Data correctness
+- Store glucose in mg/dL (Double); convert with 18.018 only at display. Timestamps are UTC instants; reporting intervals are half-open `[start, end)`.
+- Missing data is never zero. Unavailable metrics show as unavailable.
+- Never label scheduled or recommended insulin as delivered. Negative IOB is valid and is not negative delivery.
+- The UI never computes clinical statistics; it calls `AnalyticsCore`.
+
+## Repository structure
+
+```
+App/                   SwiftUI app (composition, views, demo store)
+Config/                xcconfig; Overrides.xcconfig is git-ignored
+Packages/              One SwiftPM package, three libraries:
+  Domain/              units, glucose types, bands, time intervals, clocks
+  AnalyticsCore/       pure deterministic calculations (depends only on Domain)
+  NightscoutClient/    read-only request policy and transport (depends only on Domain)
+Persistence/           GRDB cache (Phase 1)
+Tests/Fixtures/        synthetic JSON
+Tests/Integration/     mocked-transport tests (Phase 1)
+UITests/               XCUITest screenshots in demo mode
+fastlane/              certs and beta lanes
+.github/workflows/     core-test, ios-ci, testflight
+docs/                  BUILD.md, ADRs, metric definitions
+project.yml            XcodeGen spec (the .xcodeproj is generated, not committed)
+```
+
+Dependency direction: UI → application services → domain interfaces. Adapters implement interfaces. `AnalyticsCore` must not import UIKit, SwiftUI, GRDB or networking.
+
+## How to test
+
+- Packages (Linux, macOS, Windows with Swift 6 toolchain): `swift test --package-path Packages`
+- App and UI tests: macOS only, `xcodegen generate` then `xcodebuild test -scheme Loopus -destination 'platform=iOS Simulator,name=iPhone 17' CODE_SIGNING_ALLOWED=NO`.
+- The owner works on Windows without a Mac. CI (`core-test`, `ios-ci`) is the verification path. Do not claim something works without a green run.
+
+## PR checklist
+
+Small PR, tests, CHANGELOG entry, updated docs, screenshots (CI artifact), list of limitations and next steps, no secrets, no writes to Nightscout.

@@ -1,0 +1,33 @@
+# Builds and tests the pure Swift packages on Linux. No secrets, no network beyond checkout.
+name: core-test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: core-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    container: swift:6.2-noble
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Swift version
+        run: swift --version
+      - name: Build and test packages
+        run: swift test --package-path Packages
+      - name: Check fixtures are synthetic
+        run: |
+          for f in Tests/Fixtures/*.json; do
+            grep -q '"synthetic": true' "$f" || { echo "::error file=$f::fixture is not marked synthetic"; exit 1; }
+          done

@@ -1,0 +1,100 @@
+# Manually triggered signing and TestFlight upload. Runs only on main, only in the
+# protected "testflight" environment (add a required reviewer in repo settings).
+# Never runs for pull requests, so untrusted code never sees these secrets.
+name: testflight
+
+on:
+  workflow_dispatch:
+    inputs:
+      lane:
+        description: "certs = one-time bundle ID + certificate setup; beta = build and upload"
+        type: choice
+        options: [beta, certs]
+        default: beta
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight-deploy
+  cancel-in-progress: false
+
+env:
+  XCODE_APP: /Applications/Xcode_26.6.app
+  XCODEGEN_VERSION: 2.49.1
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    environment: testflight
+    timeout-minutes: 90
+    env:
+      TEAMID: ${{ secrets.TEAMID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+      GH_PAT: ${{ secrets.GH_PAT }}
+      BUNDLE_ID_PREFIX: ${{ vars.BUNDLE_ID_PREFIX }}
+      MATCH_REPO_NAME: ${{ vars.MATCH_REPO_NAME || 'Loopus-Match-Secrets' }}
+      LANE: ${{ inputs.lane }}
+      FASTLANE_SKIP_UPDATE_CHECK: "1"
+      FASTLANE_HIDE_CHANGELOG: "1"
+      FASTLANE_OPT_OUT_USAGE: "YES"
+    steps:
+      - name: Check owner-provided configuration
+        run: |
+          missing=""
+          for v in TEAMID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 MATCH_PASSWORD GH_PAT BUNDLE_ID_PREFIX; do
+            if [ -z "${!v}" ]; then missing="$missing $v"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing secrets/variables:$missing. Owner action required, see docs/BUILD.md."
+            exit 1
+          fi
+          case "$LANE" in beta|certs) ;; *) echo "::error::Unknown lane"; exit 1;; esac
+          echo "LOOPUS_BUNDLE_ID=${BUNDLE_ID_PREFIX}.loopus" >> "$GITHUB_ENV"
+          echo "BUILD_NUMBER=$(( ${{ github.run_number }} + ${{ vars.BUILD_NUMBER_OFFSET || 0 }} ))" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s "$XCODE_APP"
+          xcodebuild -version
+
+      - name: Install XcodeGen ${{ env.XCODEGEN_VERSION }}
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+
+      - name: Generate project
+        run: xcodegen generate
+
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: "3.4"
+
+      - name: Install fastlane
+        run: |
+          gem install bundler --no-document
+          bundle install --jobs 4
+
+      - name: Run fastlane ${{ inputs.lane }}
+        run: bundle exec fastlane ios "$LANE"
+
+      - name: Report
+        if: success()
+        run: |
+          echo "### TestFlight workflow: lane '$LANE' finished" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$LANE" = "beta" ]; then
+            echo "Build number: $BUILD_NUMBER. Check processing and install from TestFlight before treating it as done." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Clean up keychain
+        if: always()
+        run: security delete-keychain fastlane_tmp_keychain-db 2>/dev/null || true
