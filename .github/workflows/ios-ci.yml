@@ -1,0 +1,107 @@
+# Generates the Xcode project, builds unsigned for the simulator, runs package and UI tests,
+# and uploads the result bundle and synthetic screenshots. No secrets.
+name: ios-ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  XCODE_APP: /Applications/Xcode_26.6.app
+  XCODEGEN_VERSION: 2.49.1
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s "$XCODE_APP"
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen ${{ env.XCODEGEN_VERSION }}
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+
+      - name: Package tests (macOS)
+        run: swift test --package-path Packages
+
+      - name: Generate project
+        run: |
+          xcodegen --version
+          xcodegen generate
+
+      - name: Pick simulator
+        id: sim
+        run: |
+          xcrun simctl list runtimes
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          def ver(rt):
+              tail = rt.rsplit("iOS-", 1)[-1]
+              return tuple(int(p) for p in tail.split("-") if p.isdigit())
+          cands = [(ver(rt), d["name"] == "iPhone 17", d["udid"], d["name"], rt)
+                   for rt, lst in devices.items() if ".iOS-" in rt
+                   for d in lst if d["name"].startswith("iPhone")]
+          cands.sort()
+          best = cands[-1]
+          print(best[2])
+          print(f"Using {best[3]} on {best[4]}", file=sys.stderr)
+          ')
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+
+      - name: Build and test (unsigned, simulator)
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild test \
+            -project Loopus.xcodeproj \
+            -scheme Loopus \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -resultBundlePath build/Loopus.xcresult \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee build-log.txt
+
+      - name: Export screenshots
+        if: always()
+        run: |
+          if [ -d build/Loopus.xcresult ]; then
+            xcrun xcresulttool export attachments --path build/Loopus.xcresult --output-path build/screenshots || echo "attachment export failed"
+          fi
+
+      - name: Upload screenshots (synthetic data only)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshots
+          path: build/screenshots
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload result bundle and log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: xcresult
+          path: |
+            build/Loopus.xcresult
+            build-log.txt
+          if-no-files-found: warn
+          retention-days: 7
