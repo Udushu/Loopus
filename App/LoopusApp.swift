@@ -21,6 +21,13 @@ enum LaunchOptions {
         if args.contains("-UITestLightMode") { return .light }
         return nil
     }
+
+    /// `-UITestScenario <rawValue>` starts the demo in a given state (e.g. `noData`).
+    static var initialScenario: DemoScenario? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-UITestScenario"), i + 1 < args.count else { return nil }
+        return DemoScenario(rawValue: args[i + 1])
+    }
 }
 
 struct RootTabView: View {

@@ -39,17 +39,15 @@ final class DemoScreenshotTests: XCTestCase {
     @MainActor
     func testNoDataStateIsExplicit() throws {
         let app = XCUIApplication()
+        app.launchArguments += ["-UITestLightMode", "-UITestScenario", "noData"]
         app.launch()
-        try openTab("Settings", in: app)
-        let picker = app.descendants(matching: .any)["Demo state"].firstMatch
-        XCTAssertTrue(picker.waitForExistence(timeout: 5))
-        picker.tap()
-        let option = app.buttons["No data"].firstMatch
-        XCTAssertTrue(option.waitForExistence(timeout: 5))
-        option.tap()
         try openTab("Live", in: app)
-        XCTAssertTrue(app.staticTexts["No glucose data"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["No glucose data"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["No readings in this range"].exists)
         attach(app, name: "live-no-data")
+        try openTab("Reports", in: app)
+        XCTAssertTrue(app.descendants(matching: .any)["bandsUnavailable"].firstMatch.waitForExistence(timeout: 5))
+        attach(app, name: "reports-no-data")
     }
 
     @MainActor

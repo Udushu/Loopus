@@ -35,6 +35,7 @@ final class DemoStore {
 
     init(now: Date = Date()) {
         generatedAt = now
+        scenario = LaunchOptions.initialScenario ?? .fresh
         // 24 h of synthetic 5-minute readings with one 40-minute gap, so the chart shows missing data.
         baseSamples = SyntheticCGMGenerator(seed: 42).generate(endingAt: now, hours: 24, gaps: [250..<258])
     }
