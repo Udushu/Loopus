@@ -335,70 +335,76 @@ private struct GlucoseChart: View {
                 }
                 .frame(height: 220)
             } else {
-                Chart {
-                    RectangleMark(xStart: .value("Start", start), xEnd: .value("End", end),
-                                  yStart: .value("Range low", inRange.lower.value(in: unit)),
-                                  yEnd: .value("Range high", inRange.upper.value(in: unit)))
-                        .foregroundStyle(theme.range)
-                    RectangleMark(xStart: .value("Start", start), xEnd: .value("End", end),
-                                  yStart: .value("Tight low", tight.lower.value(in: unit)),
-                                  yEnd: .value("Tight high", tight.upper.value(in: unit)))
-                        .foregroundStyle(theme.tight)
-                    // One series per continuous segment, so a gap is never bridged.
-                    ForEach(segments) { segment in
-                        ForEach(segment.samples) { s in
-                            LineMark(x: .value("Time", s.measuredAt),
-                                     y: .value("Glucose", s.glucose.value(in: unit)),
-                                     series: .value("Series", "Observed \(segment.id)"))
+                // The label lanes are separate views, not padding on the chart: padding shifted the
+                // overlay's drawing against the plot frame by the padding height.
+                VStack(spacing: 0) {
+                    Color.clear.frame(height: labelLane)
+                    Chart {
+                        RectangleMark(xStart: .value("Start", start), xEnd: .value("End", end),
+                                      yStart: .value("Range low", inRange.lower.value(in: unit)),
+                                      yEnd: .value("Range high", inRange.upper.value(in: unit)))
+                            .foregroundStyle(theme.range)
+                        RectangleMark(xStart: .value("Start", start), xEnd: .value("End", end),
+                                      yStart: .value("Tight low", tight.lower.value(in: unit)),
+                                      yEnd: .value("Tight high", tight.upper.value(in: unit)))
+                            .foregroundStyle(theme.tight)
+                        // One series per continuous segment, so a gap is never bridged.
+                        ForEach(segments) { segment in
+                            ForEach(segment.samples) { s in
+                                LineMark(x: .value("Time", s.measuredAt),
+                                         y: .value("Glucose", s.glucose.value(in: unit)),
+                                         series: .value("Series", "Observed \(segment.id)"))
+                                    .foregroundStyle(theme.ink)
+                                    .lineStyle(StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+                            }
+                        }
+                        ForEach(forecast) { p in
+                            LineMark(x: .value("Time", p.date),
+                                     y: .value("Glucose", p.glucose.value(in: unit)),
+                                     series: .value("Series", "Loop forecast"))
                                 .foregroundStyle(theme.ink)
-                                .lineStyle(StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+                                .lineStyle(StrokeStyle(lineWidth: 1.4, dash: [3, 3]))
+                        }
+                        if let latest = samples.last {
+                            PointMark(x: .value("Time", latest.measuredAt), y: .value("Glucose", latest.glucose.value(in: unit)))
+                                .symbolSize(110)
+                                .foregroundStyle(theme.ground)
+                            PointMark(x: .value("Time", latest.measuredAt), y: .value("Glucose", latest.glucose.value(in: unit)))
+                                .symbolSize(40)
+                                .foregroundStyle(theme.ink)
                         }
                     }
-                    ForEach(forecast) { p in
-                        LineMark(x: .value("Time", p.date),
-                                 y: .value("Glucose", p.glucose.value(in: unit)),
-                                 series: .value("Series", "Loop forecast"))
-                            .foregroundStyle(theme.ink)
-                            .lineStyle(StrokeStyle(lineWidth: 1.4, dash: [3, 3]))
+                    .chartXScale(domain: start...end)
+                    .chartYScale(domain: yDomain)
+                    .chartXAxis {
+                        // `.aligned` keeps the first and last labels inside the plot instead of clipping them.
+                        AxisMarks(preset: .aligned, values: .stride(by: .hour, count: hours >= 24 ? 4 : hours >= 12 ? 2 : 1)) { _ in
+                            AxisTick().foregroundStyle(theme.hair)
+                            AxisValueLabel(format: .dateTime.hour(.twoDigits(amPM: .omitted)))
+                                .foregroundStyle(theme.ink2)
+                        }
                     }
-                    if let latest = samples.last {
-                        PointMark(x: .value("Time", latest.measuredAt), y: .value("Glucose", latest.glucose.value(in: unit)))
-                            .symbolSize(110)
-                            .foregroundStyle(theme.ground)
-                        PointMark(x: .value("Time", latest.measuredAt), y: .value("Glucose", latest.glucose.value(in: unit)))
-                            .symbolSize(40)
-                            .foregroundStyle(theme.ink)
-                    }
-                }
-                .chartXScale(domain: start...end)
-                .chartYScale(domain: yDomain)
-                .chartXAxis {
-                    AxisMarks(values: .stride(by: .hour, count: hours >= 24 ? 4 : hours >= 12 ? 2 : 1)) { _ in
-                        AxisTick().foregroundStyle(theme.hair)
-                        AxisValueLabel(format: .dateTime.hour(.twoDigits(amPM: .omitted)))
+                    .chartYAxis {
+                        AxisMarks(position: .trailing, values: yTicks) { value in
+                            AxisGridLine().foregroundStyle(theme.hair)
+                            AxisValueLabel {
+                                Text(axisLabel(value.as(Double.self), unit: unit))
+                            }
                             .foregroundStyle(theme.ink2)
-                    }
-                }
-                .chartYAxis {
-                    AxisMarks(position: .trailing, values: yTicks) { value in
-                        AxisGridLine().foregroundStyle(theme.hair)
-                        AxisValueLabel {
-                            Text(axisLabel(value.as(Double.self), unit: unit))
                         }
-                        .foregroundStyle(theme.ink2)
                     }
+                    .chartOverlay { proxy in
+                        ChartAnnotations(proxy: proxy, unit: unit, gaps: gaps,
+                                         latest: samples.last, forecastEnd: forecast.last, labelLane: labelLane)
+                    }
+                    .frame(height: plotHeight + 24)
+                    .accessibilityElement()
+                    .accessibilityLabel("Glucose chart, last \(hours) hours")
+                    .accessibilityValue(summary(samples: samples, gaps: gaps.count, inRange: inRange, tight: tight, unit: unit))
+                    .accessibilityIdentifier("glucoseChart")
+                    // Marker lane for gap labels.
+                    Color.clear.frame(height: gaps.isEmpty ? 0 : 22)
                 }
-                .chartOverlay { proxy in
-                    ChartAnnotations(proxy: proxy, unit: unit, gaps: gaps,
-                                     latest: samples.last, forecastEnd: forecast.last, labelLane: labelLane)
-                }
-                .frame(height: plotHeight + 24)
-                .padding(.top, labelLane)
-                .padding(.bottom, gaps.isEmpty ? 0 : 22)
-                .accessibilityElement()
-                .accessibilityLabel("Glucose chart, last \(hours) hours")
-                .accessibilityValue(summary(samples: samples, gaps: gaps.count, inRange: inRange, tight: tight, unit: unit))
-                .accessibilityIdentifier("glucoseChart")
 
                 ChartLegend(hasForecast: !forecast.isEmpty, hasGaps: !gaps.isEmpty,
                             rangeLabel: inRange.label(in: unit), tightLabel: tight.label(in: unit))
@@ -549,16 +555,25 @@ private struct ChartLegend: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        let items = Group {
+        // Lines on one row, shaded areas on the next, so the legend stays two rows high.
+        let lines = Group {
             item("Observed") { LineSwatch(dashed: false) }
             if hasForecast { item("Loop forecast") { LineSwatch(dashed: true) } }
-            item("Range \(rangeLabel)") { theme.range.overlay(Rectangle().strokeBorder(theme.hair)) }
-            item("Tight \(tightLabel)") { theme.tight }
             if hasGaps { item("No data") { MissingHatch().overlay(Rectangle().strokeBorder(theme.hair)) } }
         }
+        let areas = Group {
+            item("Range \(rangeLabel)") { theme.range.overlay(Rectangle().strokeBorder(theme.hair)) }
+            item("Tight \(tightLabel)") { theme.tight }
+        }
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 14) { items }
-            VStack(alignment: .leading, spacing: 6) { items }
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 14) { lines }
+                HStack(spacing: 14) { areas }
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                lines
+                areas
+            }
         }
         .font(.caption)
         .foregroundStyle(theme.ink2)
