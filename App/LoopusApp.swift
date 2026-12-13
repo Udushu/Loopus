@@ -6,15 +6,22 @@ struct LoopusApp: App {
     @State private var store = DemoStore()
     @AppStorage(SettingsKey.appearance) private var appearance = AppearanceSetting.system
     @AppStorage(SettingsKey.palette) private var palette = PaletteID.default
+    @AppStorage(SettingsKey.demoChosen) private var demoChosen = false
 
     var body: some Scene {
         WindowGroup {
             let theme = Theme(palette: LaunchOptions.forcedPalette ?? palette)
-            RootTabView()
-                .environment(store)
-                .environment(\.theme, theme)
-                .tint(theme.accent)
-                .preferredColorScheme(LaunchOptions.forcedColorScheme ?? appearance.colorScheme)
+            Group {
+                if LaunchOptions.showsFirstLaunch(demoChosen: demoChosen) {
+                    FirstLaunchView { demoChosen = true }
+                } else {
+                    RootTabView()
+                }
+            }
+            .environment(store)
+            .environment(\.theme, theme)
+            .tint(theme.accent)
+            .preferredColorScheme(LaunchOptions.forcedColorScheme ?? appearance.colorScheme)
         }
     }
 }
@@ -36,6 +43,15 @@ enum LaunchOptions {
     /// `-UITestPalette <id>` forces a palette (e.g. `harbour`) over the stored setting.
     static var forcedPalette: PaletteID? {
         value(after: "-UITestPalette").flatMap(PaletteID.init(rawValue:))
+    }
+
+    /// First launch shows until demo mode is chosen. UI tests skip it with `-UITestSkipFirstLaunch`
+    /// and force it with `-UITestFirstLaunch`.
+    static func showsFirstLaunch(demoChosen: Bool) -> Bool {
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("-UITestFirstLaunch") { return true }
+        if args.contains("-UITestSkipFirstLaunch") { return false }
+        return !demoChosen
     }
 
     private static func value(after flag: String) -> String? {

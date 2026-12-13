@@ -1,6 +1,6 @@
 # Handover: implement the "Field guide" interface in SwiftUI
 
-Status: ready for implementation. Owner approved the direction on 2026-12-13.
+Status: implemented on branch `phase-0/field-guide-build` (one commit per §8 step), waiting for CI. Owner approved the direction on 2026-12-13. See §11.
 Audience: the next coding agent. Read this file, then the sources below, before you change code.
 
 ## 1. Sources of truth (read in this order)
@@ -211,3 +211,15 @@ Add to `DemoScreenshotTests`:
 - VoiceOver reads the header as one element, the chart summary, each strip cell, and the palette rows as a picker.
 - `CHANGELOG.md` and `docs/BUILD.md` (if the build changed) are updated. ADR 0004 is merged.
 - No network code, no secrets, no real data.
+
+## 11. Implementation notes (2026-12-13)
+
+Built without a local Swift toolchain, so CI (`core-test`, `ios-ci`) is the first compile. Decisions made during the build:
+
+- **Refresh button (§7.1):** left out. Demo data does not change on refresh, and §3 says not to show controls that do nothing. Add it with Phase 1.
+- **"Synced 9:40" and last sync time:** left out. The demo has no sync; the status line and notes say "Demo mode" or "Offline (demo)" instead of inventing a time.
+- **Band rows (§6.7):** show the reading count from `SampleBandSummary`, not a duration, because a duration would be computed in the UI. Low hatches rise ("/"), high hatches fall ("\\"), so the two read apart without colour.
+- **Missing readings:** `SampleCoverage.missing` was added to `AnalyticsCore` so Reports does not subtract in the view.
+- **Gaps on the chart:** gaps between segments, plus the time after the newest reading when it exceeds the gap policy and there is no forecast (stale state). At most two gap labels, newest first.
+- **Reports window picker:** left out. `AnalyticsCore` computes only 24 h today, so one segment would do nothing.
+- **First launch:** stored as `demoChosen` in UserDefaults. UI tests pass `-UITestSkipFirstLaunch` (and `-UITestPalette sage`) by default.

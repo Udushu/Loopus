@@ -5,6 +5,7 @@ import XCTest
 final class DemoScreenshotTests: XCTestCase {
     private let tabs = ["Live", "Reports", "Insulin", "Analysis", "Settings"]
     private let palettes = ["sage", "harbour", "heather", "dune", "graphite"]
+    private let scenarios = ["fresh", "stale", "offline", "noData"]
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -30,18 +31,30 @@ final class DemoScreenshotTests: XCTestCase {
 
     @MainActor
     func testLiveScreenShowsDemoAndGlucose() throws {
-        let app = XCUIApplication()
-        app.launch()
+        let app = launch([])
         XCTAssertTrue(app.descendants(matching: .any)["demoBadge"].firstMatch.waitForExistence(timeout: 10))
         XCTAssertTrue(app.descendants(matching: .any)["currentGlucose"].firstMatch.exists)
         XCTAssertTrue(app.descendants(matching: .any)["freshness"].firstMatch.exists)
     }
 
+    /// One Live screenshot per demo state, in light and dark (mock screens 1–3).
+    @MainActor
+    func testLiveScenarios() throws {
+        for (appearance, flag) in [("light", "-UITestLightMode"), ("dark", "-UITestDarkMode")] {
+            for scenario in scenarios {
+                let app = launch([flag, "-UITestScenario", scenario])
+                try openTab("Live", in: app)
+                XCTAssertTrue(app.descendants(matching: .any)["currentGlucose"].firstMatch.waitForExistence(timeout: 10))
+                sleep(1)
+                attach(app, name: "\(appearance)-live-\(scenario)")
+                app.terminate()
+            }
+        }
+    }
+
     @MainActor
     func testNoDataStateIsExplicit() throws {
-        let app = XCUIApplication()
-        app.launchArguments += ["-UITestLightMode", "-UITestScenario", "noData"]
-        app.launch()
+        let app = launch(["-UITestLightMode", "-UITestScenario", "noData"])
         try openTab("Live", in: app)
         XCTAssertTrue(app.staticTexts["No glucose data"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["No readings in this range"].exists)
@@ -49,6 +62,21 @@ final class DemoScreenshotTests: XCTestCase {
         try openTab("Reports", in: app)
         XCTAssertTrue(app.descendants(matching: .any)["bandsUnavailable"].firstMatch.waitForExistence(timeout: 5))
         attach(app, name: "reports-no-data")
+    }
+
+    @MainActor
+    func testStaleReadingHasNoTrend() throws {
+        let app = launch(["-UITestLightMode", "-UITestScenario", "stale"])
+        try openTab("Live", in: app)
+        let header = app.descendants(matching: .any)["currentGlucose"].firstMatch
+        XCTAssertTrue(header.waitForExistence(timeout: 10))
+        for word in ["Rising", "Falling", "Steady", "Trend unknown"] {
+            XCTAssertFalse(header.label.contains(word), "Stale header must not state a trend: \(header.label)")
+        }
+        let freshness = app.descendants(matching: .any)["freshness"].firstMatch
+        XCTAssertTrue(freshness.exists)
+        XCTAssertTrue(freshness.label.contains("Older than 15 min"), freshness.label)
+        attach(app, name: "live-stale")
     }
 
     @MainActor
@@ -61,13 +89,35 @@ final class DemoScreenshotTests: XCTestCase {
         try paletteTour(appearance: "dark", argument: "-UITestDarkMode")
     }
 
+    @MainActor
+    func testFirstLaunch() throws {
+        for (appearance, flag) in [("light", "-UITestLightMode"), ("dark", "-UITestDarkMode")] {
+            let app = launch([flag, "-UITestFirstLaunch"], skipFirstLaunch: false)
+            XCTAssertTrue(app.buttons["exploreDemo"].waitForExistence(timeout: 10))
+            XCTAssertFalse(app.buttons["Connect Nightscout"].isEnabled, "Connecting arrives in Phase 1")
+            attach(app, name: "\(appearance)-first-launch")
+            app.terminate()
+        }
+    }
+
+    // MARK: - Helpers
+
+    /// Launches with the first-launch screen skipped and the default palette, unless told otherwise.
+    @MainActor
+    private func launch(_ arguments: [String], palette: String? = "sage", skipFirstLaunch: Bool = true) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments += arguments
+        if skipFirstLaunch { app.launchArguments.append("-UITestSkipFirstLaunch") }
+        if let palette { app.launchArguments += ["-UITestPalette", palette] }
+        app.launch()
+        return app
+    }
+
     /// Opens Settings › Palette and selects each palette, attaching a screenshot of each. Ends on Sage,
     /// because the choice is stored and later launches would otherwise start in another palette.
     @MainActor
     private func paletteTour(appearance: String, argument: String) throws {
-        let app = XCUIApplication()
-        app.launchArguments += [argument]
-        app.launch()
+        let app = launch([argument], palette: nil)
         try openTab("Settings", in: app)
         let row = app.descendants(matching: .any)["paletteRow"].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10))
@@ -83,27 +133,8 @@ final class DemoScreenshotTests: XCTestCase {
     }
 
     @MainActor
-    func testStaleReadingHasNoTrend() throws {
-        let app = XCUIApplication()
-        app.launchArguments += ["-UITestLightMode", "-UITestScenario", "stale"]
-        app.launch()
-        try openTab("Live", in: app)
-        let header = app.descendants(matching: .any)["currentGlucose"].firstMatch
-        XCTAssertTrue(header.waitForExistence(timeout: 10))
-        for word in ["Rising", "Falling", "Steady", "Trend unknown"] {
-            XCTAssertFalse(header.label.contains(word), "Stale header must not state a trend: \(header.label)")
-        }
-        let freshness = app.descendants(matching: .any)["freshness"].firstMatch
-        XCTAssertTrue(freshness.exists)
-        XCTAssertTrue(freshness.label.contains("Older than 15 min"), freshness.label)
-        attach(app, name: "live-stale")
-    }
-
-    @MainActor
     private func runTour(appearance: String, extraArguments: [String]) throws {
-        let app = XCUIApplication()
-        app.launchArguments += extraArguments
-        app.launch()
+        let app = launch(extraArguments)
         for tab in tabs {
             try openTab(tab, in: app)
             sleep(1)

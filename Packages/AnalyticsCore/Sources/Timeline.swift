@@ -82,6 +82,9 @@ public struct SampleCoverage: Sendable, Equatable {
         return min(100, Double(observed) / Double(expected) * 100)
     }
 
+    /// Expected readings that were not observed, never negative.
+    public var missing: Int { max(0, expected - observed) }
+
     /// Proposed reporting rule (not a clinical cutoff): below 70% is low confidence.
     public var isLowConfidence: Bool {
         guard let percent else { return true }
