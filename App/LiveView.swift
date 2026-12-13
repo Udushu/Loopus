@@ -10,19 +10,24 @@ struct LiveView: View {
     var body: some View {
         NavigationStack {
             TimelineView(.periodic(from: .now, by: 30)) { context in
+                let now = context.date
+                let freshness = store.freshnessPolicy.classify(sourceTimestamp: store.latest?.measuredAt, now: now)
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 14) {
                         DemoBadge()
-                        CurrentGlucoseHeader(now: context.date)
-                        Picker("Chart range", selection: $hours) {
+                        LiveNotes(freshness: freshness, now: now)
+                        CurrentGlucoseHeader(freshness: freshness, now: now)
+                        GlucoseChart(hours: hours, now: now)
+                        Picker("Chart window", selection: $hours) {
                             ForEach([3, 6, 12, 24], id: \.self) { Text("\($0) h").tag($0) }
                         }
                         .pickerStyle(.segmented)
-                        GlucoseChart(hours: hours, now: context.date)
-                        TelemetryCards()
+                        LoopStrips(now: now)
                     }
-                    .padding()
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 24)
                 }
+                .groundBackground()
             }
             .navigationTitle("Live")
             .toolbar {
@@ -32,7 +37,7 @@ struct LiveView: View {
                             ForEach(DemoScenario.allCases) { Text($0.title).tag($0) }
                         }
                     } label: {
-                        Label("Demo state", systemImage: "slider.horizontal.3")
+                        Label("Demo state", systemImage: "testtube.2")
                     }
                     .accessibilityIdentifier("demoStateMenu")
                 }
@@ -41,56 +46,125 @@ struct LiveView: View {
     }
 }
 
-private struct CurrentGlucoseHeader: View {
+// MARK: - Notes
+
+/// Offline and stale notes. Shown only in those states.
+private struct LiveNotes: View {
     @Environment(DemoStore.self) private var store
+    let freshness: Freshness
     let now: Date
 
     var body: some View {
-        let freshness = store.freshnessPolicy.classify(sourceTimestamp: store.latest?.measuredAt, now: now)
-        VStack(alignment: .leading, spacing: 6) {
-            if let latest = store.latest {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(latest.glucose.formatted(in: store.unit))
-                        .font(.system(size: 64, weight: .bold, design: .rounded))
-                        .strikethrough(freshness == .stale)
-                    Text(store.unit.symbol).font(.title3).foregroundStyle(.secondary)
-                    Text(latest.trend.arrow).font(.largeTitle)
-                        .accessibilityHidden(true)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel("Glucose \(latest.glucose.formatted(in: store.unit)) \(store.unit.symbol), \(latest.trend.spokenDescription)")
-                .accessibilityIdentifier("currentGlucose")
+        if store.scenario == .offline {
+            NoteView(kind: .warning, systemImage: "wifi.slash",
+                     title: "Offline, showing saved data",
+                     detail: store.connectionDescription)
+        }
+        if freshness == .stale, let latest = store.latest {
+            NoteView(kind: .warning, systemImage: "clock.badge.exclamationmark",
+                     title: "Newest reading is \(minutes(since: latest.measuredAt, now: now)) min old",
+                     detail: "Measured \(latest.measuredAt.formatted(date: .omitted, time: .shortened)). The time since then is missing, not filled in. Loopus is not an alarm.")
+        }
+    }
+}
 
-                Text(latest.trend.spokenDescription).font(.headline)
-                if let slope = store.measuredSlope {
-                    Text("Measured slope: \(slopeText(slope)) per 5 min")
-                        .font(.subheadline).foregroundStyle(.secondary)
+// MARK: - Header
+
+private struct CurrentGlucoseHeader: View {
+    @Environment(DemoStore.self) private var store
+    @Environment(\.theme) private var theme
+    let freshness: Freshness
+    let now: Date
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let latest = store.latest {
+                let stale = freshness == .stale
+                let age = minutes(since: latest.measuredAt, now: now)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .top, spacing: 8) {
+                        Numeral(value: latest.glucose.formatted(in: store.unit), unit: store.unit.symbol, struck: stale)
+                        Spacer(minLength: 0)
+                        FreshnessRing(freshness: freshness, trend: latest.trend, ageMinutes: age)
+                            .padding(.top, 8)
+                    }
+                    trendLine(latest: latest, stale: stale, age: age)
                 }
-                Text("Measured \(latest.measuredAt.formatted(date: .omitted, time: .shortened)), \(ageText(latest.measuredAt))")
-                    .font(.subheadline)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(spokenHeader(latest: latest, stale: stale, age: age))
+                .accessibilityIdentifier("currentGlucose")
             } else {
                 Text("No glucose data")
-                    .font(.largeTitle.bold())
+                    .font(.largeTitle.weight(.bold))
+                    .foregroundStyle(theme.ink)
                     .accessibilityIdentifier("currentGlucose")
                 Text("Nothing has been received. Missing data is never shown as zero.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline)
+                    .foregroundStyle(theme.ink2)
             }
             FreshnessLabel(freshness: freshness)
-            Label(store.connectionDescription, systemImage: store.scenario == .offline ? "wifi.slash" : "antenna.radiowaves.left.and.right.slash")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
         }
     }
 
-    private func ageText(_ date: Date) -> String {
-        let minutes = max(0, Int(now.timeIntervalSince(date) / 60))
-        return minutes == 0 ? "less than 1 minute ago" : "\(minutes) min ago"
+    @ViewBuilder
+    private func trendLine(latest: GlucoseSample, stale: Bool, age: Int) -> some View {
+        let ageText = age == 0 ? "less than 1 min ago" : "\(age) min ago"
+        if stale {
+            // No trend words on a reading older than 15 minutes.
+            Text("Measured \(latest.measuredAt.formatted(date: .omitted, time: .shortened)) · \(ageText)")
+                .font(.body)
+                .foregroundStyle(theme.ink2)
+        } else {
+            let slope = store.measuredSlope.map { " \(slopeText($0)) per 5 min ·" } ?? ""
+            Text("\(Text(latest.trend.spokenDescription).fontWeight(.semibold).foregroundStyle(theme.ink))\(Text("\(slope) \(ageText)").foregroundStyle(theme.ink2))")
+                .font(.body)
+        }
+    }
+
+    private func spokenHeader(latest: GlucoseSample, stale: Bool, age: Int) -> String {
+        var parts = ["Glucose \(latest.glucose.formatted(in: store.unit)) \(store.unit.symbol)"]
+        if !stale {
+            parts.append(latest.trend.spokenDescription)
+            if let s = store.measuredSlope { parts.append("\(slopeText(s)) \(store.unit.symbol) per 5 minutes") }
+        }
+        parts.append(age == 0 ? "less than 1 minute ago" : "\(age) minutes ago")
+        return parts.joined(separator: ", ")
     }
 
     private func slopeText(_ mgdLPerMinute: Double) -> String {
         let per5 = GlucoseValue(mgdL: abs(mgdLPerMinute) * 5)
         let sign = mgdLPerMinute < 0 ? "−" : "+"
-        return "\(sign)\(per5.formatted(in: store.unit)) \(store.unit.symbol)"
+        return "\(sign)\(per5.formatted(in: store.unit))"
+    }
+}
+
+/// The one thin numeral per screen. Wraps the unit below instead of truncating at large text sizes.
+private struct Numeral: View {
+    let value: String
+    let unit: String
+    let struck: Bool
+    @Environment(\.theme) private var theme
+    @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 96
+
+    var body: some View {
+        let s = min(size, 150)
+        let number = Text(value)
+            .font(.system(size: s, weight: .thin))
+            .monospacedDigit()
+            .tracking(-0.045 * s)
+            .foregroundStyle(theme.ink)
+            .strikethrough(struck, color: theme.ink2)
+        let unitText = Text(unit).font(.title3).foregroundStyle(theme.ink2)
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                number.fixedSize()
+                unitText.fixedSize()
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                number.fixedSize()
+                unitText
+            }
+        }
     }
 }
 
@@ -100,29 +174,125 @@ struct FreshnessLabel: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        Label("\(freshness.title) (display only, not an alarm)", systemImage: icon)
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(color)
-            .accessibilityIdentifier("freshness")
+        Label {
+            Text(text).foregroundStyle(theme.ink2)
+        } icon: {
+            Image(systemName: icon).foregroundStyle(iconColor)
+        }
+        .font(.footnote)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("freshness")
+    }
+
+    private var text: String {
+        switch freshness {
+        case .current: "Current · Display only, not an alarm"
+        case .warning: "Getting old: 10 min or more · Display only, not an alarm"
+        case .stale: "Older than 15 min — check the Dexcom app. Display only, not an alarm"
+        case .noData: "No data · Display only, not an alarm"
+        }
     }
 
     private var icon: String {
         switch freshness {
         case .current: "checkmark.circle"
-        case .warning: "clock.badge.exclamationmark"
+        case .warning: "clock"
         case .stale: "exclamationmark.triangle"
         case .noData: "questionmark.circle"
         }
     }
 
-    private var color: Color {
+    private var iconColor: Color {
         switch freshness {
         case .current: theme.accent
         case .warning, .stale: theme.high
-        case .noData: theme.low
+        case .noData: theme.ink2
         }
     }
 }
+
+// MARK: - Freshness ring
+
+/// The open ring from the logo. The gap is centred at the upper left and widens as the reading ages.
+/// Decorative: the header's spoken label already gives the trend and age.
+struct FreshnessRing: View {
+    let freshness: Freshness
+    let trend: GlucoseTrend
+    let ageMinutes: Int
+    @Environment(\.theme) private var theme
+    @ScaledMetric(relativeTo: .title) private var scaled: CGFloat = 68
+
+    var body: some View {
+        let side = min(max(scaled, 68), 68 * 1.3)
+        let k = side / 68
+        let style = ringStyle
+        ZStack {
+            Circle()
+                .trim(from: 0, to: (360 - style.gap) / 360)
+                .stroke(theme.accent, style: StrokeStyle(lineWidth: style.lineWidth * k,
+                                                         lineCap: style.dashed ? .butt : .round,
+                                                         dash: style.dashed ? [3 * k, 4 * k] : []))
+                // Angles run clockwise from 3 o'clock; the gap is centred at 215° (about 10 o'clock).
+                .rotationEffect(.degrees(215 + style.gap / 2))
+                .padding(5 * k)
+            if freshness == .stale {
+                Text("\(ageMinutes)m")
+                    .font(.system(size: 15 * k, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(theme.ink)
+            } else {
+                TrendArrow(trend: trend, size: 22 * k)
+            }
+        }
+        .frame(width: side, height: side)
+        .accessibilityHidden(true)
+    }
+
+    private var ringStyle: (gap: Double, lineWidth: CGFloat, dashed: Bool) {
+        switch freshness {
+        case .current, .noData: (48, 3.5, false)
+        case .warning: (95, 3.5, false)
+        case .stale: (150, 2, true)
+        }
+    }
+}
+
+private struct TrendArrow: View {
+    let trend: GlucoseTrend
+    let size: CGFloat
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Group {
+            switch trend {
+            case .unknown:
+                Image(systemName: "questionmark")
+            case .doubleUp, .doubleDown:
+                HStack(spacing: -size * 0.35) {
+                    Image(systemName: "arrow.right")
+                    Image(systemName: "arrow.right")
+                }
+                .rotationEffect(.degrees(angle))
+            default:
+                Image(systemName: "arrow.right").rotationEffect(.degrees(angle))
+            }
+        }
+        .font(.system(size: size, weight: .regular))
+        .foregroundStyle(theme.ink)
+    }
+
+    private var angle: Double {
+        switch trend {
+        case .doubleUp, .singleUp: -90
+        case .fortyFiveUp: -45
+        case .flat, .unknown: 0
+        case .fortyFiveDown: 45
+        case .singleDown, .doubleDown: 90
+        }
+    }
+}
+
+// MARK: - Plate chart
 
 private struct GlucoseChart: View {
     @Environment(DemoStore.self) private var store
@@ -130,6 +300,10 @@ private struct GlucoseChart: View {
     private var ranges = StoredRanges()
     let hours: Int
     let now: Date
+
+    /// Height of the lane above the plot that holds the forecast and latest labels.
+    private let labelLane: CGFloat = 44
+    private let plotHeight: CGFloat = 150
 
     init(hours: Int, now: Date) {
         self.hours = hours
@@ -142,17 +316,24 @@ private struct GlucoseChart: View {
         let segments = Timeline.continuousSegments(samples)
         let forecast = store.forecast
         let start = now.addingTimeInterval(-Double(hours) * 3600)
-        let end = forecast.last?.date ?? now
+        let end = max(now, forecast.last?.date ?? now)
         let inRange = ranges.inRange
         let tight = ranges.tightRange
-        let yMax = GlucoseValue(mgdL: 400).value(in: unit)
+        let gaps = ChartGap.find(segments: segments, latest: samples.last, hasForecast: !forecast.isEmpty, now: now)
+        let yDomain = makeYDomain(samples: samples, forecast: forecast, inRange: inRange, unit: unit)
+        let yTicks = [inRange.lower, tight.upper, inRange.upper, GlucoseValue(mgdL: 250)]
+            .map { $0.value(in: unit) }
+            .filter { yDomain.contains($0) }
 
         VStack(alignment: .leading, spacing: 8) {
-            Text("Glucose, last \(hours) h").font(.headline)
             if samples.isEmpty {
-                ContentUnavailableView("No readings in this range", systemImage: "chart.line.downtrend.xyaxis",
-                                       description: Text("Gaps are shown as missing, not as zero."))
-                    .frame(height: 220)
+                ContentUnavailableView {
+                    Label("No readings in this range", systemImage: "chart.line.downtrend.xyaxis")
+                        .foregroundStyle(theme.ink)
+                } description: {
+                    Text("Gaps are shown as missing, not as zero.").foregroundStyle(theme.ink2)
+                }
+                .frame(height: 220)
             } else {
                 Chart {
                     RectangleMark(xStart: .value("Start", start), xEnd: .value("End", end),
@@ -163,95 +344,320 @@ private struct GlucoseChart: View {
                                   yStart: .value("Tight low", tight.lower.value(in: unit)),
                                   yEnd: .value("Tight high", tight.upper.value(in: unit)))
                         .foregroundStyle(theme.tight)
+                    // One series per continuous segment, so a gap is never bridged.
                     ForEach(segments) { segment in
                         ForEach(segment.samples) { s in
                             LineMark(x: .value("Time", s.measuredAt),
                                      y: .value("Glucose", s.glucose.value(in: unit)),
                                      series: .value("Series", "Observed \(segment.id)"))
                                 .foregroundStyle(theme.ink)
-                                .lineStyle(StrokeStyle(lineWidth: 2))
+                                .lineStyle(StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
                         }
                     }
                     ForEach(forecast) { p in
                         LineMark(x: .value("Time", p.date),
                                  y: .value("Glucose", p.glucose.value(in: unit)),
-                                 series: .value("Series", "Forecast"))
+                                 series: .value("Series", "Loop forecast"))
                             .foregroundStyle(theme.ink)
-                            .lineStyle(StrokeStyle(lineWidth: 2, dash: [6, 4]))
+                            .lineStyle(StrokeStyle(lineWidth: 1.4, dash: [3, 3]))
                     }
-                    RuleMark(x: .value("Now", now))
-                        .foregroundStyle(.secondary)
-                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 2]))
+                    if let latest = samples.last {
+                        PointMark(x: .value("Time", latest.measuredAt), y: .value("Glucose", latest.glucose.value(in: unit)))
+                            .symbolSize(110)
+                            .foregroundStyle(theme.ground)
+                        PointMark(x: .value("Time", latest.measuredAt), y: .value("Glucose", latest.glucose.value(in: unit)))
+                            .symbolSize(40)
+                            .foregroundStyle(theme.ink)
+                    }
                 }
                 .chartXScale(domain: start...end)
-                .chartYScale(domain: 0...yMax)
-                .frame(height: 240)
+                .chartYScale(domain: yDomain)
+                .chartXAxis {
+                    AxisMarks(values: .stride(by: .hour, count: hours >= 24 ? 4 : hours >= 12 ? 2 : 1)) { _ in
+                        AxisTick().foregroundStyle(theme.hair)
+                        AxisValueLabel(format: .dateTime.hour(.twoDigits(amPM: .omitted)))
+                            .foregroundStyle(theme.ink2)
+                    }
+                }
+                .chartYAxis {
+                    AxisMarks(position: .trailing, values: yTicks) { value in
+                        AxisGridLine().foregroundStyle(theme.hair)
+                        AxisValueLabel {
+                            Text(axisLabel(value.as(Double.self), unit: unit))
+                        }
+                        .foregroundStyle(theme.ink2)
+                    }
+                }
+                .chartOverlay { proxy in
+                    ChartAnnotations(proxy: proxy, unit: unit, gaps: gaps,
+                                     latest: samples.last, forecastEnd: forecast.last, labelLane: labelLane)
+                }
+                .frame(height: plotHeight + 24)
+                .padding(.top, labelLane)
+                .padding(.bottom, gaps.isEmpty ? 0 : 22)
                 .accessibilityElement()
                 .accessibilityLabel("Glucose chart, last \(hours) hours")
-                .accessibilityValue(summary(samples: samples, segments: segments.count, unit: unit))
+                .accessibilityValue(summary(samples: samples, gaps: gaps.count, inRange: inRange, tight: tight, unit: unit))
                 .accessibilityIdentifier("glucoseChart")
 
-                HStack(spacing: 16) {
-                    Label("Observed (solid)", systemImage: "line.diagonal").foregroundStyle(theme.ink)
-                    if !forecast.isEmpty {
-                        Label("Forecast (dashed, demo)", systemImage: "line.diagonal").foregroundStyle(theme.ink)
-                    }
-                    Label("Range \(inRange.label(in: unit)), tight \(tight.label(in: unit))", systemImage: "rectangle.fill")
-                        .foregroundStyle(theme.ink2)
-                }
-                .font(.caption)
-                if segments.count > 1 {
-                    Text("\(segments.count - 1) gap(s) longer than 10 minutes are left blank.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
+                ChartLegend(hasForecast: !forecast.isEmpty, hasGaps: !gaps.isEmpty,
+                            rangeLabel: inRange.label(in: unit), tightLabel: tight.label(in: unit))
             }
         }
     }
 
-    private func summary(samples: [GlucoseSample], segments: Int, unit: GlucoseUnit) -> String {
+    private func makeYDomain(samples: [GlucoseSample], forecast: [ForecastPoint], inRange: UserRange, unit: GlucoseUnit) -> ClosedRange<Double> {
+        let highest = (samples.map(\.glucose.mgdL) + forecast.map(\.glucose.mgdL) + [inRange.upper.mgdL, 250]).max() ?? 250
+        let lowest = min(40, samples.map(\.glucose.mgdL).min() ?? 40)
+        return GlucoseValue(mgdL: lowest).value(in: unit)...GlucoseValue(mgdL: highest * 1.06).value(in: unit)
+    }
+
+    private func axisLabel(_ v: Double?, unit: GlucoseUnit) -> String {
+        guard let v else { return "" }
+        return unit == .mmolL ? String(format: "%.1f", v) : String(format: "%.0f", v)
+    }
+
+    private func summary(samples: [GlucoseSample], gaps: Int, inRange: UserRange, tight: UserRange, unit: GlucoseUnit) -> String {
         guard let minS = samples.min(by: { $0.glucose < $1.glucose }),
               let maxS = samples.max(by: { $0.glucose < $1.glucose }) else { return "No readings" }
-        return "\(samples.count) readings, lowest \(minS.glucose.formatted(in: unit)), highest \(maxS.glucose.formatted(in: unit)) \(unit.symbol), \(max(0, segments - 1)) gaps"
+        return "\(samples.count) readings, lowest \(minS.glucose.formatted(in: unit)), highest \(maxS.glucose.formatted(in: unit)) \(unit.symbol), \(gaps) gaps. Your range \(inRange.label(in: unit)), your tight range \(tight.label(in: unit)) \(unit.symbol)."
     }
 }
 
-private struct TelemetryCards: View {
-    @Environment(DemoStore.self) private var store
+/// An interval with no readings, longer than the gap policy allows to bridge.
+private struct ChartGap: Identifiable {
+    let start: Date
+    let end: Date
+    var id: Date { start }
+    var minutes: Int { Int((end.timeIntervalSince(start) / 60).rounded()) }
+
+    static func find(segments: [ContinuousSegment], latest: GlucoseSample?, hasForecast: Bool, now: Date) -> [ChartGap] {
+        var gaps: [ChartGap] = []
+        for (a, b) in zip(segments, segments.dropFirst()) {
+            if let end = a.samples.last?.measuredAt, let next = b.samples.first?.measuredAt {
+                gaps.append(ChartGap(start: end, end: next))
+            }
+        }
+        // Time after the newest reading counts as missing once it exceeds the gap policy.
+        if !hasForecast, let latest, now.timeIntervalSince(latest.measuredAt) > GapPolicy.default.maxBridgedGap {
+            gaps.append(ChartGap(start: latest.measuredAt, end: now))
+        }
+        return gaps
+    }
+}
+
+/// Hatched gaps and leader labels, drawn over the plot. At most four labels, in fixed rows, so they never overlap.
+private struct ChartAnnotations: View {
+    let proxy: ChartProxy
+    let unit: GlucoseUnit
+    let gaps: [ChartGap]
+    let latest: GlucoseSample?
+    let forecastEnd: ForecastPoint?
+    let labelLane: CGFloat
+    @Environment(\.theme) private var theme
+    @Environment(\.displayScale) private var displayScale
+
+    private struct Leader: Identifiable {
+        let id: String
+        let text: String
+        let x: CGFloat
+        /// Top of the label.
+        let labelY: CGFloat
+        /// Where the leader line ends.
+        let lineFrom: CGFloat
+        let lineTo: CGFloat
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Loop and pump status (demo values)").font(.headline)
-            if store.scenario == .noData {
-                Text("No device status received.").foregroundStyle(.secondary)
-            } else {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 140))], spacing: 12) {
-                    StatCard(title: "IOB", value: "−0.15 U", note: "Negative IOB is valid")
-                    StatCard(title: "COB", value: "12 g", note: nil)
-                    StatCard(title: "Eventual", value: store.forecast.last.map { "\($0.glucose.formatted(in: store.unit)) \(store.unit.symbol)" } ?? "Unknown", note: "Forecast")
-                    StatCard(title: "Loop cycle", value: "3 min ago", note: nil)
-                    StatCard(title: "Reservoir", value: "Unknown", note: "Not reported")
-                    StatCard(title: "Pod", value: "Unknown", note: "Not reported")
+        GeometryReader { geo in
+            if let frame = proxy.plotFrame {
+                let plot = geo[frame]
+                let hatches = gaps.compactMap { rect(for: $0, in: plot) }
+                let leaders = makeLeaders(plot: plot, height: geo.size.height)
+                ZStack(alignment: .topLeading) {
+                    ForEach(hatches.indices, id: \.self) { i in
+                        MissingHatch()
+                            .frame(width: hatches[i].width, height: hatches[i].height)
+                            .offset(x: hatches[i].minX, y: hatches[i].minY)
+                    }
+                    Path { p in
+                        for l in leaders {
+                            p.move(to: CGPoint(x: l.x, y: l.lineFrom))
+                            p.addLine(to: CGPoint(x: l.x, y: l.lineTo))
+                        }
+                    }
+                    .stroke(theme.ink, lineWidth: 1 / displayScale)
+                    ForEach(leaders) { l in
+                        Text(l.text)
+                            .plateLabel()
+                            .lineLimit(1)
+                            .fixedSize()
+                            .alignmentGuide(.leading) { d in
+                                // Right edge on the leader, kept inside the chart.
+                                -min(max(l.x - d.width + 4, 0), max(geo.size.width - d.width, 0))
+                            }
+                            .alignmentGuide(.top) { _ in -l.labelY }
+                    }
                 }
+                .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func rect(for gap: ChartGap, in plot: CGRect) -> CGRect? {
+        guard let x0 = proxy.position(forX: gap.start), let x1 = proxy.position(forX: gap.end) else { return nil }
+        let lo = max(0, min(x0, x1)), hi = min(plot.width, max(x0, x1))
+        guard hi > lo else { return nil }
+        return CGRect(x: plot.minX + lo, y: plot.minY, width: hi - lo, height: plot.height)
+    }
+
+    private func point(_ date: Date, _ value: GlucoseValue, in plot: CGRect) -> CGPoint? {
+        guard let x = proxy.position(forX: date), let y = proxy.position(forY: value.value(in: unit)) else { return nil }
+        return CGPoint(x: plot.minX + x, y: plot.minY + y)
+    }
+
+    private func makeLeaders(plot: CGRect, height: CGFloat) -> [Leader] {
+        var result: [Leader] = []
+        let row1 = plot.minY - labelLane + 2
+        let row2 = plot.minY - labelLane + 22
+        if let f = forecastEnd, let p = point(f.date, f.glucose, in: plot) {
+            result.append(Leader(id: "forecast", text: "Loop forecast \(f.glucose.formatted(in: unit))",
+                                 x: p.x, labelY: row1, lineFrom: row1 + 14, lineTo: p.y - 3))
+        }
+        if let s = latest, let p = point(s.measuredAt, s.glucose, in: plot) {
+            let time = s.measuredAt.formatted(date: .omitted, time: .shortened)
+            result.append(Leader(id: "latest", text: "Latest \(s.glucose.formatted(in: unit)) · \(s.source) \(time)",
+                                 x: p.x - 1, labelY: row2, lineFrom: row2 + 14, lineTo: p.y - 5))
+        }
+        // Gap labels sit in the marker lane below the axis. Newest two at most.
+        for gap in gaps.suffix(2) {
+            guard let r = rect(for: gap, in: plot) else { continue }
+            let labelY = height + 6
+            result.append(Leader(id: "gap-\(gap.start.timeIntervalSince1970)", text: "No data \(gap.minutes) min",
+                                 x: r.midX, labelY: labelY, lineFrom: plot.maxY, lineTo: labelY))
+        }
+        return result
+    }
+}
+
+private struct ChartLegend: View {
+    let hasForecast: Bool
+    let hasGaps: Bool
+    let rangeLabel: String
+    let tightLabel: String
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        let items = Group {
+            item("Observed") { LineSwatch(dashed: false) }
+            if hasForecast { item("Loop forecast") { LineSwatch(dashed: true) } }
+            item("Range \(rangeLabel)") { theme.range.overlay(Rectangle().strokeBorder(theme.hair)) }
+            item("Tight \(tightLabel)") { theme.tight }
+            if hasGaps { item("No data") { MissingHatch().overlay(Rectangle().strokeBorder(theme.hair)) } }
+        }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 14) { items }
+            VStack(alignment: .leading, spacing: 6) { items }
+        }
+        .font(.caption)
+        .foregroundStyle(theme.ink2)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func item<S: View>(_ text: String, @ViewBuilder swatch: () -> S) -> some View {
+        HStack(spacing: 5) {
+            swatch().frame(width: 16, height: 10)
+            Text(text).lineLimit(1).fixedSize()
+        }
+    }
+}
+
+private struct LineSwatch: View {
+    let dashed: Bool
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Canvas { context, size in
+            var p = Path()
+            p.move(to: CGPoint(x: 0, y: size.height / 2))
+            p.addLine(to: CGPoint(x: size.width, y: size.height / 2))
+            context.stroke(p, with: .color(theme.ink),
+                           style: StrokeStyle(lineWidth: dashed ? 1.4 : 1.8, dash: dashed ? [3, 3] : []))
+        }
+    }
+}
+
+// MARK: - Loop strips
+
+private struct LoopStrips: View {
+    @Environment(DemoStore.self) private var store
+    @Environment(\.theme) private var theme
+    let now: Date
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let status = store.deviceStatus {
+                RuledStrip(cells: loopCells(status))
+                RuledStrip(cells: pumpCells(status))
+                Text("Demo device status: synthetic values, not from a pump. \(store.connectionDescription)")
+                    .font(.footnote)
+                    .foregroundStyle(theme.ink2)
+            } else {
+                Hairline()
+                Text("No device status received. \(store.connectionDescription)")
+                    .font(.footnote)
+                    .foregroundStyle(theme.ink2)
             }
         }
     }
+
+    private func loopCells(_ s: DemoDeviceStatus) -> [StripCell] {
+        let unit = store.unit
+        let iob: StripCell = s.iobUnits.map { v in
+            StripCell(label: "IOB", value: signed(v, digits: 2), unit: "U",
+                      note: v < 0 ? "negative is valid" : nil,
+                      spoken: "\(v < 0 ? "minus " : "")\(String(format: "%.2f", abs(v))) units")
+        } ?? unavailable("IOB")
+        let cob: StripCell = s.cobGrams.map { StripCell(label: "COB", value: String(format: "%.0f", $0), unit: "g", spoken: "\(Int($0)) grams") }
+            ?? unavailable("COB")
+        let eventual: StripCell = store.forecast.last.map {
+            StripCell(label: "Eventual", value: $0.glucose.formatted(in: unit), note: "\(unit.symbol) · forecast",
+                      spoken: "\($0.glucose.formatted(in: unit)) \(unit.symbol)")
+        } ?? unavailable("Eventual")
+        let loop: StripCell = s.loopCompletedAt.map {
+            let m = minutes(since: $0, now: now)
+            return StripCell(label: "Loop", value: "\(m)", unit: "min", note: "last cycle", spoken: "\(m) minutes ago")
+        } ?? unavailable("Loop")
+        return [iob, cob, eventual, loop]
+    }
+
+    private func pumpCells(_ s: DemoDeviceStatus) -> [StripCell] {
+        [
+            s.tempBasalUnitsPerHour.map { StripCell(label: "Temp basal", value: String(format: "%.2f", $0), unit: "U/h") }
+                ?? notReported("Temp basal"),
+            s.reservoirUnits.map { StripCell(label: "Reservoir", value: String(format: "%.0f", $0), unit: "U") }
+                ?? notReported("Reservoir"),
+            s.podExpiresAt.map { StripCell(label: "Pod", value: $0.formatted(date: .omitted, time: .shortened), note: "expires") }
+                ?? notReported("Pod"),
+        ]
+    }
+
+    private func unavailable(_ label: String) -> StripCell {
+        StripCell(label: label, value: "—", note: "unavailable", spoken: "unavailable")
+    }
+
+    private func notReported(_ label: String) -> StripCell {
+        StripCell(label: label, value: "—", note: "not reported", spoken: "not reported")
+    }
+
+    private func signed(_ v: Double, digits: Int) -> String {
+        let text = String(format: "%.\(digits)f", abs(v))
+        return v < 0 ? "−\(text)" : text
+    }
 }
 
-struct StatCard: View {
-    @Environment(\.theme) private var theme
-    let title: String
-    let value: String
-    let note: String?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
-            Text(value).font(.title3.weight(.semibold))
-            if let note { Text(note).font(.caption2).foregroundStyle(.secondary) }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .overlay(alignment: .top) { Hairline() }
-        .accessibilityElement(children: .combine)
-    }
+/// Whole minutes between a source timestamp and now, never negative.
+func minutes(since date: Date, now: Date) -> Int {
+    max(0, Int(now.timeIntervalSince(date) / 60))
 }

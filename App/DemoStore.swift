@@ -22,6 +22,16 @@ enum DemoScenario: String, CaseIterable, Identifiable {
     }
 }
 
+/// Synthetic Loop device status. Optional fields are "not reported" in the demo.
+struct DemoDeviceStatus {
+    let iobUnits: Double?
+    let cobGrams: Double?
+    let loopCompletedAt: Date?
+    let tempBasalUnitsPerHour: Double?
+    let reservoirUnits: Double?
+    let podExpiresAt: Date?
+}
+
 /// Holds synthetic demo data. Phase 0 has no network access and no persistence of health data.
 @MainActor
 @Observable
@@ -68,6 +78,24 @@ final class DemoStore {
         switch scenario {
         case .offline: "Offline (demo). Showing cached synthetic data."
         default: "Demo mode. Not connected to Nightscout."
+        }
+    }
+
+    /// Synthetic Loop and pump status for the demo, or nil when no device status was received.
+    /// Values the demo does not have stay nil and show as unavailable, never as zero.
+    var deviceStatus: DemoDeviceStatus? {
+        switch scenario {
+        case .noData:
+            nil
+        case .fresh, .stale, .offline:
+            DemoDeviceStatus(
+                iobUnits: -0.15,
+                cobGrams: 12,
+                loopCompletedAt: latest?.measuredAt,
+                tempBasalUnitsPerHour: nil,
+                reservoirUnits: nil,
+                podExpiresAt: nil
+            )
         }
     }
 

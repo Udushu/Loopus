@@ -12,4 +12,7 @@
 - App icon: owner's wolf artwork (`docs/brand/loopus-source.png`), cropped to centre the artwork and scaled to an opaque 1024 px PNG.
 - Design: "Field guide" direction approved. `DESIGN.md` (tokens, five palettes, light and dark), `.impeccable/design.json`, redrawn `mocks/screens.html`, and the SwiftUI build handover `docs/design/field-guide-implementation.md`.
 - `DesignSystem` library (ADR 0004): five palettes in light and dark, fixed low and high colours, WCAG contrast tests that run on Linux.
+- Theme: `App/Theme` maps the tokens to dynamic SwiftUI colours, provided as `@Environment(\.theme)`. Appearance (System, Light, Dark) and palette are stored display preferences; the root tint is the palette accent. UI tests can force a palette with `-UITestPalette <id>`. No system colours remain in `App/`.
+- `UserRange` in `Domain` (ADR 0003) with tests. Settings edits "your range" and "your tight range" with steppers and an inline message when the tight range is not inside the in range. The Live chart shades both.
+- Live redesign: thin numeral, freshness ring (gap widens at 10 and 15 min; age replaces the arrow when stale), status line, offline and stale notes, plate chart with hatched gaps and leader labels, and ruled Loop and pump strips. Demo device values now come from `DemoStore`.
 - Tooling: impeccable design skill for GitHub Copilot (`.github/skills`, `.github/agents`, `.github/hooks`) and Claude Code (`.claude/skills`), with an agent handoff in `docs/design/impeccable-agent-handoff.md`.
