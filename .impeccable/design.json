@@ -1,0 +1,446 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-13T17:52:36.859Z",
+  "title": "Design System: Loopus",
+  "extensions": {
+    "colorMeta": {
+      "fog-ground": {
+        "role": "neutral",
+        "displayName": "Fog Ground",
+        "canonical": "#EEF0EC",
+        "dark": "night-ground"
+      },
+      "fog-plate": {
+        "role": "neutral",
+        "displayName": "Fog Plate",
+        "canonical": "#F7F8F5",
+        "dark": "night-plate"
+      },
+      "wolf-ink": {
+        "role": "neutral",
+        "displayName": "Wolf Ink",
+        "canonical": "#1B2629",
+        "dark": "night-ink"
+      },
+      "lichen-ink": {
+        "role": "neutral",
+        "displayName": "Lichen Ink",
+        "canonical": "#55625D",
+        "dark": "night-lichen"
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#C6CDC7",
+        "dark": "night-hairline"
+      },
+      "moss-range": {
+        "role": "tertiary",
+        "displayName": "Moss Range",
+        "canonical": "#DCE3DB",
+        "dark": "night-range"
+      },
+      "moss-tight": {
+        "role": "tertiary",
+        "displayName": "Moss Tight",
+        "canonical": "#C2CFC3",
+        "dark": "night-tight"
+      },
+      "sage": {
+        "role": "primary",
+        "displayName": "Sage",
+        "canonical": "#4F7559",
+        "dark": "night-sage",
+        "tonalRamp": [
+          "#1C2B20",
+          "#2C4232",
+          "#3D5A45",
+          "#4F7559",
+          "#668A70",
+          "#7F9C86",
+          "#A9BFAE",
+          "#DCE6DE"
+        ]
+      },
+      "sage-soft": {
+        "role": "primary",
+        "displayName": "Sage Soft",
+        "canonical": "#7F9C86",
+        "dark": "night-sage-soft"
+      },
+      "rust-low": {
+        "role": "secondary",
+        "displayName": "Rust",
+        "canonical": "#8E4A3E",
+        "dark": "night-low",
+        "tonalRamp": [
+          "#2E1713",
+          "#4F2820",
+          "#6E392F",
+          "#8E4A3E",
+          "#A9695C",
+          "#C28D82",
+          "#D9B4AC",
+          "#F2E1DD"
+        ]
+      },
+      "rust-wash": {
+        "role": "secondary",
+        "displayName": "Rust Wash",
+        "canonical": "#EAD5CE",
+        "dark": "night-low-wash"
+      },
+      "ochre-high": {
+        "role": "secondary",
+        "displayName": "Ochre",
+        "canonical": "#7A6230",
+        "dark": "night-high",
+        "tonalRamp": [
+          "#2A2110",
+          "#44371B",
+          "#5F4C25",
+          "#7A6230",
+          "#977D4B",
+          "#B39C70",
+          "#CFBE9C",
+          "#EEE6D3"
+        ]
+      },
+      "ochre-wash": {
+        "role": "secondary",
+        "displayName": "Ochre Wash",
+        "canonical": "#ECE3CC",
+        "dark": "night-high-wash"
+      }
+    },
+    "typographyMeta": {
+      "numeral": {
+        "displayName": "Numeral",
+        "purpose": "The current glucose on Live. One per screen."
+      },
+      "bignum": {
+        "displayName": "Big number",
+        "purpose": "Lead figure on summary screens such as Insulin."
+      },
+      "large-title": {
+        "displayName": "Large title",
+        "purpose": "iOS navigation title."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Values in ruled strips."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Rows, buttons, trend line."
+      },
+      "subheadline": {
+        "displayName": "Subheadline",
+        "purpose": "List rows, section titles."
+      },
+      "footnote": {
+        "displayName": "Footnote",
+        "purpose": "Explanations, sources and ages."
+      },
+      "plate-label": {
+        "displayName": "Plate label",
+        "purpose": "Uppercase label above a value, table headings, chart leaders. Smallest text."
+      }
+    },
+    "shadows": [
+      {
+        "name": "segment-selected",
+        "value": "0 1px 3px rgba(0,0,0,.12)",
+        "purpose": "Native selected segment only."
+      },
+      {
+        "name": "icon-tile",
+        "value": "0 12px 32px rgba(0,0,0,.14)",
+        "purpose": "App icon on the first-launch screen only."
+      }
+    ],
+    "motion": [
+      {
+        "name": "theme-change",
+        "value": "system",
+        "purpose": "Light and dark follow the system appearance; no custom motion is defined yet."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "390pt"
+      }
+    ],
+    "freshness": {
+      "currentGapDeg": 48,
+      "warnAfterMin": 10,
+      "warnGapDeg": 95,
+      "staleAfterMin": 15,
+      "staleGapDeg": 150,
+      "staleDashed": true
+    },
+    "palettes": {
+      "default": "sage",
+      "appliesTo": [
+        "ground",
+        "plate",
+        "ink",
+        "ink-2",
+        "hair",
+        "sage",
+        "sage-soft",
+        "range",
+        "tight"
+      ],
+      "fixed": [
+        "low",
+        "low-wash",
+        "high",
+        "high-wash"
+      ],
+      "options": [
+        {
+          "id": "sage",
+          "name": "Sage",
+          "note": "From the logo ring. Default.",
+          "light": {
+            "ground": "#EEF0EC",
+            "plate": "#F7F8F5",
+            "ink": "#1B2629",
+            "ink2": "#55625D",
+            "hair": "#C6CDC7",
+            "accent": "#4F7559",
+            "soft": "#7F9C86",
+            "range": "#DCE3DB",
+            "tight": "#C2CFC3"
+          },
+          "dark": {
+            "ground": "#0D1315",
+            "plate": "#151D20",
+            "ink": "#E3E8E4",
+            "ink2": "#9AA6A0",
+            "hair": "#2A3538",
+            "accent": "#93B79D",
+            "soft": "#5F7F68",
+            "range": "#16211D",
+            "tight": "#25392E"
+          }
+        },
+        {
+          "id": "harbour",
+          "name": "Harbour",
+          "note": "Cool slate and sea mist.",
+          "light": {
+            "ground": "#ECEFF1",
+            "plate": "#F6F8F9",
+            "ink": "#1A2530",
+            "ink2": "#53606B",
+            "hair": "#C4CCD2",
+            "accent": "#46657F",
+            "soft": "#7D93A6",
+            "range": "#D9E1E7",
+            "tight": "#BECBD6"
+          },
+          "dark": {
+            "ground": "#0C1217",
+            "plate": "#141C23",
+            "ink": "#E2E7EB",
+            "ink2": "#98A4AE",
+            "hair": "#28333C",
+            "accent": "#8FAAC2",
+            "soft": "#5A7187",
+            "range": "#141F28",
+            "tight": "#21313E"
+          }
+        },
+        {
+          "id": "heather",
+          "name": "Heather",
+          "note": "Grey violet, like dusk on moorland.",
+          "light": {
+            "ground": "#EFEEF1",
+            "plate": "#F8F7F9",
+            "ink": "#221F2B",
+            "ink2": "#5D5868",
+            "hair": "#CBC7D1",
+            "accent": "#685A7C",
+            "soft": "#9488A5",
+            "range": "#E1DDE7",
+            "tight": "#CCC4D7"
+          },
+          "dark": {
+            "ground": "#121016",
+            "plate": "#1A1720",
+            "ink": "#E7E4EB",
+            "ink2": "#A39DAD",
+            "hair": "#302B38",
+            "accent": "#B3A5C6",
+            "soft": "#75688A",
+            "range": "#1E1A27",
+            "tight": "#312940"
+          }
+        },
+        {
+          "id": "dune",
+          "name": "Dune",
+          "note": "Warm sand and juniper.",
+          "light": {
+            "ground": "#F1EEE8",
+            "plate": "#F9F7F3",
+            "ink": "#2A2620",
+            "ink2": "#645D52",
+            "hair": "#D3CCC0",
+            "accent": "#5F6B48",
+            "soft": "#939C7E",
+            "range": "#E4E2D6",
+            "tight": "#D0D1BE"
+          },
+          "dark": {
+            "ground": "#14120F",
+            "plate": "#1D1A16",
+            "ink": "#EAE6DF",
+            "ink2": "#A8A196",
+            "hair": "#36312A",
+            "accent": "#AEB892",
+            "soft": "#737C5C",
+            "range": "#1D1E16",
+            "tight": "#2C2F21"
+          }
+        },
+        {
+          "id": "graphite",
+          "name": "Graphite",
+          "note": "Almost monochrome. The quietest.",
+          "light": {
+            "ground": "#EEEEED",
+            "plate": "#F8F8F7",
+            "ink": "#1E1F21",
+            "ink2": "#5B5D60",
+            "hair": "#CACBCB",
+            "accent": "#3F4A52",
+            "soft": "#81888D",
+            "range": "#E0E1E1",
+            "tight": "#C9CBCC"
+          },
+          "dark": {
+            "ground": "#0F1011",
+            "plate": "#18191B",
+            "ink": "#E6E6E5",
+            "ink2": "#A0A2A4",
+            "hair": "#2E3033",
+            "accent": "#B9C1C7",
+            "soft": "#6C7378",
+            "range": "#191B1D",
+            "tight": "#282B2E"
+          }
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main action, such as Connect Nightscout.",
+      "html": "<button class=\"ds-btn-primary\">Connect Nightscout</button>",
+      "css": ".ds-btn-primary{min-height:50px;width:100%;border:0;border-radius:12px;background:#1B2629;color:#EEF0EC;font:600 17px -apple-system,system-ui,sans-serif;cursor:pointer}.ds-btn-primary:hover{background:#2A3A3E}.ds-btn-primary:focus-visible{outline:2px solid #4F7559;outline-offset:2px}.ds-btn-primary:active{background:#000}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Second action, such as Explore with synthetic data.",
+      "html": "<button class=\"ds-btn-secondary\">Explore with synthetic data</button>",
+      "css": ".ds-btn-secondary{min-height:50px;width:100%;border:1px solid #1B2629;border-radius:12px;background:transparent;color:#1B2629;font:600 17px -apple-system,system-ui,sans-serif;cursor:pointer}.ds-btn-secondary:hover{background:#F7F8F5}.ds-btn-secondary:focus-visible{outline:2px solid #4F7559;outline-offset:2px}.ds-btn-secondary:active{background:#DCE3DB}"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "nav",
+      "refersTo": "segmented-control",
+      "description": "Time window selector.",
+      "html": "<div class=\"ds-seg\" role=\"tablist\"><button>3 h</button><button class=\"on\" aria-selected=\"true\">6 h</button><button>12 h</button><button>24 h</button></div>",
+      "css": ".ds-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:rgba(27,38,41,.07);border-radius:9px;padding:2px;font:500 13px -apple-system,system-ui,sans-serif}.ds-seg button{min-height:32px;border:0;border-radius:7px;background:transparent;color:#1B2629;font:inherit;cursor:pointer}.ds-seg button:hover{background:rgba(27,38,41,.05)}.ds-seg button:focus-visible{outline:2px solid #4F7559}.ds-seg button.on{background:#F7F8F5;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}"
+    },
+    {
+      "name": "Ruled Strip",
+      "kind": "custom",
+      "description": "Two to four data columns with hairlines.",
+      "html": "<div class=\"ds-strip\"><div><span>IOB</span><b>−0.15<small>U</small></b><em>negative is valid</em></div><div><span>COB</span><b>12<small>g</small></b><em>on board</em></div><div><span>Eventual</span><b>7.6</b><em>Loop forecast</em></div></div>",
+      "css": ".ds-strip{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #C6CDC7;border-bottom:1px solid #C6CDC7;font-family:-apple-system,system-ui,sans-serif;color:#1B2629}.ds-strip>div{padding:10px 8px}.ds-strip>div+div{border-left:1px solid #C6CDC7}.ds-strip span{display:block;font:600 11px/1 inherit;letter-spacing:.08em;text-transform:uppercase;color:#55625D}.ds-strip b{display:block;font-weight:400;font-size:22px;margin-top:6px;font-variant-numeric:tabular-nums}.ds-strip small{font-size:13px;color:#55625D;margin-left:2px}.ds-strip em{font-style:normal;font-size:11px;color:#55625D}"
+    },
+    {
+      "name": "Grouped List",
+      "kind": "card",
+      "refersTo": "grouped-list",
+      "description": "Native inset grouped rows in Settings.",
+      "html": "<div class=\"ds-group\"><a class=\"ds-row\" href=\"#\">Your range<span>4.0–10.0 ›</span></a><a class=\"ds-row\" href=\"#\">Your tight range<span>4.0–8.0 ›</span></a></div>",
+      "css": ".ds-group{background:#F7F8F5;border-radius:12px;border:1px solid rgba(198,205,199,.6);font:400 15px -apple-system,system-ui,sans-serif}.ds-row{min-height:46px;display:flex;justify-content:space-between;align-items:center;padding:10px 16px;color:#1B2629;text-decoration:none}.ds-row+.ds-row{border-top:1px solid #C6CDC7}.ds-row span{color:#55625D}.ds-row:hover{background:#EEF0EC}.ds-row:focus-visible{outline:2px solid #4F7559;outline-offset:-2px}.ds-row:active{background:#DCE3DB}"
+    },
+    {
+      "name": "Flag",
+      "kind": "chip",
+      "refersTo": "flag",
+      "description": "Confounder marker on a meal row.",
+      "html": "<span class=\"ds-flag\">⚠ Overlaps another meal</span>",
+      "css": ".ds-flag{display:inline-flex;gap:5px;align-items:center;font:600 11px -apple-system,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7A6230;border:1px solid currentColor;padding:1px 7px;border-radius:4px}"
+    },
+    {
+      "name": "Freshness Ring",
+      "kind": "custom",
+      "description": "Open sage ring from the logo; the gap widens with age.",
+      "html": "<svg class=\"ds-ring\" viewBox=\"0 0 64 64\" width=\"64\" height=\"64\" role=\"img\" aria-label=\"Current, rising slowly\"><path d=\"M14.5 46.2 A26 26 0 1 1 25.3 57.1\" fill=\"none\" stroke=\"#4F7559\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M24 40 L40 24 M28 24 H40 V36\" fill=\"none\" stroke=\"#1B2629\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+      "css": ".ds-ring{display:block}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Field Guide Plate",
+    "overview": "Every Loopus screen is drawn like a plate in a naturalist's field guide: a fog-grey ground, wolf-ink linework, a thin hand-set numeral, and small-caps labels joined to the data by fine leader lines. The plate does not decorate the reading. It explains it: the source, the age, the band and the gaps are all labelled where they sit.\n\nThe world comes from the app icon. The wolf gives the ink. The open green ring around it gives the freshness ring on Live, and its green is muted to sage for the rest of the interface. Dark mode is the same plate at night in a forest, not an inverted light mode: deep green-black ground, pale lichen ink, moss tints that keep their order.\n\nThis rejects the rounded health card, the hospital chart, the fitness dashboard and anything playful. There are no filled cards, no gradients, no shadows on content, and no colour used for decoration.",
+    "keyCharacteristics": [
+      "One thin numeral per screen carries the main reading. Everything else is smaller and quieter.",
+      "One-pixel hairline rules and ruled strips divide the content. No boxes and no cards.",
+      "Leader lines with small-caps labels attach the explanation to the chart point it explains.",
+      "Neutral greys with a green cast, one muted sage accent, and rust and ochre only where glucose is low or high.",
+      "Missing data is drawn as hatching, never as a blank or a zero."
+    ],
+    "rules": [
+      {
+        "name": "The Fixed Meaning Rule",
+        "body": "A palette may change the neutrals, the accent and the range tints, but never the low and high colours. Glucose meaning must look the same whichever palette is chosen. A new palette is accepted only when it is muted (low chroma), has both a light and a dark version, and passes 4.5:1 for secondary and accent text.",
+        "section": "colors"
+      },
+      {
+        "name": "The Earth Tones Mean Glucose Rule",
+        "body": "Rust and ochre appear only where they carry the low or high meaning, or an error or warning. They are never decoration, and always come with a label or hatching, because colour alone never carries meaning.",
+        "section": "colors"
+      },
+      {
+        "name": "The Night Plate Rule",
+        "body": "Dark mode has its own values for every token. Do not compute it by inverting the light palette.",
+        "section": "colors"
+      },
+      {
+        "name": "The No Lifted Cards Rule",
+        "body": "Content is never raised on a shadowed card. If something needs separating, use a hairline or a plate tone.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep one thin numeral (weight 200) per screen and let everything else step down.",
+      "Do label the source and age of every reading (\"Dexcom 09:39\", \"27 min old\").",
+      "Do draw missing time as hatching with a label, and show unavailable values as \"—\" with \"unavailable\".",
+      "Do shade the user's in range lightly and the tight range darker on top, on every glucose chart.",
+      "Do keep every token's dark value from the Night Plate set.",
+      "Do use the app icon as provided: on the first-launch screen (112 pt tile) and in Settings › About (30 pt). Nowhere else."
+    ],
+    "donts": [
+      "Don't put content on filled or shadowed cards.",
+      "Don't use rust or ochre for anything that is not low, high, a warning or an error.",
+      "Don't use colour alone: pair it with a label, an icon or hatching.",
+      "Don't put an uppercase label above a section heading as decoration. Plate labels sit above values, not above titles.",
+      "Don't show a trend arrow on a reading older than 15 minutes.",
+      "Don't use gradients, gradient text, glows, or a playful or clinical tone."
+    ]
+  }
+}
