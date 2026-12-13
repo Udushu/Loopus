@@ -131,6 +131,11 @@ private struct GlucoseChart: View {
     let hours: Int
     let now: Date
 
+    init(hours: Int, now: Date) {
+        self.hours = hours
+        self.now = now
+    }
+
     var body: some View {
         let unit = store.unit
         let samples = store.samples(lastHours: hours, now: now)
