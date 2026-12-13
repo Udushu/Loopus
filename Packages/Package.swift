@@ -1,6 +1,7 @@
 // swift-tools-version: 6.0
 // Pure Swift core of Loopus. Builds and tests on Linux, macOS and iOS.
-// Dependency direction: AnalyticsCore -> Domain; NightscoutClient -> Domain. No third-party dependencies.
+// Dependency direction: AnalyticsCore -> Domain; NightscoutClient -> Domain; DesignSystem -> Foundation only.
+// No third-party dependencies.
 
 import PackageDescription
 
@@ -14,6 +15,7 @@ let package = Package(
         .library(name: "Domain", targets: ["Domain"]),
         .library(name: "AnalyticsCore", targets: ["AnalyticsCore"]),
         .library(name: "NightscoutClient", targets: ["NightscoutClient"]),
+        .library(name: "DesignSystem", targets: ["DesignSystem"]),
     ],
     targets: [
         .target(name: "Domain", path: "Domain/Sources"),
@@ -24,6 +26,10 @@ let package = Package(
 
         .target(name: "NightscoutClient", dependencies: ["Domain"], path: "NightscoutClient/Sources"),
         .testTarget(name: "NightscoutClientTests", dependencies: ["NightscoutClient"], path: "NightscoutClient/Tests"),
+
+        // Colour tokens and contrast maths. No SwiftUI or UIKit, so it tests on Linux (ADR 0004).
+        .target(name: "DesignSystem", path: "DesignSystem/Sources"),
+        .testTarget(name: "DesignSystemTests", dependencies: ["DesignSystem"], path: "DesignSystem/Tests"),
     ],
     swiftLanguageModes: [.v6]
 )

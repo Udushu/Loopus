@@ -28,6 +28,8 @@ targets:
         product: Domain
       - package: LoopusPackages
         product: AnalyticsCore
+      - package: LoopusPackages
+        product: DesignSystem
     info:
       path: App/Info.plist
       properties:
