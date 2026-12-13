@@ -13,7 +13,7 @@ struct LiveView: View {
                 let now = context.date
                 let freshness = store.freshnessPolicy.classify(sourceTimestamp: store.latest?.measuredAt, now: now)
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 12) {
                         DemoBadge()
                         LiveNotes(freshness: freshness, now: now)
                         CurrentGlucoseHeader(freshness: freshness, now: now)
@@ -302,8 +302,8 @@ private struct GlucoseChart: View {
     let now: Date
 
     /// Height of the lane above the plot that holds the forecast and latest labels.
-    private let labelLane: CGFloat = 44
-    private let plotHeight: CGFloat = 150
+    private let labelLane: CGFloat = 40
+    private let plotHeight: CGFloat = 120
 
     init(hours: Int, now: Date) {
         self.hours = hours
@@ -493,16 +493,21 @@ private struct ChartAnnotations: View {
                         }
                     }
                     .stroke(theme.ink, lineWidth: 1 / displayScale)
+                    // Each label sits in an overlay on a clear view of the chart's size. Labels outside the
+                    // plot (above it, or in the marker lane below) then cannot grow the ZStack, which would
+                    // shift every hatch, line and label down by the overflow.
                     ForEach(leaders) { l in
-                        Text(l.text)
-                            .plateLabel()
-                            .lineLimit(1)
-                            .fixedSize()
-                            .alignmentGuide(.leading) { d in
-                                // Right edge on the leader, kept inside the chart.
-                                -min(max(l.x - d.width + 4, 0), max(geo.size.width - d.width, 0))
-                            }
-                            .alignmentGuide(.top) { _ in -l.labelY }
+                        Color.clear.overlay(alignment: .topLeading) {
+                            Text(l.text)
+                                .plateLabel()
+                                .lineLimit(1)
+                                .fixedSize()
+                                .alignmentGuide(.leading) { d in
+                                    // Right edge on the leader, kept inside the chart.
+                                    -min(max(l.x - d.width + 4, 0), max(geo.size.width - d.width, 0))
+                                }
+                                .alignmentGuide(.top) { _ in -l.labelY }
+                        }
                     }
                 }
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
@@ -526,7 +531,7 @@ private struct ChartAnnotations: View {
     private func makeLeaders(plot: CGRect, height: CGFloat) -> [Leader] {
         var result: [Leader] = []
         let row1 = plot.minY - labelLane + 2
-        let row2 = plot.minY - labelLane + 22
+        let row2 = plot.minY - labelLane + 20
         if let f = forecastEnd, let p = point(f.date, f.glucose, in: plot) {
             result.append(Leader(id: "forecast", text: "Loop forecast \(f.glucose.formatted(in: unit))",
                                  x: p.x, labelY: row1, lineFrom: row1 + 14, lineTo: p.y - 3))
