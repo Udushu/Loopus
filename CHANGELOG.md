@@ -10,3 +10,5 @@
 - Tooling pinned: Xcode 26.6 on `macos-26`, XcodeGen 2.49.1, fastlane 2.243.0, Swift 6.2 container for Linux tests, GitHub Actions pinned to commit SHAs.
 - ADR 0003: standard time-in-range bands stay fixed; separate configurable "your in range" and "your tight range" for chart shading and their own metrics.
 - App icon: owner's wolf artwork (`docs/brand/loopus-source.png`), cropped to centre the artwork and scaled to an opaque 1024 px PNG.
+- Design: "Field guide" direction approved. `DESIGN.md` (tokens, five palettes, light and dark), `.impeccable/design.json`, redrawn `mocks/screens.html`, and the SwiftUI build handover `docs/design/field-guide-implementation.md`.
+- Tooling: impeccable design skill for GitHub Copilot (`.github/skills`, `.github/agents`, `.github/hooks`) and Claude Code (`.claude/skills`), with an agent handoff in `docs/design/impeccable-agent-handoff.md`.

@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "mocks/screens.html"
+        ],
+        "createdAt": "2026-12-13T17:24:16.818Z",
+        "reason": "src is set at load from an embedded data URL (ICON constant); renders in browser and Chrome captures"
+      },
+      {
+        "rule": "skipped-heading",
+        "value": "*",
+        "files": [
+          "mocks/screens.html"
+        ],
+        "createdAt": "2026-12-13T17:24:17.005Z",
+        "reason": "the h3 is inside a <template> cloned into each phone under its h2; the live DOM order is h1, h2, h3"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "mocks/screens.html"
+        ],
+        "createdAt": "2026-12-13T17:24:17.180Z",
+        "reason": "ruled strip: first-column cells deliberately have no left padding because there is no left border; top and bottom padding is 11px"
+      }
+    ]
+  }
+}

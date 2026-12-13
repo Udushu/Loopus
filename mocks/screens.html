@@ -1,186 +1,291 @@
 <!DOCTYPE html>
-<!-- No DESIGN.md found — wireframe mode: greyscale defaults. Run /design-for-ai to establish tokens. -->
-<!-- All values on these screens are SYNTHETIC. They do not come from a real person. -->
+<!-- Loopus screens in the Field guide direction. All values are SYNTHETIC. They do not come from a real person. -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Loopus screens — wireframe for review</title>
+<meta name="color-scheme" content="light dark">
+<title>Loopus screens — Field guide, for review</title>
 <style>
+  /* ===== Tokens: light (fog) ===== */
+  :root, [data-theme="light"] {
+    --ground: #EEF0EC;      /* screen background */
+    --plate: #F7F8F5;       /* grouped rows, sheets */
+    --ink: #1B2629;         /* wolf ink: primary text, observed line */
+    --ink-2: #55625D;       /* secondary text */
+    --hair: #C6CDC7;        /* one-pixel rules */
+    --range: #DCE3DB;       /* your in range */
+    --tight: #C2CFC3;       /* your tight range */
+    --sage: #4F7559;        /* tint from the logo ring, muted */
+    --sage-soft: #7F9C86;
+    --low: #8E4A3E;   --low-wash: #EAD5CE;
+    --high: #7A6230;  --high-wash: #ECE3CC;
+    --tabbar: rgba(238, 240, 236, 0.82);
+    --board: #DCDFDA;
+    color-scheme: light;
+  }
+  /* ===== Tokens: dark (night forest) ===== */
+  [data-theme="dark"] {
+    --ground: #0D1315;
+    --plate: #151D20;
+    --ink: #E3E8E4;
+    --ink-2: #9AA6A0;
+    --hair: #2A3538;
+    --range: #16211D;
+    --tight: #25392E;
+    --sage: #93B79D;
+    --sage-soft: #5F7F68;
+    --low: #D69384;   --low-wash: #3A2521;
+    --high: #CDB17A;  --high-wash: #352E20;
+    --tabbar: rgba(13, 19, 21, 0.82);
+    --board: #050809;
+    color-scheme: dark;
+  }
   :root {
-    --background: #ffffff;
-    --surface: #f5f5f5;
-    --surface-hover: #ebebeb;
-    --border-subtle: #e0e0e0;
-    --border: #bdbdbd;
-    --border-strong: #9e9e9e;
-    --text-secondary: #616161;
-    --text: #212121;
-    --accent-solid: #424242;
-    --accent-on-solid: #ffffff;
-    --accent-text: #212121;
-    --board: #e9e9e9;
-    --text-xs: 0.6875rem;
-    --text-sm: 0.8125rem;
-    --text-base: 1rem;
-    --text-lg: 1.125rem;
-    --text-xl: 1.375rem;
-    --text-title: 2.125rem;
+    --font: -apple-system, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    --font-display: -apple-system, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --fs-cap: 0.6875rem;   /* 11 pt plate label */
+    --fs-foot: 0.8125rem;  /* 13 pt footnote */
+    --fs-sub: 0.9375rem;   /* 15 pt subheadline */
+    --fs-body: 1.0625rem;  /* 17 pt body */
+    --fs-title: 1.375rem;  /* 22 pt title 2 */
+    --fs-large: 2.125rem;  /* 34 pt large title */
   }
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--board); color: var(--text); line-height: 1.4; }
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
-  }
+  body { font-family: var(--font); background: var(--board); color: var(--ink); line-height: 1.35; -webkit-font-smoothing: antialiased; }
+  ::selection { background: var(--ink); color: var(--ground); }
+  :focus-visible { outline: 2px solid var(--sage); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  @media (prefers-reduced-motion: no-preference) { .phone { transition: background-color .25s ease-out, color .25s ease-out; } }
 
-  /* ---------- review page chrome ---------- */
-  .page-head { max-width: 1400px; margin: 0 auto; padding: 2rem 1.5rem 1rem; }
-  .page-head h1 { font-size: 1.75rem; }
-  .page-head p { color: var(--text-secondary); max-width: 70ch; margin-top: .5rem; }
-  .legend-row { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin-top: 1rem; font-size: var(--text-sm); }
-  .review-bar { position: sticky; top: 0; z-index: 5; background: var(--accent-solid); color: var(--accent-on-solid); }
-  .review-bar .inner { max-width: 1400px; margin: 0 auto; padding: .6rem 1.5rem; display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
-  .review-bar button { min-height: 44px; padding: 0 1rem; border-radius: 10px; border: 1px solid var(--accent-on-solid); background: transparent; color: inherit; font: inherit; cursor: pointer; }
-  .review-bar output { font-variant-numeric: tabular-nums; }
-  .board { max-width: 1400px; margin: 0 auto; padding: 1rem 1.5rem 4rem; display: flex; flex-wrap: wrap; gap: 2.5rem 2rem; }
+  /* ===== Review chrome ===== */
+  .review-bar { position: sticky; top: 0; z-index: 5; background: var(--ink); color: var(--ground); }
+  .review-bar .inner { max-width: 1400px; margin: 0 auto; padding: .5rem 1.5rem; display: flex; gap: .75rem 1.25rem; align-items: center; flex-wrap: wrap; font-size: var(--fs-sub); }
+  .review-bar strong { font-weight: 600; letter-spacing: -.01em; }
+  .review-bar button, .theme-switch label { min-height: 40px; padding: 0 .9rem; border-radius: 9px; border: 1px solid color-mix(in srgb, var(--ground) 45%, transparent); background: transparent; color: inherit; font: inherit; cursor: pointer; display: inline-flex; align-items: center; }
+  .theme-switch { display: inline-flex; gap: 0; border-radius: 10px; overflow: hidden; }
+  .theme-switch input { position: absolute; opacity: 0; pointer-events: none; }
+  .theme-switch label { border-radius: 0; margin-left: -1px; }
+  .theme-switch label:first-of-type { border-radius: 9px 0 0 9px; margin-left: 0; }
+  .theme-switch label:last-of-type { border-radius: 0 9px 9px 0; }
+  .theme-switch input:checked + label { background: var(--ground); color: var(--ink); }
+  .theme-switch input:focus-visible + label { outline: 2px solid var(--sage); outline-offset: 2px; }
+  .page-head { max-width: 1400px; margin: 0 auto; padding: 2.5rem 1.5rem 1rem; display: grid; grid-template-columns: auto 1fr; gap: 1.25rem; align-items: start; }
+  .page-head img { width: 64px; height: 64px; border-radius: 14px; }
+  .page-head h1 { font-family: var(--font-display); font-size: 1.75rem; font-weight: 600; letter-spacing: -.02em; }
+  .page-head p { color: var(--ink-2); max-width: 70ch; margin-top: .4rem; font-size: var(--fs-sub); }
+  .board { max-width: 1400px; margin: 0 auto; padding: 1rem 1.5rem 4rem; display: flex; flex-wrap: wrap; gap: 3rem 2rem; }
   figure.screen { width: 400px; display: flex; flex-direction: column; gap: .75rem; }
-  figure.screen > header { min-height: 6.75rem; }
-  figure.screen > header h2 { font-size: var(--text-lg); }
-  figure.screen > header p { font-size: var(--text-sm); color: var(--text-secondary); }
-  .req { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .35rem; }
-  .req span { font-size: var(--text-xs); border: 1px solid var(--border-strong); border-radius: 999px; padding: 0 .45rem; background: var(--background); }
-
-  .review { background: var(--background); border: 1px solid var(--border); border-radius: 12px; padding: .75rem; display: grid; gap: .5rem; }
+  figure.screen > header { min-height: 6.25rem; }
+  figure.screen > header h2 { font-size: var(--fs-body); font-weight: 600; letter-spacing: -.01em; }
+  figure.screen > header p { font-size: var(--fs-foot); color: var(--ink-2); margin-top: .15rem; }
+  .req { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .4rem; }
+  .req span { font-size: var(--fs-cap); letter-spacing: .04em; border: 1px solid var(--hair); border-radius: 999px; padding: 0 .5rem; color: var(--ink-2); }
+  .review { border: 1px solid var(--hair); border-radius: 12px; padding: .75rem; display: grid; gap: .5rem; background: color-mix(in srgb, var(--ground) 60%, transparent); }
   .review fieldset { border: 0; display: flex; gap: .5rem; }
-  .review legend { font-size: var(--text-sm); font-weight: 600; margin-bottom: .35rem; }
-  .review label.choice { flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: .4rem; border: 1px solid var(--border-strong); border-radius: 10px; cursor: pointer; font-size: var(--text-sm); }
-  .review label.choice:has(input:checked) { background: var(--accent-solid); color: var(--accent-on-solid); border-color: var(--accent-solid); }
-  .review textarea { width: 100%; min-height: 64px; font: inherit; font-size: var(--text-sm); padding: .5rem; border: 1px solid var(--border); border-radius: 8px; resize: vertical; }
+  .review legend { font-size: var(--fs-foot); font-weight: 600; margin-bottom: .35rem; }
+  .review label.choice { flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: .4rem; border: 1px solid var(--hair); border-radius: 10px; cursor: pointer; font-size: var(--fs-foot); }
+  .review label.choice:has(input:checked) { background: var(--ink); color: var(--ground); border-color: var(--ink); }
+  .review input[type=radio] { accent-color: var(--sage); }
+  .review textarea { width: 100%; min-height: 60px; font: inherit; font-size: var(--fs-foot); padding: .5rem; border: 1px solid var(--hair); border-radius: 8px; resize: vertical; background: var(--plate); color: var(--ink); }
 
-  /* ---------- phone ---------- */
-  /* Phones grow to full content height so the whole screen can be reviewed without inner scrolling. */
-  .phone { width: 400px; min-height: 860px; border: 10px solid #1d1d1d; border-radius: 54px; background: var(--background); overflow: hidden; display: flex; flex-direction: column; position: relative; }
-  .statusbar { height: 44px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 0 28px; font-size: var(--text-sm); font-weight: 600; }
-  .statusbar .island { width: 110px; height: 30px; border-radius: 20px; background: #1d1d1d; }
-  .navbar { flex: none; padding: 0 8px 8px 16px; display: flex; flex-direction: column; }
-  .toolbar { min-height: 44px; display: flex; justify-content: flex-end; align-items: center; }
-  .navbar h3 { font-size: var(--text-title); font-weight: 700; line-height: 1.1; }
-  .navbtn { min-width: 44px; min-height: 44px; display: grid; place-items: center; font-size: 1.375rem; color: var(--text); }
-  .navbtn.text { font-size: var(--text-base); padding: 0 8px; }
-  .content { flex: 1; padding: 0 16px 16px; display: flex; flex-direction: column; gap: 14px; }
-  .content.grouped { background: var(--surface); padding-top: 4px; }
-  .tabbar { flex: none; height: 84px; border-top: 1px solid var(--border-subtle); display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 4px 26px; background: var(--background); }
-  .tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10px; color: var(--border-strong); min-height: 44px; }
-  .tab .i { font-size: 24px; }
-  .tab.on { color: var(--text); font-weight: 600; }
-  .tab.on .i { stroke-width: 2.5; }
-
-  /* ---------- shared components ---------- */
-  .demo-badge { align-self: flex-start; font-size: var(--text-xs); font-weight: 600; border: 1px dashed var(--border-strong); border-radius: 999px; padding: 3px 10px; }
-  .h { font-size: var(--text-base); font-weight: 600; }
-  .muted { color: var(--text-secondary); }
-  .small { font-size: var(--text-sm); }
-  .xs { font-size: var(--text-xs); }
-  .num { font-variant-numeric: tabular-nums; }
-  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--surface-hover); border-radius: 9px; padding: 2px; }
-  .seg span { min-height: 32px; display: grid; place-items: center; font-size: var(--text-sm); border-radius: 7px; }
-  .seg span.on { background: var(--background); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
-  .card { background: var(--surface); border-radius: 12px; padding: 10px 12px; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .stat .t { font-size: var(--text-xs); color: var(--text-secondary); }
-  .stat .v { font-size: var(--text-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
-  .stat .n { font-size: var(--text-xs); color: var(--text-secondary); }
-  .pill { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-xs); font-weight: 600; border: 1.5px solid var(--text); border-radius: 999px; padding: 1px 8px; }
-  .pill.warn { border-style: dashed; }
-  .pill.bad { background: var(--text); color: var(--background); }
-  .banner { border: 1.5px solid var(--text); border-radius: 12px; padding: 10px 12px; font-size: var(--text-sm); display: flex; gap: 8px; }
-  .banner b { display: block; }
-  .banner > .i { font-size: 20px; margin-top: 1px; }
-  .placeholder { border: 2px dashed var(--border); border-radius: 12px; padding: 24px 16px; text-align: center; color: var(--text-secondary); font-size: var(--text-sm); }
-  svg text { font-family: system-ui, sans-serif; }
-  .i { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.14em; }
-  .trend { font-size: 2.25rem; stroke-width: 2.5; }
+  /* ===== Phone ===== */
+  .phone { width: 400px; min-height: 860px; border: 10px solid #101415; border-radius: 56px; background: var(--ground); color: var(--ink); overflow: hidden; display: flex; flex-direction: column; position: relative; font-size: var(--fs-body); }
+  .statusbar { height: 50px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 6px 30px 0; font-size: var(--fs-sub); font-weight: 600; }
+  .statusbar .island { width: 112px; height: 32px; border-radius: 20px; background: #101415; }
   .statusbar .i { width: 46px; height: 14px; }
-  ::selection { background: var(--text); color: var(--background); }
-  :focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
-  .review-bar :focus-visible { outline-color: var(--accent-on-solid); }
-  .review input[type=radio] { accent-color: var(--text); }
-  .review label.choice:has(input:checked) input { accent-color: var(--accent-on-solid); }
+  .navbar { flex: none; padding: 0 12px 4px 20px; }
+  .toolbar { min-height: 44px; display: flex; justify-content: flex-end; align-items: center; gap: 4px; }
+  .navbar h3 { font-family: var(--font-display); font-size: var(--fs-large); font-weight: 700; letter-spacing: -.025em; line-height: 1.1; }
+  .navbtn { min-width: 44px; min-height: 44px; display: grid; place-items: center; font-size: 1.375rem; color: var(--sage); }
+  .navbtn.text { font-size: var(--fs-body); padding: 0 8px; }
+  .content { flex: 1; padding: 0 20px 24px; display: flex; flex-direction: column; gap: 18px; }
+  .tabbar { flex: none; position: sticky; bottom: 0; height: 84px; border-top: 1px solid var(--hair); display: grid; grid-template-columns: repeat(5, 1fr); padding: 7px 4px 28px; background: var(--tabbar); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4); }
+  .tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10px; font-weight: 500; color: var(--ink-2); min-height: 44px; }
+  .tab .i { font-size: 25px; stroke-width: 1.6; }
+  .tab.on { color: var(--sage); }
+  .tab.on .i { stroke-width: 2.2; }
+
+  /* ===== Field-guide components ===== */
+  .i { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.14em; }
+  .cap { font-size: var(--fs-cap); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+  .muted { color: var(--ink-2); }
+  .foot { font-size: var(--fs-foot); color: var(--ink-2); }
+  .num { font-variant-numeric: tabular-nums; }
+  .rule { border-top: 1px solid var(--hair); }
+  .section-title { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 8px; border-bottom: 1px solid var(--hair); }
+  .section-title h4 { font-size: var(--fs-sub); font-weight: 600; letter-spacing: -.01em; }
+
+  .reading { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 8px; }
+  .numeral { font-family: var(--font-display); font-size: 6rem; font-weight: 200; letter-spacing: -.045em; line-height: .86; font-variant-numeric: tabular-nums; }
+  .numeral .unit { font-family: var(--font); font-size: var(--fs-body); font-weight: 400; letter-spacing: 0; color: var(--ink-2); margin-left: 8px; }
+  .numeral.stale { color: var(--ink-2); }
+  .numeral .struck { text-decoration: line-through; text-decoration-thickness: 2px; }
+  .ring { width: 68px; height: 68px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--fs-sub); color: var(--ink-2); margin-top: 10px; }
+  .meta b { color: var(--ink); font-weight: 600; }
+  .status-line { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: var(--fs-foot); color: var(--ink-2); align-items: center; }
+  .status-line .i { color: var(--sage); }
+  .status-line.warn .i { color: var(--high); }
+
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: color-mix(in srgb, var(--ink) 7%, transparent); border-radius: 9px; padding: 2px; }
+  .seg span { min-height: 32px; padding: 0 6px; display: grid; place-items: center; font-size: var(--fs-foot); font-weight: 500; border-radius: 7px; color: var(--ink); }
+  .seg span.on { background: var(--plate); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 .5px var(--hair); }
+
+  .strip { display: grid; grid-template-columns: repeat(var(--cols, 4), 1fr); border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
+  .strip > div { padding: 11px 0 11px 12px; }
+  .strip > div:first-child { padding-left: 0; }
+  .strip > div + div { border-left: 1px solid var(--hair); }
+  .strip .v { font-size: var(--fs-title); font-weight: 400; letter-spacing: -.01em; margin-top: 4px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .strip .v small { font-size: var(--fs-foot); color: var(--ink-2); margin-left: 2px; }
+  .strip .n { font-size: var(--fs-cap); color: var(--ink-2); margin-top: 3px; }
+  .strip .v.dim { color: var(--ink-2); }
+
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 11px; font-size: var(--fs-cap); color: var(--ink-2); margin-top: 6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .sw { width: 16px; height: 10px; display: inline-block; border: 1px solid var(--hair); }
+
+  .note { border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); padding: 10px 0; display: grid; grid-template-columns: auto 1fr; gap: 10px; font-size: var(--fs-foot); }
+  .note b { display: block; font-size: var(--fs-sub); font-weight: 600; }
+  .note > .i { font-size: 20px; margin-top: 1px; color: var(--high); }
+  .note.error > .i { color: var(--low); }
+
+  /* grouped lists (iOS inset grouped, Field guide surface) */
+  .content.grouped { gap: 0; }
+  .group-title { font-size: var(--fs-cap); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); padding: 22px 16px 7px; }
+  .group { background: var(--plate); border-radius: 12px; border: 1px solid color-mix(in srgb, var(--hair) 60%, transparent); }
+  .row { min-height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; font-size: var(--fs-sub); }
+  .row + .row { border-top: 1px solid var(--hair); }
+  .row .val { color: var(--ink-2); text-align: right; display: inline-flex; align-items: center; gap: 4px; }
+  .row .chev { color: var(--ink-2); opacity: .55; font-size: 1rem; stroke-width: 2.5; }
+  .row.action { justify-content: center; color: var(--sage); font-weight: 600; }
+  .row.danger { justify-content: center; color: var(--low); font-weight: 600; }
+  .row .lead { display: inline-flex; align-items: center; gap: 12px; }
+  .row .lead img { width: 30px; height: 30px; border-radius: 7px; }
+  .group-foot { font-size: var(--fs-foot); color: var(--ink-2); padding: 7px 16px 0; display: flex; gap: 6px; align-items: baseline; }
+  .group-foot .i { color: var(--sage); }
+  /* palette picker */
+  .row.pal { width: 100%; background: none; border: 0; border-radius: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; justify-content: flex-start; gap: 14px; padding: 10px 16px; }
+  .group > .row.pal:first-child { border-radius: 12px 12px 0 0; }
+  .group > .row.pal:last-child { border-radius: 0 0 12px 12px; }
+  .row.pal + .row.pal { border-top: 1px solid var(--hair); }
+  .row.pal:focus-visible { outline: 2px solid var(--sage); outline-offset: -2px; }
+  .row.pal .name { display: grid; gap: 1px; flex: 1; }
+  .row.pal .name small { font-size: var(--fs-foot); color: var(--ink-2); }
+  .row.pal .tick { color: var(--sage); font-size: 1.25rem; stroke-width: 2.4; visibility: hidden; }
+  .row.pal[aria-checked="true"] .tick { visibility: visible; }
+  .swatch { flex: none; width: 46px; height: 30px; border-radius: 8px; display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; box-shadow: 0 0 0 1px var(--hair); }
+  .swatch span { display: grid; place-items: center; }
+  .swatch i { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 3px var(--ring); }
+  .val .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--sage); margin-right: 6px; vertical-align: -1px; }
+  .specimen { margin-top: 6px; }
+  .specimen svg { display: block; width: 100%; height: auto; }
+  .review-bar select { min-height: 40px; padding: 0 .6rem; border-radius: 9px; border: 1px solid color-mix(in srgb, var(--ground) 45%, transparent); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  .review-bar select option { color: #1B2629; background: #F7F8F5; }
+  .review-bar .pal-pick { display: inline-flex; align-items: center; gap: .5rem; }
+  .toggle { width: 51px; height: 31px; border-radius: 16px; background: var(--sage); position: relative; flex: none; }
+  .toggle::after { content: ""; position: absolute; right: 2px; top: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.2); }
+  .toggle.off { background: color-mix(in srgb, var(--ink) 14%, transparent); }
+  .toggle.off::after { right: auto; left: 2px; }
+
+  table.t { width: 100%; border-collapse: collapse; font-size: var(--fs-foot); font-variant-numeric: tabular-nums; }
+  table.t th, table.t td { padding: 8px 4px; text-align: right; border-bottom: 1px solid var(--hair); }
+  table.t th:first-child, table.t td:first-child { text-align: left; padding-left: 0; }
+  table.t th:last-child, table.t td:last-child { padding-right: 0; }
+  table.t th { font-size: var(--fs-cap); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+  table.t td .i { color: var(--high); font-size: .9em; }
+
+  /* standard bands: wash + engraved hatching, never colour alone */
+  .b-vlow { background: repeating-linear-gradient(45deg, var(--low) 0 1px, transparent 1px 3px), repeating-linear-gradient(-45deg, var(--low) 0 1px, var(--low-wash) 1px 3px); }
+  .b-low { background: repeating-linear-gradient(45deg, var(--low) 0 1px, var(--low-wash) 1px 4px); }
+  .b-in { background: var(--range); }
+  .b-high { background: repeating-linear-gradient(-45deg, var(--high) 0 1px, var(--high-wash) 1px 4px); }
+  .b-vhigh { background: repeating-linear-gradient(45deg, var(--high) 0 1px, transparent 1px 3px), repeating-linear-gradient(-45deg, var(--high) 0 1px, var(--high-wash) 1px 3px); }
+  .bandbar { display: flex; height: 26px; border: 1px solid var(--ink); }
+  .bandbar div + div { border-left: 1px solid var(--ink); }
+  .bandrow { display: grid; grid-template-columns: 16px 1fr auto 64px; gap: 10px; align-items: center; font-size: var(--fs-sub); padding: 8px 0; border-bottom: 1px solid var(--hair); }
+  .bandrow .sw { width: 16px; height: 16px; border-color: var(--ink-2); }
+  .bandrow .pct { font-variant-numeric: tabular-nums; font-weight: 500; }
+  .bandrow .dur { font-size: var(--fs-foot); color: var(--ink-2); text-align: right; font-variant-numeric: tabular-nums; }
+  .bandrow.key .pct { font-weight: 700; }
+
+  .bignum { font-family: var(--font-display); font-size: 3.5rem; font-weight: 200; letter-spacing: -.04em; line-height: .95; font-variant-numeric: tabular-nums; }
+  .bignum small { font-family: var(--font); font-size: var(--fs-sub); font-weight: 400; letter-spacing: 0; color: var(--ink-2); margin-left: 6px; }
+
+  /* insulin day tiles: whole cells */
+  .days { display: grid; grid-template-columns: repeat(7, 1fr); border-top: 1px solid var(--hair); border-left: 1px solid var(--hair); }
+  .day { border-right: 1px solid var(--hair); border-bottom: 1px solid var(--hair); padding: 6px 5px 7px; display: flex; flex-direction: column; gap: 4px; min-height: 76px; }
+  .day .d { font-size: 10px; color: var(--ink-2); font-weight: 600; letter-spacing: .04em; }
+  .day .tot { font-size: var(--fs-sub); font-variant-numeric: tabular-nums; font-weight: 500; }
+  .day .split { margin-top: auto; height: 22px; display: flex; flex-direction: column-reverse; border: 1px solid var(--ink-2); }
+  .day.partial .split { border-style: dashed; }
+  .day.partial .tot { color: var(--ink-2); }
+  .day.today { background: color-mix(in srgb, var(--sage) 8%, transparent); }
+  .f-basal { background: var(--ink); }
+  .f-auto { background: repeating-linear-gradient(90deg, var(--ink-2) 0 1px, transparent 1px 3px); }
+  .f-manual { background: var(--plate); }
+  .f-unknown { background: repeating-linear-gradient(45deg, var(--low) 0 1px, transparent 1px 3px); }
+
+  .meal { padding: 10px 0; border-bottom: 1px solid var(--hair); display: grid; gap: 3px; }
+  .meal-head { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--fs-sub); font-weight: 600; }
+  .meal-head .chev { color: var(--ink-2); opacity: .55; stroke-width: 2.5; }
+  .flag { justify-self: start; display: inline-flex; gap: 5px; align-items: center; font-size: var(--fs-cap); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--high); border: 1px solid currentColor; padding: 1px 7px; border-radius: 4px; }
+
+  .launch { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 28px; gap: 20px; }
+  .launch img { width: 112px; height: 112px; border-radius: 26px; box-shadow: 0 12px 32px rgba(0,0,0,.14), 0 0 0 1px var(--hair); }
+  .wordmark { font-family: var(--font-display); font-size: 2.5rem; font-weight: 200; letter-spacing: -.03em; }
+  .btn { min-height: 50px; width: 100%; display: grid; place-items: center; border-radius: 12px; font-weight: 600; font-size: var(--fs-body); }
+  .btn.primary { background: var(--ink); color: var(--ground); }
+  .btn.secondary { border: 1px solid var(--ink); color: var(--ink); }
+
+  .sheet-wrap { flex: 1; margin-top: 8px; background: var(--ground); border-radius: 14px 14px 0 0; display: flex; flex-direction: column; }
+  .sheet-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 10px 16px; font-size: var(--fs-body); }
+  .sheet-bar .l { color: var(--sage); }
+  .sheet-bar .r { color: var(--ink-2); text-align: right; }
+  .grab { width: 36px; height: 5px; border-radius: 3px; background: var(--hair); margin: 6px auto 0; }
+
   @media (max-width: 480px) {
     .board { padding: 1rem .75rem 3rem; }
     figure.screen { width: 100%; }
     figure.screen > header { min-height: 0; }
     .phone { zoom: .86; }
     .review-bar { position: static; }
+    .page-head { grid-template-columns: 1fr; }
   }
-  .content svg[viewBox] { width: 100%; height: auto; display: block; }
-  .content { overflow-x: hidden; }
-  .chart-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--text-xs); color: var(--text-secondary); }
-  .chart-legend span { display: inline-flex; align-items: center; gap: 4px; }
-  .sw { width: 18px; height: 10px; display: inline-block; border: 1px solid var(--text); }
-
-  /* grouped list (iOS inset grouped) */
-  .group-title { font-size: var(--text-xs); text-transform: uppercase; letter-spacing: .03em; color: var(--text-secondary); padding: 6px 16px 0; }
-  .group { background: var(--background); border-radius: 12px; }
-  .row { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; font-size: var(--text-sm); border-bottom: 1px solid var(--border-subtle); }
-  .row:last-child { border-bottom: 0; }
-  .row .val { color: var(--text-secondary); text-align: right; display: inline-flex; align-items: center; gap: 4px; }
-  .row .val .i, .meal-head .i { color: var(--border-strong); stroke-width: 2.5; }
-  .meal { align-items: flex-start; flex-direction: column; gap: 2px; }
-  .meal-head { display: flex; justify-content: space-between; align-items: center; width: 100%; }
-  .row.action { justify-content: center; font-weight: 600; }
-  .row.danger { justify-content: center; font-weight: 600; text-decoration: underline; }
-  .group-foot { font-size: var(--text-xs); color: var(--text-secondary); padding: 4px 16px 0; }
-  .toggle { width: 46px; height: 28px; border-radius: 14px; background: var(--accent-solid); position: relative; flex: none; }
-  .toggle::after { content: ""; position: absolute; right: 2px; top: 2px; width: 24px; height: 24px; border-radius: 50%; background: var(--background); }
-  .toggle.off { background: var(--border); }
-  .toggle.off::after { right: auto; left: 2px; }
-
-  table.t { width: 100%; border-collapse: collapse; font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
-  table.t th, table.t td { padding: 5px 4px; text-align: right; border-bottom: 1px solid var(--border-subtle); }
-  table.t th:first-child, table.t td:first-child { text-align: left; }
-  table.t th { color: var(--text-secondary); font-weight: 600; }
-  .bandbar { display: flex; height: 22px; border-radius: 6px; overflow: hidden; border: 1px solid var(--text); }
-  .bandbar div { height: 100%; border-right: 1px solid var(--text); }
-  .bandbar div:last-child { border-right: 0; }
-  .bandrow { display: grid; grid-template-columns: 14px 1fr auto auto; gap: 8px; align-items: center; font-size: var(--text-sm); padding: 3px 0; }
-  .bandrow .sw { width: 14px; height: 14px; }
-
-  /* band/category fills: patterns, never colour alone */
-  .f-vlow { background: repeating-linear-gradient(45deg, #212121 0 3px, #fff 3px 5px); }
-  .f-low { background: repeating-linear-gradient(45deg, #757575 0 2px, #fff 2px 6px); }
-  .f-in { background: #fff; }
-  .f-high { background: repeating-linear-gradient(-45deg, #9e9e9e 0 2px, #fff 2px 6px); }
-  .f-vhigh { background: #616161; }
 </style>
 </head>
 <body>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="p-gap" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" style="stroke:var(--hair)" stroke-width="1.2"/></pattern>
+  </defs>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7.5 7.5 12 3l4.5 4.5"/><path d="M6 12H5v9h14v-9h-1"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5"/><path d="M12 17.5v.01"/></symbol>
-  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><path d="M12 16.5v.01"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></symbol>
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
-  <symbol id="i-up-right" viewBox="0 0 24 24"><path d="M6 18 18 6"/><path d="M8 6h10v10"/></symbol>
-  <symbol id="i-right" viewBox="0 0 24 24"><path d="M3 12h17"/><path d="m14 6 6 6-6 6"/></symbol>
-  <symbol id="i-tri-up" viewBox="0 0 24 24"><path d="M12 5 20 19H4z" fill="currentColor" stroke="none"/></symbol>
-  <symbol id="i-tri-down" viewBox="0 0 24 24"><path d="M12 19 4 5h16z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-cloud-off" viewBox="0 0 24 24"><path d="m3 3 18 18"/><path d="M7 18h10.5a3.5 3.5 0 0 0 1.6-6.6A6 6 0 0 0 9.3 6.8"/><path d="M5.5 9.5A4.5 4.5 0 0 0 7 18"/></symbol>
+  <symbol id="i-loop" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-4-6.93"/><path d="M16 2v4h4"/></symbol>
   <symbol id="i-tab-live" viewBox="0 0 24 24"><path d="M2 12h4l3-7 5 14 3-7h5"/></symbol>
   <symbol id="i-tab-reports" viewBox="0 0 24 24"><path d="M5 20v-8M12 20V5M19 20v-5"/><path d="M3 21h18"/></symbol>
   <symbol id="i-tab-insulin" viewBox="0 0 24 24"><path d="M12 3s6 7 6 11.5a6 6 0 0 1-12 0C6 10 12 3 12 3z"/></symbol>
   <symbol id="i-tab-analysis" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></symbol>
   <symbol id="i-tab-settings" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
-  <symbol id="i-status" viewBox="0 0 46 14"><g fill="currentColor" stroke="none"><rect x="0" y="9" width="3" height="5" rx="1"/><rect x="5" y="6" width="3" height="8" rx="1"/><rect x="10" y="3" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="14" rx="1"/><rect x="26" y="3" width="15" height="8" rx="1.5"/></g><rect x="23.5" y="0.75" width="20" height="12.5" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.25"/><rect x="44.5" y="5" width="1.5" height="4" rx=".75" fill="currentColor" stroke="none"/></symbol>
-  <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="m3 3 18 18"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M5 12.5a10 10 0 0 1 4.5-2.4"/><path d="M19 12.5a10 10 0 0 0-3.2-2"/><path d="M12 20v.01"/></symbol>
+  <symbol id="i-status" viewBox="0 0 46 14"><g fill="currentColor" stroke="none"><rect x="0" y="9" width="3" height="5" rx="1"/><rect x="5" y="6" width="3" height="8" rx="1"/><rect x="10" y="3" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="14" rx="1"/><rect x="26" y="3" width="15" height="8" rx="1.5"/></g><rect x="23.5" y=".75" width="20" height="12.5" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.25"/><rect x="44.5" y="5" width="1.5" height="4" rx=".75" fill="currentColor" stroke="none"/></symbol>
 </svg>
 
-<div class="review-bar" role="region" aria-label="Review progress">
+<div class="review-bar" role="region" aria-label="Review controls">
   <div class="inner">
-    <strong>Loopus screens review</strong>
+    <strong>Loopus · Field guide</strong>
+    <div class="theme-switch" role="radiogroup" aria-label="Appearance">
+      <input type="radio" name="theme" id="th-system" value="system" checked><label for="th-system">System</label>
+      <input type="radio" name="theme" id="th-light" value="light"><label for="th-light">Light</label>
+      <input type="radio" name="theme" id="th-dark" value="dark"><label for="th-dark">Dark</label>
+    </div>
+    <label class="pal-pick">Palette <select id="palSelect" aria-label="Palette"></select></label>
     <output id="progress">0 of 0 reviewed</output>
     <button type="button" id="copyBtn">Copy review notes</button>
     <button type="button" id="resetBtn">Clear my answers</button>
@@ -188,328 +293,274 @@
 </div>
 
 <header class="page-head">
-  <h1>Loopus: screens for review and approval</h1>
-  <p>Greyscale wireframes of the target screens from SPECIFICATION.md §2, one phone per screen or state. They show layout, content order and wording, not final colours or type. Every number is <strong>synthetic</strong>. Bands and insulin categories use patterns and labels, so they work without colour. For each screen, choose “Approve” or “Needs changes” and add notes. Your answers stay in this browser only. Use “Copy review notes” to paste them back into the chat.</p>
-  <div class="legend-row">
-    <span><span class="sw f-vlow"></span> Very low &lt;3.0</span>
-    <span><span class="sw f-low"></span> Low 3.0–3.9</span>
-    <span><span class="sw f-in"></span> In range 3.9–10.0</span>
-    <span><span class="sw f-high"></span> High 10.0–13.9</span>
-    <span><span class="sw f-vhigh"></span> Very high &gt;13.9 mmol/L</span>
-    <span><strong>Standard bands: fixed.</strong></span>
-  </div>
-  <div class="legend-row">
-    <span><span class="sw" style="background:#eeeeee;border-color:#bdbdbd"></span> Your in range 4.0–10.0</span>
-    <span><span class="sw" style="background:#d4d4d4;border-color:#9e9e9e"></span> Your tight range 4.0–8.0, shaded on top</span>
-    <span><strong>Your ranges: set in Settings. They drive chart shading and their own metrics.</strong></span>
+  <img data-icon alt="Loopus app icon: a howling wolf inside an open green ring">
+  <div>
+    <h1>Loopus screens, Field guide direction</h1>
+    <p>Each screen reads like a plate in a naturalist's field guide: fog and moss colours, one-pixel rules, and small plate labels joined by fine leader lines to what they describe. Screens 1 and 2 show Live in light and dark side by side. Use the Appearance switch to see every other screen in either mode. All values are <strong>synthetic</strong>. Mark each screen “Approve” or “Needs changes”, then use “Copy review notes” and paste them into the chat.</p>
   </div>
 </header>
 
 <main class="board">
 
-<!-- ======================= 1. LIVE (current) ======================= -->
-<figure class="screen" data-id="live-current" data-title="Live, current data">
-  <header>
-    <h2>1. Live: current data</h2>
-    <p>Glucose and age first, then trend, chart and Loop and pump status.</p>
-    <div class="req"><span>L01</span><span>L02</span><span>L03</span><span>Phase 1</span></div>
-  </header>
-  <div class="phone">
-    <div class="statusbar"><span>9:41</span><span class="island"></span><svg class="i" aria-hidden="true"><use href="#i-status"/></svg></div>
-    <div class="navbar"><div class="toolbar"><span class="navbtn" role="img" aria-label="Refresh"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg></span></div><h3>Live</h3></div>
-    <div class="content">
-      <section aria-label="Current glucose">
-        <div style="display:flex;align-items:baseline;gap:8px">
-          <span style="font-size:4rem;font-weight:700;line-height:1" class="num">8.4</span>
-          <span class="muted" style="font-size:var(--text-lg)">mmol/L</span>
-          <svg class="i trend" aria-hidden="true"><use href="#i-up-right"/></svg>
-        </div>
-        <div class="h" style="margin-top:4px">Rising slowly</div>
-        <div class="small muted">Measured slope +0.3 mmol/L per 5 min</div>
-        <div class="small">Measured 9:39, 2 min ago</div>
-        <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
-          <span class="pill"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg> Current</span>
-          <span class="pill">Connected · synced 9:40</span>
-        </div>
-        <p class="xs muted" style="margin-top:4px">Freshness is display only. This is not an alarm.</p>
-      </section>
-
-      <section aria-label="Glucose chart" style="display:flex;flex-direction:column;gap:8px">
-        <div class="seg" role="tablist"><span>3 h</span><span class="on">6 h</span><span>12 h</span><span>24 h</span></div>
-        <svg class="js-live" data-hours="6" data-gap="1" data-forecast="1" viewBox="0 0 358 250" width="358" height="250" role="img" aria-label="Glucose chart, last 6 hours, with 1 gap and a 60 minute Loop forecast"></svg>
-        <div class="chart-legend">
-          <span><svg width="22" height="8"><line x1="0" y1="4" x2="22" y2="4" stroke="#212121" stroke-width="2.5"/></svg>Observed</span>
-          <span><svg width="22" height="8"><line x1="0" y1="4" x2="22" y2="4" stroke="#212121" stroke-width="2" stroke-dasharray="5 3"/></svg>Loop forecast (not a measurement)</span>
-          <span><span class="sw" style="background:#eeeeee;border-color:#bdbdbd"></span>Your in range 4.0–10.0</span>
-          <span><span class="sw" style="background:#d4d4d4;border-color:#9e9e9e"></span>Your tight range 4.0–8.0</span>
-          <span><svg class="i" aria-hidden="true"><use href="#i-tri-up"/></svg>Carbs</span><span><svg class="i" aria-hidden="true"><use href="#i-tri-down"/></svg>Bolus</span><span><span style="font-size:.7em;color:#757575;display:inline-flex"><svg class="i" aria-hidden="true"><use href="#i-tri-down"/></svg></span>Auto bolus</span>
-        </div>
-        <p class="xs muted">1 gap longer than 10 minutes is left blank.</p>
-      </section>
-
-      <section aria-label="Loop and pump status">
-        <div class="h" style="margin-bottom:6px">Loop and pump</div>
-        <div class="grid3">
-          <div class="card stat"><div class="t">IOB</div><div class="v">−0.15 U</div><div class="n">Negative is valid</div></div>
-          <div class="card stat"><div class="t">COB</div><div class="v">12 g</div><div class="n">&nbsp;</div></div>
-          <div class="card stat"><div class="t">Eventual</div><div class="v">7.6</div><div class="n">Loop forecast</div></div>
-          <div class="card stat"><div class="t">Loop cycle</div><div class="v">3 min</div><div class="n">ago</div></div>
-          <div class="card stat"><div class="t">Temp basal</div><div class="v">0.45 U/h</div><div class="n">Enacted, not confirmed</div></div>
-          <div class="card stat"><div class="t">Reservoir</div><div class="v">50+ U</div><div class="n">Pod 2 d 4 h</div></div>
-        </div>
-        <p class="xs muted" style="margin-top:6px">Device status 9:38, 3 min ago. Device status freshness is separate from glucose freshness.</p>
-      </section>
-    </div>
-    <nav class="tabbar" aria-label="Tabs"><span class="tab on"><svg class="i" aria-hidden="true"><use href="#i-tab-live"/></svg>Live</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-reports"/></svg>Reports</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-insulin"/></svg>Insulin</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-analysis"/></svg>Analysis</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-settings"/></svg>Settings</span></nav>
+<!-- ============ 1 + 2. LIVE, light and dark ============ -->
+<template id="live-current">
+  <div class="statusbar"><span>9:41</span><span class="island"></span><svg class="i" aria-hidden="true"><use href="#i-status"/></svg></div>
+  <div class="navbar"><div class="toolbar"><span class="navbtn" role="img" aria-label="Refresh"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg></span></div><h3>Live</h3></div>
+  <div class="content">
+    <section aria-label="Current glucose 8.4 millimoles per litre, rising slowly, measured 2 minutes ago">
+      <div class="reading">
+        <div class="numeral">8.4<span class="unit">mmol/L</span></div>
+        <svg class="ring js-ring" data-age="2" viewBox="0 0 68 68" aria-hidden="true"></svg>
+      </div>
+      <div class="meta"><span><b>Rising slowly</b> +0.3 per 5 min</span><span>2 min ago</span></div>
+      <div class="status-line"><span><svg class="i" aria-hidden="true"><use href="#i-check"/></svg> Current</span><span>Synced 9:40</span><span>Display only, not an alarm</span></div>
+    </section>
+    <section class="chart" aria-label="Glucose, last 6 hours">
+      <svg class="js-live" data-gap="1" data-forecast="1" viewBox="0 0 360 262" role="img" aria-label="Glucose chart, last 6 hours: one 35 minute gap, latest 8.4 at 09:39, Loop forecast 7.6 in 60 minutes"></svg>
+      <div class="legend">
+        <span><svg width="20" height="8" aria-hidden="true"><line x1="0" y1="4" x2="20" y2="4" style="stroke:var(--ink)" stroke-width="2.5"/></svg>Observed</span>
+        <span><svg width="20" height="8" aria-hidden="true"><line x1="0" y1="4" x2="20" y2="4" style="stroke:var(--ink)" stroke-width="1.75" stroke-dasharray="4 3"/></svg>Loop forecast</span>
+        <span><span class="sw" style="background:var(--range)"></span>Range 4–10</span>
+        <span><span class="sw" style="background:var(--tight)"></span>Tight 4–8</span>
+      </div>
+    </section>
+    <div class="seg" role="tablist" aria-label="Chart range"><span>3 h</span><span class="on">6 h</span><span>12 h</span><span>24 h</span></div>
+    <section aria-label="Loop">
+      <div class="strip">
+        <div><div class="cap">IOB</div><div class="v">−0.15<small>U</small></div><div class="n">negative is valid</div></div>
+        <div><div class="cap">COB</div><div class="v">12<small>g</small></div><div class="n">on board</div></div>
+        <div><div class="cap">Eventual</div><div class="v">7.6</div><div class="n">Loop forecast</div></div>
+        <div><div class="cap">Loop</div><div class="v">3<small>min</small></div><div class="n">since cycle</div></div>
+      </div>
+      <div class="strip" style="--cols:3;border-top:0">
+        <div><div class="cap">Temp basal</div><div class="v">0.45<small>U/h</small></div><div class="n">enacted, not confirmed</div></div>
+        <div><div class="cap">Reservoir</div><div class="v">50+<small>U</small></div><div class="n">as reported</div></div>
+        <div><div class="cap">Pod</div><div class="v">2d 4h</div><div class="n">since change</div></div>
+      </div>
+      <p class="foot" style="margin-top:8px">Device status 9:38, 3 min ago. Tracked separately from glucose.</p>
+    </section>
   </div>
+  <nav class="tabbar" aria-label="Tabs" data-on="live"></nav>
+</template>
+
+<figure class="screen" data-id="live-light" data-title="Live, light">
+  <header><h2>1. Live, light</h2><p>Everything you check at a glance sits above the fold: reading, age, trend, chart, Loop.</p><div class="req"><span>L01</span><span>L02</span><span>L03</span></div></header>
+  <div class="phone" data-theme="light" data-fill="live-current"></div>
 </figure>
 
-<!-- ======================= 2. LIVE (stale + offline) ======================= -->
+<figure class="screen" data-id="live-dark" data-title="Live, dark">
+  <header><h2>2. Live, dark</h2><p>Night forest palette for checks in a dark room. Designed for night, not just inverted.</p><div class="req"><span>L01</span><span>L02</span><span>L03</span><span>dark</span></div></header>
+  <div class="phone" data-theme="dark" data-fill="live-current"></div>
+</figure>
+
+<!-- ============ 3. LIVE stale + offline ============ -->
 <figure class="screen" data-id="live-stale" data-title="Live, stale and offline">
-  <header>
-    <h2>2. Live: stale and offline</h2>
-    <p>The last reading is 23 minutes old and the network is down. Cached data stays visible.</p>
-    <div class="req"><span>L01</span><span>§2 states</span><span>§4 sync</span></div>
-  </header>
-  <div class="phone">
-    <div class="statusbar"><span>9:41</span><span class="island"></span><span style="display:inline-flex;gap:6px;align-items:center"><svg class="i" aria-hidden="true"><use href="#i-wifi-off"/></svg><span class="xs">No connection</span></span></div>
-    <div class="navbar"><div class="toolbar"><span class="navbtn" role="img" aria-label="Refresh"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg></span></div><h3>Live</h3></div>
-    <div class="content">
-      <div class="banner" role="status"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><div><b>Offline. Showing cached data.</b>Last successful sync 9:18. Retrying in 2 min. Pull down to retry now.</div></div>
-      <section aria-label="Current glucose">
-        <div style="display:flex;align-items:baseline;gap:8px">
-          <span style="font-size:4rem;font-weight:700;line-height:1;text-decoration:line-through;text-decoration-thickness:3px;color:var(--text-secondary)" class="num">6.1</span>
-          <span class="muted" style="font-size:var(--text-lg)">mmol/L</span>
-        </div>
-        <div class="small" style="margin-top:4px">Measured 9:18, <strong>23 min ago</strong></div>
-        <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
-          <span class="pill bad"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg> Stale (over 15 min)</span>
-        </div>
-        <p class="xs muted" style="margin-top:4px">Trend and slope are hidden when the reading is stale. Freshness is display only. This is not an alarm. Check the CGM app.</p>
-      </section>
-      <section aria-label="Glucose chart" style="display:flex;flex-direction:column;gap:8px">
-        <div class="seg"><span>3 h</span><span class="on">6 h</span><span>12 h</span><span>24 h</span></div>
-        <svg class="js-live" data-hours="6" data-gap="0" data-forecast="0" data-stale="23" viewBox="0 0 358 250" width="358" height="250" role="img" aria-label="Glucose chart, last 6 hours, no data in the last 23 minutes"></svg>
-        <p class="xs muted">No readings in the last 23 minutes. The chart is blank there, not zero. The forecast is hidden because it is older than 15 minutes.</p>
-      </section>
-      <section>
-        <div class="h" style="margin-bottom:6px">Loop and pump</div>
-        <div class="grid3">
-          <div class="card stat"><div class="t">IOB</div><div class="v muted">0.8 U</div><div class="n">27 min old</div></div>
-          <div class="card stat"><div class="t">COB</div><div class="v muted">0 g</div><div class="n">27 min old</div></div>
-          <div class="card stat"><div class="t">Eventual</div><div class="v muted">—</div><div class="n">Unavailable</div></div>
-        </div>
-      </section>
-    </div>
-    <nav class="tabbar"><span class="tab on"><svg class="i" aria-hidden="true"><use href="#i-tab-live"/></svg>Live</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-reports"/></svg>Reports</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-insulin"/></svg>Insulin</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-analysis"/></svg>Analysis</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-settings"/></svg>Settings</span></nav>
-  </div>
-</figure>
-
-<!-- ======================= 3. LIVE (no data / not set up) ======================= -->
-<figure class="screen" data-id="live-empty" data-title="Live, not connected">
-  <header>
-    <h2>3. Live: first launch, not connected</h2>
-    <p>No site is set up. The person can connect or try the demo.</p>
-    <div class="req"><span>§2 empty state</span><span>demo mode</span></div>
-  </header>
+  <header><h2>3. Live, stale and offline</h2><p>The reading is 23 minutes old and the network is down. The ring opens wide and turns dashed; trend is hidden.</p><div class="req"><span>L01</span><span>§2 states</span></div></header>
   <div class="phone">
     <div class="statusbar"><span>9:41</span><span class="island"></span><svg class="i" aria-hidden="true"><use href="#i-status"/></svg></div>
-    <div class="navbar"><div class="toolbar"><span></span></div><h3>Live</h3></div>
-    <div class="content" style="justify-content:center;text-align:center;gap:16px">
-      <div style="width:84px;height:84px;margin:0 auto;border:2px dashed var(--border-strong);border-radius:20px;display:grid;place-items:center" class="xs muted">[App icon]</div>
-      <div>
-        <div style="font-size:var(--text-xl);font-weight:700">No glucose data yet</div>
-        <p class="small muted" style="margin-top:6px">Connect your Nightscout site with a read-only token. Loopus only reads data. It never sends commands to Loop or the pump.</p>
+    <div class="navbar"><div class="toolbar"><span class="navbtn" role="img" aria-label="Refresh"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg></span></div><h3>Live</h3></div>
+    <div class="content">
+      <div class="note" role="status"><svg class="i" aria-hidden="true"><use href="#i-cloud-off"/></svg><div><b>Offline, showing saved data</b>Last sync 9:18. Retrying in 2 min, or pull down to retry now.</div></div>
+      <section aria-label="Last glucose 6.1, stale, measured 23 minutes ago">
+        <div class="reading">
+          <div class="numeral stale"><span class="struck">6.1</span><span class="unit">mmol/L</span></div>
+          <svg class="ring js-ring" data-age="23" viewBox="0 0 68 68" aria-hidden="true"></svg>
+        </div>
+        <div class="meta"><span><b>Stale</b> measured 9:18, 23 min ago</span></div>
+        <div class="status-line warn"><span><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg> Older than 15 min. Check the Dexcom app.</span></div>
+      </section>
+      <section class="chart" aria-label="Glucose, last 6 hours">
+        <svg class="js-live" data-gap="0" data-forecast="0" data-stale="23" viewBox="0 0 360 262" role="img" aria-label="Glucose chart, last 6 hours, no readings in the last 23 minutes"></svg>
+      </section>
+      <div class="seg"><span>3 h</span><span class="on">6 h</span><span>12 h</span><span>24 h</span></div>
+      <div class="strip" style="--cols:3">
+        <div><div class="cap">IOB</div><div class="v dim">0.8<small>U</small></div><div class="n">27 min old</div></div>
+        <div><div class="cap">COB</div><div class="v dim">0<small>g</small></div><div class="n">27 min old</div></div>
+        <div><div class="cap">Eventual</div><div class="v dim">—</div><div class="n">unavailable</div></div>
       </div>
-      <div style="display:grid;gap:10px">
-        <span style="min-height:50px;display:grid;place-items:center;border-radius:12px;background:var(--accent-solid);color:var(--accent-on-solid);font-weight:600">Connect Nightscout</span>
-        <span style="min-height:50px;display:grid;place-items:center;border-radius:12px;border:1.5px solid var(--text);font-weight:600">Try demo with synthetic data</span>
-      </div>
-      <p class="xs muted">Loopus is not a replacement for CGM or pump alarms. It does not monitor in the background.</p>
     </div>
-    <nav class="tabbar"><span class="tab on"><svg class="i" aria-hidden="true"><use href="#i-tab-live"/></svg>Live</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-reports"/></svg>Reports</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-insulin"/></svg>Insulin</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-analysis"/></svg>Analysis</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-settings"/></svg>Settings</span></nav>
+    <nav class="tabbar" aria-label="Tabs" data-on="live"></nav>
   </div>
 </figure>
 
-<!-- ======================= 4. REPORTS ======================= -->
+<!-- ============ 4. FIRST LAUNCH ============ -->
+<figure class="screen" data-id="first-launch" data-title="First launch">
+  <header><h2>4. First launch</h2><p>The one place the wolf takes the stage. Connect, or explore with synthetic data.</p><div class="req"><span>§2 empty state</span><span>demo mode</span><span>logo</span></div></header>
+  <div class="phone">
+    <div class="statusbar"><span>9:41</span><span class="island"></span><svg class="i" aria-hidden="true"><use href="#i-status"/></svg></div>
+    <div class="launch">
+      <img data-icon alt="Loopus">
+      <div>
+        <div class="wordmark">Loopus</div>
+        <p class="muted" style="font-size:var(--fs-sub);margin-top:8px;max-width:30ch;margin-inline:auto">A calm, read-only view of your Nightscout data, with every number’s source and coverage in plain sight.</p>
+      </div>
+      <div style="width:100%;display:grid;gap:10px;margin-top:12px">
+        <span class="btn primary">Connect Nightscout</span>
+        <span class="btn secondary">Explore with synthetic data</span>
+      </div>
+      <p class="foot" style="max-width:32ch">Loopus only reads. It never sends commands to Loop or the pump, and it is not a replacement for CGM or pump alarms.</p>
+    </div>
+    <div style="height:34px"></div>
+  </div>
+</figure>
+
+<!-- ============ 5. REPORTS ============ -->
 <figure class="screen" data-id="reports" data-title="Reports">
-  <header>
-    <h2>4. Reports</h2>
-    <p>Date window, coverage and definitions sit next to the metrics. AGP below.</p>
-    <div class="req"><span>R01</span><span>R02</span><span>Phase 2</span></div>
-  </header>
+  <header><h2>5. Reports</h2><p>Window and coverage first, then standard bands, your ranges, statistics and the AGP plate.</p><div class="req"><span>R01</span><span>R02</span><span>ADR 0003</span></div></header>
   <div class="phone">
     <div class="statusbar"><span>9:41</span><span class="island"></span><svg class="i" aria-hidden="true"><use href="#i-status"/></svg></div>
     <div class="navbar"><div class="toolbar"><span class="navbtn" role="img" aria-label="Export"><svg class="i" aria-hidden="true"><use href="#i-share"/></svg></span></div><h3>Reports</h3></div>
     <div class="content">
-      <div class="seg"><span>1d</span><span>3d</span><span>7d</span><span class="on">14d</span><span>30d</span><span>90d</span><span>…</span></div>
-      <div class="card small">
-        <div><strong>29 Nov 00:00 – 13 Dec 00:00</strong> <span class="muted">(14 days, Europe/London)</span></div>
-        <div style="margin-top:4px">Coverage <strong class="num">94.2%</strong> <span class="muted">· 13 d 4 h observed · 3,798 readings</span></div>
-        <div class="xs muted">Missing time is left out of the percentages and shown below.</div>
-      </div>
-
-      <section aria-label="Time in bands">
-        <div class="h">Time in bands</div>
-        <div class="xs muted" style="margin-bottom:6px">Standard consensus bands. Fixed, so results compare with Nightscout and clinic reports.</div>
-        <div class="bandbar" role="img" aria-label="Very high 4.1%, high 18.3%, in range 72.6%, low 3.8%, very low 1.2%">
-          <div class="f-vlow" style="width:1.2%"></div><div class="f-low" style="width:3.8%"></div><div class="f-in" style="width:72.6%"></div><div class="f-high" style="width:18.3%"></div><div class="f-vhigh" style="width:4.1%"></div>
+      <div class="seg"><span>1d</span><span>7d</span><span class="on">14d</span><span>30d</span><span>90d</span><span>Custom</span></div>
+      <section aria-label="Time in standard bands">
+        <div class="section-title"><h4>Time in bands</h4><span class="cap">standard · fixed</span></div>
+        <div class="bandbar" role="img" aria-label="Very high 4.1%, high 18.3%, in range 72.6%, low 3.8%, very low 1.2%" style="margin-top:12px">
+          <div class="b-vlow" style="width:1.2%"></div><div class="b-low" style="width:3.8%"></div><div class="b-in" style="width:72.6%"></div><div class="b-high" style="width:18.3%"></div><div class="b-vhigh" style="width:4.1%"></div>
         </div>
-        <div style="margin-top:6px">
-          <div class="bandrow"><span class="sw f-vhigh"></span><span>Very high <span class="muted xs">&gt;13.9</span></span><span class="num">4.1%</span><span class="muted xs num">14 h</span></div>
-          <div class="bandrow"><span class="sw f-high"></span><span>High <span class="muted xs">10.0–13.9</span></span><span class="num">18.3%</span><span class="muted xs num">2 d 10 h</span></div>
-          <div class="bandrow"><span class="sw f-in"></span><span><strong>In range</strong> <span class="muted xs">3.9–10.0</span></span><span class="num"><strong>72.6%</strong></span><span class="muted xs num">9 d 13 h</span></div>
-          <div class="bandrow"><span class="sw f-low"></span><span>Low <span class="muted xs">3.0–3.9</span></span><span class="num">3.8%</span><span class="muted xs num">12 h</span></div>
-          <div class="bandrow"><span class="sw f-vlow"></span><span>Very low <span class="muted xs">&lt;3.0</span></span><span class="num">1.2%</span><span class="muted xs num">4 h</span></div>
-          <div class="bandrow"><span class="sw" style="border-style:dashed"></span><span class="muted">Missing (not in %)</span><span class="num muted">—</span><span class="muted xs num">19 h</span></div>
+        <div style="margin-top:4px">
+          <div class="bandrow"><span class="sw b-vhigh"></span><span>Very high <span class="foot">&gt;13.9</span></span><span class="pct">4.1%</span><span class="dur">14 h</span></div>
+          <div class="bandrow"><span class="sw b-high"></span><span>High <span class="foot">10.0–13.9</span></span><span class="pct">18.3%</span><span class="dur">2 d 10 h</span></div>
+          <div class="bandrow key"><span class="sw b-in"></span><span><b>In range</b> <span class="foot">3.9–10.0</span></span><span class="pct">72.6%</span><span class="dur">9 d 13 h</span></div>
+          <div class="bandrow"><span class="sw b-low"></span><span>Low <span class="foot">3.0–3.9</span></span><span class="pct">3.8%</span><span class="dur">12 h</span></div>
+          <div class="bandrow"><span class="sw b-vlow"></span><span>Very low <span class="foot">&lt;3.0</span></span><span class="pct">1.2%</span><span class="dur">4 h</span></div>
+        </div>
+      </section>
+
+      <section aria-label="Report window and coverage">
+        <p class="foot">29 Nov – 12 Dec, Europe/London. Missing time is left out of every percentage.</p>
+        <div class="strip" style="--cols:3;margin-top:8px">
+          <div><div class="cap">Coverage</div><div class="v">94.2%</div><div class="n">of 14 days</div></div>
+          <div><div class="cap">Observed</div><div class="v">13<small>d</small> 4<small>h</small></div><div class="n">3,798 readings</div></div>
+          <div><div class="cap">Missing</div><div class="v">19<small>h</small></div><div class="n">not counted</div></div>
         </div>
       </section>
 
       <section aria-label="Your ranges">
-        <div class="h">Your ranges</div>
-        <div class="xs muted" style="margin-bottom:6px">Set in Settings. Separate from standard time in range.</div>
-        <div class="grid2">
-          <div class="card stat"><div class="t">Time in your range</div><div class="v">71.4%</div><div class="n">4.0–10.0 mmol/L · 9 d 10 h</div></div>
-          <div class="card stat" style="background:#e4e4e4"><div class="t">Time in tight range</div><div class="v">48.9%</div><div class="n">4.0–8.0 mmol/L · 6 d 10 h</div></div>
+        <div class="section-title"><h4>Your ranges</h4><span class="cap">set in settings</span></div>
+        <div class="strip" style="--cols:2;border-top:0">
+          <div><div class="cap">Your range 4.0–10.0</div><div class="v">71.4%</div><div class="n">9 d 10 h</div></div>
+          <div><div class="cap">Tight 4.0–8.0</div><div class="v">48.9%</div><div class="n">6 d 10 h</div></div>
         </div>
       </section>
 
-      <section class="grid3" aria-label="Summary statistics">
-        <div class="card stat"><div class="t">Mean</div><div class="v">8.1</div><div class="n">mmol/L</div></div>
-        <div class="card stat"><div class="t">SD</div><div class="v">2.9</div><div class="n">mmol/L</div></div>
-        <div class="card stat"><div class="t">CV</div><div class="v">35.8%</div><div class="n">&nbsp;</div></div>
-        <div class="card stat" style="grid-column:span 3"><div class="t">GMI (estimate, not HbA1c)</div><div class="v">6.8%</div><div class="n">Shown because the window is 14 days or more with coverage of 70% or more.</div></div>
-      </section>
-
-      <section aria-label="Ambulatory glucose profile">
-        <div class="h">Glucose profile (AGP)</div>
-        <svg class="js-agp" viewBox="0 0 358 210" width="358" height="210" role="img" aria-label="AGP, 14 days: median, 25th to 75th and 5th to 95th percentile bands by time of day"></svg>
-        <div class="chart-legend">
-          <span><svg width="22" height="8"><line x1="0" y1="4" x2="22" y2="4" stroke="#212121" stroke-width="2.5"/></svg>Median</span>
-          <span><span class="sw" style="background:rgba(66,66,66,.35);border:0"></span>25–75%</span>
-          <span><svg width="22" height="8"><line x1="0" y1="4" x2="22" y2="4" stroke="#424242" stroke-width="1.25" stroke-dasharray="4 3"/></svg>5% and 95%</span>
-          <span><span class="sw" style="background:#eeeeee;border-color:#bdbdbd"></span>Your in range 4.0–10.0</span>
-          <span><span class="sw" style="background:#d4d4d4;border-color:#9e9e9e"></span>Your tight range 4.0–8.0</span>
-          <span>Min. 5 days per 5-min bin</span>
+      <section aria-label="Statistics">
+        <div class="strip">
+          <div><div class="cap">Mean</div><div class="v">8.1</div><div class="n">mmol/L</div></div>
+          <div><div class="cap">SD</div><div class="v">2.9</div><div class="n">mmol/L</div></div>
+          <div><div class="cap">CV</div><div class="v">35.8%</div><div class="n">&nbsp;</div></div>
+          <div><div class="cap">GMI</div><div class="v">6.8%</div><div class="n">estimate, not HbA1c</div></div>
         </div>
       </section>
 
-      <div class="group" style="border:1px solid var(--border-subtle)">
-        <div class="row">Daily overlays <span class="val"><svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
-        <div class="row">Hourly distribution <span class="val"><svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
-        <div class="row">Weekday vs weekend <span class="val"><svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
-        <div class="row">Compare with previous 14 days <span class="val"><svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
-        <div class="row">Definitions and method (v1) <span class="val"><svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+      <section class="chart" aria-label="Glucose profile">
+        <div class="section-title"><h4>Glucose profile (AGP)</h4><span class="cap">14 days</span></div>
+        <svg class="js-agp" viewBox="0 0 360 240" role="img" aria-label="AGP over 14 days: median, 25 to 75 percent band and 5 to 95 percent lines by time of day" style="margin-top:8px"></svg>
+        <p class="foot" style="margin-top:6px">Percentiles need at least 5 days in each 5-minute slot.</p>
+      </section>
+
+      <div class="group">
+        <div class="row">Daily overlays <span class="val"><svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Hourly distribution <span class="val"><svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Weekdays and weekends <span class="val"><svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Compare with the 14 days before <span class="val"><svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Definitions and method <span class="val">v1 <svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
       </div>
-      <p class="xs muted">Duration-weighted. Readings up to 10 min apart are joined. Longer gaps are missing. Descriptive only, not treatment advice.</p>
+      <p class="foot">Duration-weighted. Readings up to 10 minutes apart are joined; longer gaps count as missing. Descriptive only.</p>
     </div>
-    <nav class="tabbar"><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-live"/></svg>Live</span><span class="tab on"><svg class="i" aria-hidden="true"><use href="#i-tab-reports"/></svg>Reports</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-insulin"/></svg>Insulin</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-analysis"/></svg>Analysis</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-settings"/></svg>Settings</span></nav>
+    <nav class="tabbar" aria-label="Tabs" data-on="reports"></nav>
   </div>
 </figure>
 
-<!-- ======================= 5. INSULIN ======================= -->
+<!-- ============ 6. INSULIN ============ -->
 <figure class="screen" data-id="insulin" data-title="Insulin">
-  <header>
-    <h2>5. Insulin</h2>
-    <p>Total daily insulin with evidence levels. Days with gaps show a known subtotal, never an invented total.</p>
-    <div class="req"><span>I01</span><span>I02</span><span>Phase 3</span></div>
-  </header>
+  <header><h2>6. Insulin</h2><p>Fourteen whole-day cells. Partial days show a dashed subtotal and never a made-up total.</p><div class="req"><span>I01</span><span>I02</span></div></header>
   <div class="phone">
     <div class="statusbar"><span>9:41</span><span class="island"></span><svg class="i" aria-hidden="true"><use href="#i-status"/></svg></div>
-    <div class="navbar"><div class="toolbar"><span></span></div><h3>Insulin</h3></div>
+    <div class="navbar"><div class="toolbar"></div><h3>Insulin</h3></div>
     <div class="content">
-      <div class="seg"><span>7d</span><span class="on">14d</span><span>30d</span><span>90d</span><span>…</span></div>
-      <div class="card">
-        <div class="xs muted">Average total daily insulin · 12 complete days</div>
-        <div style="display:flex;align-items:baseline;gap:6px"><span style="font-size:2rem;font-weight:700" class="num">24.6</span><span class="muted">U/day</span></div>
-        <div class="small num">Basal 10.9 U (44%) · Bolus 13.7 U (56%)</div>
-        <div class="xs muted" style="margin-top:4px">2 days left out of the average: 4 Dec (basal unknown 3 h 10 min), 13 Dec (today, partial).</div>
-      </div>
-
-      <section aria-label="Daily totals">
-        <div class="h" style="margin-bottom:4px">Daily totals</div>
-        <svg class="js-tdd" viewBox="0 0 358 200" width="358" height="200" role="img" aria-label="Stacked daily insulin bars for 14 days, split into basal, automatic bolus, manual bolus and unknown bolus"></svg>
-        <div class="chart-legend">
-          <span><span class="sw" style="background:#616161"></span>Basal (reconstructed)</span>
-          <span><span class="sw" style="background:repeating-linear-gradient(90deg,#9e9e9e 0 2px,#fff 2px 4px)"></span>Auto bolus</span>
-          <span><span class="sw" style="background:#fff"></span>Manual bolus</span>
-          <span><span class="sw" style="background:repeating-linear-gradient(45deg,#212121 0 1px,#fff 1px 4px)"></span>Unknown type</span>
-          <span><span class="sw" style="border-style:dashed;background:transparent"></span>Partial day</span>
+      <div class="seg"><span>7d</span><span class="on">14d</span><span>30d</span><span>90d</span><span>Custom</span></div>
+      <section>
+        <div class="bignum">24.6<small>U per day</small></div>
+        <p class="foot" style="margin-top:6px">Average total daily insulin over 12 complete days. 4 Dec and today are left out.</p>
+        <div class="strip" style="--cols:2;margin-top:12px">
+          <div><div class="cap">Basal</div><div class="v">10.9<small>U · 44%</small></div><div class="n">reconstructed estimate</div></div>
+          <div><div class="cap">Bolus</div><div class="v">13.7<small>U · 56%</small></div><div class="n">delivery confirmed</div></div>
         </div>
       </section>
-
+      <section aria-label="Daily totals">
+        <div class="section-title"><h4>Each day</h4><span class="cap">units</span></div>
+        <div class="days js-days" style="margin-top:10px"></div>
+        <div class="legend" style="margin-top:8px">
+          <span><span class="sw f-basal"></span>Basal</span>
+          <span><span class="sw f-auto"></span>Auto bolus</span>
+          <span><span class="sw f-manual"></span>Manual bolus</span>
+          <span><span class="sw f-unknown"></span>Unknown type</span>
+          <span><span class="sw" style="border-style:dashed;border-color:var(--ink-2)"></span>Partial day</span>
+        </div>
+        <p class="foot" style="margin-top:6px">4 Dec: basal unknown for 3 h 10 min, so only the known subtotal is shown. 13 Dec is today.</p>
+      </section>
       <section aria-label="Bolus breakdown">
-        <div class="h" style="margin-bottom:4px">Bolus breakdown, 14 days</div>
         <table class="t">
-          <thead><tr><th>Type</th><th>Count</th><th>Total</th><th>Per day</th></tr></thead>
+          <thead><tr><th>Bolus</th><th>Count</th><th>Total</th><th>Per day</th></tr></thead>
           <tbody>
             <tr><td>Automatic</td><td>612</td><td>98.4 U</td><td>7.0 U</td></tr>
             <tr><td>Manual</td><td>41</td><td>86.2 U</td><td>6.2 U</td></tr>
             <tr><td>Unknown type</td><td>6</td><td>7.1 U</td><td>0.5 U</td></tr>
-            <tr><td>Cancelled, actual amount unknown</td><td>1</td><td>—</td><td>—</td></tr>
+            <tr><td>Cancelled, amount unknown</td><td>1</td><td>—</td><td>—</td></tr>
           </tbody>
         </table>
       </section>
-
-      <section class="card small" aria-label="Evidence and coverage">
-        <div class="h" style="font-size:var(--text-sm)">Evidence and coverage</div>
-        <div class="num">Basal intervals reconstructed: <strong>97.1%</strong> of time</div>
-        <div class="num">Bolus records with delivery confirmed: <strong>99.0%</strong></div>
-        <div class="num">Suspended: 2 h 35 min · Carbs logged: 1,526 g</div>
-        <div class="xs muted" style="margin-top:4px">“Reconstructed” is an estimate from temp basal and schedule events. Scheduled and recommended insulin are never counted as delivered. Negative IOB is not negative delivery.</div>
+      <section aria-label="Evidence and coverage">
+        <div class="strip" style="--cols:2">
+          <div><div class="cap">Basal coverage</div><div class="v">97.1%</div><div class="n">of time reconstructed</div></div>
+          <div><div class="cap">Bolus confirmed</div><div class="v">99.0%</div><div class="n">of records</div></div>
+          <div style="padding-left:0;border-left:0;border-top:1px solid var(--hair)"><div class="cap">Suspended</div><div class="v">2<small>h</small> 35<small>min</small></div></div>
+          <div style="border-top:1px solid var(--hair)"><div class="cap">Carbs logged</div><div class="v">1,526<small>g</small></div></div>
+        </div>
+        <p class="foot" style="margin-top:8px">Scheduled and recommended insulin are never counted as delivered. Negative IOB is not negative delivery.</p>
       </section>
-
-      <div class="group" style="border:1px solid var(--border-subtle)">
-        <div class="row">Scheduled vs reconstructed basal <span class="val"><svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
-        <div class="row">Hourly delivery <span class="val"><svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
-        <div class="row">U/kg/day <span class="val">Add weight <svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+      <div class="group">
+        <div class="row">Scheduled vs reconstructed basal <span class="val"><svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Hourly delivery <span class="val"><svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Units per kg per day <span class="val">Add weight <svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
       </div>
     </div>
-    <nav class="tabbar"><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-live"/></svg>Live</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-reports"/></svg>Reports</span><span class="tab on"><svg class="i" aria-hidden="true"><use href="#i-tab-insulin"/></svg>Insulin</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-analysis"/></svg>Analysis</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-settings"/></svg>Settings</span></nav>
+    <nav class="tabbar" aria-label="Tabs" data-on="insulin"></nav>
   </div>
 </figure>
 
-<!-- ======================= 6. ANALYSIS ======================= -->
+<!-- ============ 7. ANALYSIS ============ -->
 <figure class="screen" data-id="analysis" data-title="Analysis">
-  <header>
-    <h2>6. Analysis</h2>
-    <p>Recurring time windows, meal episodes and Loop forecast error. Descriptive only.</p>
-    <div class="req"><span>A01</span><span>A02</span><span>Phase 4</span></div>
-  </header>
+  <header><h2>7. Analysis</h2><p>Time windows, meal episodes and Loop forecast error, with coverage and confounders flagged.</p><div class="req"><span>A01</span><span>A02</span></div></header>
   <div class="phone">
     <div class="statusbar"><span>9:41</span><span class="island"></span><svg class="i" aria-hidden="true"><use href="#i-status"/></svg></div>
     <div class="navbar"><div class="toolbar"><span class="navbtn text" role="img" aria-label="Edit windows">Edit</span></div><h3>Analysis</h3></div>
     <div class="content">
       <div class="seg"><span class="on">Windows</span><span>Meals</span><span>Forecast</span><span>Quality</span></div>
-      <div class="small muted">Last 14 days · school days only <span style="text-decoration:underline">(change)</span></div>
-
+      <p class="foot">Last 14 days · school days only</p>
       <section aria-label="Time windows">
         <table class="t">
-          <thead><tr><th>Window</th><th>TIR</th><th>Mean</th><th>CV</th><th>Cover.</th></tr></thead>
+          <thead><tr><th>Window</th><th>In range</th><th>Mean</th><th>CV</th><th>Cover</th></tr></thead>
           <tbody>
             <tr><td>Overnight 00–06</td><td>81%</td><td>7.2</td><td>24%</td><td>96%</td></tr>
             <tr><td>Breakfast 06–09</td><td>58%</td><td>9.4</td><td>38%</td><td>95%</td></tr>
             <tr><td>School 09–14</td><td>69%</td><td>8.6</td><td>34%</td><td>91%</td></tr>
             <tr><td>Afternoon 14–18</td><td>74%</td><td>8.0</td><td>33%</td><td>93%</td></tr>
-            <tr><td>Evening 18–24</td><td>71%</td><td>8.3</td><td>36%</td><td><strong>64% <svg class="i" aria-hidden="true"><use href="#i-alert"/></svg></strong></td></tr>
+            <tr><td>Evening 18–24</td><td>71%</td><td>8.3</td><td>36%</td><td><strong>64%</strong> <svg class="i" aria-label="low coverage"><use href="#i-alert"/></svg></td></tr>
           </tbody>
         </table>
-        <p class="xs muted" style="margin-top:4px"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg> Coverage under 70%: low confidence. Windows are yours to edit. They are not clinical defaults.</p>
+        <p class="foot" style="margin-top:6px">Under 70% coverage is low confidence. Windows are yours to edit; they are not clinical defaults.</p>
       </section>
-
       <section aria-label="Meal episodes">
-        <div class="h" style="margin-bottom:4px">Recent meal episodes (3 h window)</div>
-        <div class="group" style="border:1px solid var(--border-subtle)">
-          <div class="row meal"><div class="meal-head"><strong>Fri 12 Dec, 07:32 · 45 g</strong><span class="val"><svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div><span class="xs muted num">Baseline 6.4 → peak 11.8 at +58 min · back to baseline +2 h 40 min · iAUC 412 mmol·min/L</span></div>
-          <div class="row meal"><div class="meal-head"><strong>Thu 11 Dec, 12:15 · 30 g</strong><span class="val"><svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div><span class="xs muted num">Baseline 7.0 → peak 10.2 at +44 min · did not return in window</span><span class="pill warn">Overlaps another meal</span></div>
-          <div class="row meal"><div class="meal-head"><strong>Thu 11 Dec, 07:40 · 40 g</strong><span class="val"><svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div><span class="xs muted num">Baseline missing · peak 12.1 at +65 min</span><span class="pill warn">Gap before meal</span></div>
-        </div>
+        <div class="section-title"><h4>Recent meals</h4><span class="cap">3 h window</span></div>
+        <div class="meal"><div class="meal-head"><span>Fri 12 Dec, 07:32 · 45 g</span><svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></div><span class="foot num">6.4 → peak 11.8 at +58 min · back at baseline +2 h 40 min</span></div>
+        <div class="meal"><div class="meal-head"><span>Thu 11 Dec, 12:15 · 30 g</span><svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></div><span class="foot num">7.0 → peak 10.2 at +44 min · not back within window</span><span class="flag"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Overlaps another meal</span></div>
+        <div class="meal"><div class="meal-head"><span>Thu 11 Dec, 07:40 · 40 g</span><svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></div><span class="foot num">Baseline missing · peak 12.1 at +65 min</span><span class="flag"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>Gap before meal</span></div>
       </section>
-
-      <section aria-label="Forecast error">
-        <div class="h" style="margin-bottom:4px">Loop forecast error</div>
+      <section aria-label="Loop forecast error">
+        <div class="section-title"><h4>Loop forecast error</h4><span class="cap">mmol/L</span></div>
         <table class="t">
-          <thead><tr><th>Horizon</th><th>MAE</th><th>RMSE</th><th>Bias</th><th>N</th></tr></thead>
+          <thead><tr><th>Ahead</th><th>MAE</th><th>RMSE</th><th>Bias</th><th>N</th></tr></thead>
           <tbody>
             <tr><td>15 min</td><td>0.4</td><td>0.6</td><td>+0.1</td><td>3,712</td></tr>
             <tr><td>30 min</td><td>0.9</td><td>1.2</td><td>+0.2</td><td>3,690</td></tr>
@@ -517,103 +568,105 @@
             <tr><td>120 min</td><td>3.1</td><td>4.0</td><td>+0.7</td><td>3,522</td></tr>
           </tbody>
         </table>
-        <p class="xs muted" style="margin-top:4px">mmol/L. Bias is forecast minus actual. Later carbs and insulin affect the outcome, so this is not a pure model accuracy measure.</p>
+        <p class="foot" style="margin-top:6px">Bias is forecast minus actual. Later carbs and insulin affect the outcome, so this is not a pure accuracy measure. Patterns only; no dose or timing advice.</p>
       </section>
-      <p class="xs muted">Patterns only. Loopus does not suggest doses, timing or settings.</p>
     </div>
-    <nav class="tabbar"><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-live"/></svg>Live</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-reports"/></svg>Reports</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-insulin"/></svg>Insulin</span><span class="tab on"><svg class="i" aria-hidden="true"><use href="#i-tab-analysis"/></svg>Analysis</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-settings"/></svg>Settings</span></nav>
+    <nav class="tabbar" aria-label="Tabs" data-on="analysis"></nav>
   </div>
 </figure>
 
-<!-- ======================= 7. SETTINGS ======================= -->
+<!-- ============ 8. SETTINGS ============ -->
 <figure class="screen" data-id="settings" data-title="Settings">
-  <header>
-    <h2>7. Settings</h2>
-    <p>Connection, display, data and privacy.</p>
-    <div class="req"><span>S01</span><span>S02</span><span>Phase 1–2</span></div>
-  </header>
+  <header><h2>8. Settings</h2><p>Native inset grouped list. The app icon signs the About section.</p><div class="req"><span>S01</span><span>S02</span><span>ADR 0003</span></div></header>
   <div class="phone">
     <div class="statusbar"><span>9:41</span><span class="island"></span><svg class="i" aria-hidden="true"><use href="#i-status"/></svg></div>
-    <div class="navbar"><div class="toolbar"><span></span></div><h3>Settings</h3></div>
-    <div class="content grouped">
+    <div class="navbar"><div class="toolbar"></div><h3>Settings</h3></div>
+    <div class="content grouped" style="padding-left:16px;padding-right:16px">
       <div class="group-title">Nightscout</div>
       <div class="group">
-        <div class="row">Site <span class="val">https://example-site…</span></div>
-        <div class="row">Read-only token <span class="val">Saved in Keychain ••••</span></div>
+        <div class="row">Site <span class="val">your-site.example <svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Read-only token <span class="val">In Keychain <svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
         <div class="row action">Test connection</div>
       </div>
-      <div class="group-foot"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg> Connected 9:40 · API v3 · read access only</div>
+      <div class="group-foot"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span>Connected 9:40 · API v3 · read access only</span></div>
 
       <div class="group-title">Display</div>
       <div class="group">
-        <div class="row">Glucose unit <span class="val">mmol/L <svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
-        <div class="row">Time zone <span class="val">Device (Europe/London) <svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
-        <div class="row">Your in range <span class="val">4.0–10.0 <svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
-        <div class="row">Your tight range <span class="val">4.0–8.0 <svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
-        <div class="row">Stale after <span class="val">warn 10 · stale 15 min <svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Glucose unit <span class="val">mmol/L <svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Time zone <span class="val">Device <svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Your range <span class="val">4.0–10.0 <svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Your tight range <span class="val">4.0–8.0 <svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Freshness labels <span class="val">10 / 15 min <svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Appearance <span class="val">System <svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Palette <span class="val"><span class="dot" aria-hidden="true"></span><span data-pal-name>Sage</span> <svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
       </div>
-      <div class="group-foot">Charts shade your in range light and your tight range darker on top. Tight range must sit inside in range. Defaults: 3.9–10.0 and 3.9–7.8 (70–180 and 70–140 mg/dL). Standard time in range in Reports is always 3.9–10.0 and does not change.</div>
-
-      <div class="group-title">Refresh and cache</div>
-      <div class="group">
-        <div class="row">Refresh while open <span class="val">Every 60 s <svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
-        <div class="row">Keep history <span class="val">90 days <svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
-      </div>
+      <div class="group-foot"><span>Charts shade your range lightly and your tight range darker. Standard time in range in Reports stays 3.9–10.0.</span></div>
 
       <div class="group-title">Data</div>
       <div class="group">
-        <div class="row">Coverage by collection <span class="val"><svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
-        <div class="row">Last sync <span class="val">9:40 <svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
-        <div class="row">Diagnostics (no secrets) <span class="val"><svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
-        <div class="row">Export CSV… <span class="val"><svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Refresh while open <span class="val">60 s <svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Keep history <span class="val">90 days <svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Coverage by collection <span class="val"><svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Diagnostics <span class="val">no secrets <svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Export CSV <span class="val"><svg class="i chev" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
         <div class="row danger">Delete local data</div>
       </div>
-      <div class="group-foot">Exports contain health data. You choose where they go.</div>
+      <div class="group-foot"><span>Exports contain health data. You choose where they go.</span></div>
 
       <div class="group-title">Demo</div>
-      <div class="group">
-        <div class="row">Demo mode <span class="toggle off" role="switch" aria-checked="false" aria-label="Demo mode"></span></div>
-      </div>
+      <div class="group"><div class="row">Synthetic demo data <span class="toggle off" role="switch" aria-checked="false" aria-label="Synthetic demo data"></span></div></div>
 
-      <div class="group-title">Privacy and safety</div>
-      <div class="group">
-        <div class="row" style="display:block">Read-only. Loopus never sends commands to Loop, changes pump settings or recommends doses. It is not a replacement for CGM or pump alarms. No accounts, analytics or telemetry.</div>
-      </div>
       <div class="group-title">About</div>
-      <div class="group"><div class="row">Version <span class="val">0.1 (12)</span></div></div>
+      <div class="group">
+        <div class="row"><span class="lead"><img data-icon alt="">Loopus</span><span class="val">0.1 (12)</span></div>
+        <div class="row" style="display:block;color:var(--ink-2);font-size:var(--fs-foot)">Read-only. Loopus never sends commands to Loop, changes pump settings or recommends doses. It is not a replacement for CGM or pump alarms. No accounts, analytics or telemetry.</div>
+      </div>
     </div>
-    <nav class="tabbar"><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-live"/></svg>Live</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-reports"/></svg>Reports</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-insulin"/></svg>Insulin</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-analysis"/></svg>Analysis</span><span class="tab on"><svg class="i" aria-hidden="true"><use href="#i-tab-settings"/></svg>Settings</span></nav>
+    <nav class="tabbar" aria-label="Tabs" data-on="settings"></nav>
   </div>
 </figure>
 
-<!-- ======================= 8. CONNECT SHEET ======================= -->
+<!-- ============ 9. PALETTE ============ -->
+<figure class="screen" data-id="palette" data-title="Palette">
+  <header><h2>9. Palette</h2><p>Settings › Palette. Five muted pairs, each with its own light and dark version. Tap a row to try it on every screen.</p><div class="req"><span>S02</span><span>new</span></div></header>
+  <div class="phone">
+    <div class="statusbar"><span>9:41</span><span class="island"></span><svg class="i" aria-hidden="true"><use href="#i-status"/></svg></div>
+    <div class="navbar"><div class="toolbar" style="justify-content:flex-start"><span class="navbtn" style="width:auto;gap:2px;display:inline-flex;align-items:center;font-size:var(--fs-body)"><svg class="i" aria-hidden="true" style="transform:scaleX(-1);stroke-width:2.4"><use href="#i-chevron"/></svg>Settings</span></div><h3>Palette</h3></div>
+    <div class="content grouped" style="padding-left:16px;padding-right:16px">
+      <div class="specimen js-specimen" role="img" aria-label="Preview of the selected palette in light and dark"></div>
+      <div class="group-title">Choose a palette</div>
+      <div class="group js-pal-list" role="radiogroup" aria-label="Palette"></div>
+      <div class="group-foot"><span>A palette sets the background, text, accent and range shading. Low and high colours stay the same in every palette, so their meaning never changes. Light, dark or system is set under Appearance.</span></div>
+    </div>
+    <nav class="tabbar" aria-label="Tabs" data-on="settings"></nav>
+  </div>
+</figure>
+
+<!-- ============ 10. CONNECT SHEET ============ -->
 <figure class="screen" data-id="connect" data-title="Connect Nightscout">
-  <header>
-    <h2>8. Connect Nightscout (sheet)</h2>
-    <p>Opened from Settings or the first-launch screen. Shows a failed test.</p>
-    <div class="req"><span>S01</span><span>§4 auth</span><span>Phase 1</span></div>
-  </header>
-  <div class="phone" style="background:#5a5a5a">
+  <header><h2>10. Connect Nightscout</h2><p>A sheet over Settings, shown after a failed test.</p><div class="req"><span>S01</span><span>§4 auth</span></div></header>
+  <div class="phone" style="background:#0a0d0e">
     <div class="statusbar" style="color:#fff"><span>9:41</span><span class="island"></span><svg class="i" aria-hidden="true"><use href="#i-status"/></svg></div>
-    <div style="flex:1;margin-top:10px;background:var(--background);border-radius:14px 14px 0 0;display:flex;flex-direction:column">
-      <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px" class="small"><span>Cancel</span><strong>Connect Nightscout</strong><span class="muted">Save</span></div>
-      <div class="content grouped" style="border-radius:0">
+    <div class="sheet-wrap">
+      <div class="grab"></div>
+      <div class="sheet-bar"><span class="l">Cancel</span><strong>Connect</strong><span class="r">Save</span></div>
+      <div class="content grouped" style="padding-left:16px;padding-right:16px">
         <div class="group-title">Site address</div>
         <div class="group"><div class="row"><span class="muted">https://your-site.example</span></div></div>
-        <div class="group-foot">HTTPS only.</div>
-        <div class="group-title">Read-only access token</div>
-        <div class="group"><div class="row"><span class="muted">readable-…</span><span class="val">Paste</span></div></div>
-        <div class="group-foot">Create a token with the “readable” role in Nightscout admin tools. Do not use the API secret. The token is stored in the Keychain only.</div>
-        <div class="group"><div class="row action">Test connection</div></div>
-        <div class="banner" role="alert" style="background:var(--background)"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg><div><b>Access denied (403)</b>The token was rejected or does not have read access. Check the role in Nightscout. Nothing was saved.</div></div>
-        <div class="group-title">What Loopus will read</div>
+        <div class="group-foot"><span>HTTPS only.</span></div>
+        <div class="group-title">Read-only token</div>
+        <div class="group"><div class="row"><span class="muted">readable-…</span><span class="val" style="color:var(--sage)">Paste</span></div></div>
+        <div class="group-foot"><span>Create a token with the “readable” role in Nightscout. Never the API secret. Stored in the Keychain only.</span></div>
+        <div class="group" style="margin-top:22px"><div class="row action">Test connection</div></div>
+        <div class="note error" role="alert" style="margin-top:16px"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg><div><b>Access denied (403)</b>The token was refused or lacks read access. Check its role in Nightscout. Nothing was saved.</div></div>
+        <div class="group-title">Loopus will read</div>
         <div class="group">
           <div class="row">Glucose entries <span class="val">read</span></div>
           <div class="row">Treatments <span class="val">read</span></div>
           <div class="row">Device status <span class="val">read</span></div>
           <div class="row">Profiles <span class="val">read</span></div>
         </div>
-        <div class="group-foot">Loopus never writes to Nightscout.</div>
+        <div class="group-foot"><span>Loopus never writes to Nightscout.</span></div>
       </div>
     </div>
   </div>
@@ -624,155 +677,250 @@
 <script>
 (function () {
   const NS = "http://www.w3.org/2000/svg";
-  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
-  const txt = (s, attrs, parent) => { const e = el("text", attrs, parent); e.textContent = s; return e; };
-  // Two separately configurable ranges (mmol/L). Tight range must sit inside In range.
-  const RANGE = { lo: 4.0, hi: 10.0 };
-  const TIGHT = { lo: 4.0, hi: 8.0 };
+  const el = (tag, attrs, parent, cls) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (cls) e.setAttribute("class", cls); if (parent) parent.appendChild(e); return e; };
+  const txt = (s, attrs, parent, cls) => { const e = el("text", attrs, parent, cls); e.textContent = s; return e; };
+  const RANGE = { lo: 4.0, hi: 10.0 }, TIGHT = { lo: 4.0, hi: 8.0 };
+  const S = (styles) => Object.entries(styles).map(([k, v]) => k + ":" + v).join(";");
 
-  // ---------- Live glucose chart (synthetic) ----------
+  // ---- app icon (240 px copy of App/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png, embedded so the file works anywhere) ----
+  const ICON = "data:image/png;base64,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";
+  // ---- fill templated phones and tab bars ----
+  document.querySelectorAll("[data-fill]").forEach(p => p.appendChild(document.getElementById(p.dataset.fill).content.cloneNode(true)));
+  const TABS = ["Live", "Reports", "Insulin", "Analysis", "Settings"];
+  document.querySelectorAll("nav.tabbar").forEach(n => {
+    n.innerHTML = TABS.map(t => `<span class="tab${n.dataset.on === t.toLowerCase() ? " on" : ""}"><svg class="i" aria-hidden="true"><use href="#i-tab-${t.toLowerCase()}"/></svg>${t}</span>`).join("");
+  });
+
+  document.querySelectorAll("img[data-icon]").forEach(i => i.src = ICON);
+
+  // ---- freshness ring: the logo's open ring; the gap widens with reading age ----
+  document.querySelectorAll("svg.js-ring").forEach(svg => {
+    const age = +svg.dataset.age, stale = age >= 15, warn = age >= 10;
+    const cx = 34, cy = 34, r = 29;
+    const gapDeg = stale ? 150 : warn ? 95 : 48;       // gap opens like the logo's ring
+    const startDeg = 215 + gapDeg / 2;                  // gap centred at the upper left (215° clockwise from 3 o'clock), as in the logo
+    const endDeg = 215 - gapDeg / 2 + 360;
+    const pt = d => [cx + r * Math.cos(d * Math.PI / 180), cy + r * Math.sin(d * Math.PI / 180)];
+    const [x1, y1] = pt(startDeg), [x2, y2] = pt(endDeg);
+    const large = (endDeg - startDeg) > 180 ? 1 : 0;
+    el("path", { d: `M${x1.toFixed(2)} ${y1.toFixed(2)} A${r} ${r} 0 ${large} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`, fill: "none", "stroke-width": stale ? 2 : 3.5, "stroke-linecap": "round", "stroke-dasharray": stale ? "3 5" : "", style: S({ stroke: stale ? "var(--ink-2)" : "var(--sage)" }) }, svg);
+    if (!stale) el("path", { d: "M25 43 43 25M31 25h12v12", fill: "none", "stroke-width": 3, "stroke-linecap": "round", "stroke-linejoin": "round", style: S({ stroke: "var(--ink)" }) }, svg);
+    else txt(age + "m", { x: cx, y: cy + 5, "text-anchor": "middle", "font-size": 14, "font-weight": 600, style: S({ fill: "var(--ink-2)" }) }, svg);
+  });
+
+  // ---- Live chart with plate leaders (at most four labels) ----
   document.querySelectorAll("svg.js-live").forEach(svg => {
-    const hours = +svg.dataset.hours, gap = svg.dataset.gap === "1", fc = svg.dataset.forecast === "1", stale = +(svg.dataset.stale || 0);
-    const W = 358, top = 8, plotH = 180, left = 28, right = W - 16;
-    const tMin = -hours * 60, tMax = fc ? 60 : 0;
-    const yMin = 2, yMax = 16;
+    const gap = svg.dataset.gap === "1", fc = svg.dataset.forecast === "1", stale = +(svg.dataset.stale || 0);
+    const W = 360, left = 4, right = W - 26, top = 48, plotH = 150, bottom = top + plotH;
+    const tMin = -360, tMax = fc ? 60 : 0;
+    const yMin = 2, yMax = 15;
     const X = t => left + (t - tMin) / (tMax - tMin) * (right - left);
-    const Y = g => top + (1 - (g - yMin) / (yMax - yMin)) * plotH;
+    const Y = g => top + (1 - (Math.min(yMax, Math.max(yMin, g)) - yMin) / (yMax - yMin)) * plotH;
     const raw = t => 7.4 + 2.6 * Math.sin(t / 62) + 1.3 * Math.sin(t / 21 + 1) + 0.25 * Math.sin(t / 5);
     const endVal = stale ? 6.1 : 8.4, endT = stale ? -stale : 0;
     const g = t => raw(t) - raw(endT) + endVal;
+    const lbl = (s, x, y, anchor) => txt(s, { x, y, "text-anchor": anchor || "start", "font-size": 9.5, "font-weight": 600, "letter-spacing": ".07em", style: S({ fill: "var(--ink)" }) }, svg);
+    const leader = (d) => el("path", { d, fill: "none", "stroke-width": 1, style: S({ stroke: "var(--ink)" }) }, svg);
 
-    // In range (light) with Tight range (darker) shaded over it, gridlines
-    el("rect", { x: left, y: Y(RANGE.hi), width: right - left, height: Y(RANGE.lo) - Y(RANGE.hi), fill: "#eeeeee" }, svg);
-    el("rect", { x: left, y: Y(TIGHT.hi), width: right - left, height: Y(TIGHT.lo) - Y(TIGHT.hi), fill: "#d4d4d4" }, svg);
-    [RANGE.lo, TIGHT.hi, RANGE.hi, 13.9].forEach(v => { el("line", { x1: left, x2: right, y1: Y(v), y2: Y(v), stroke: "#bdbdbd", "stroke-width": 1, "stroke-dasharray": v === 13.9 ? "2 3" : "" }, svg); txt(v.toFixed(1), { x: left - 4, y: Y(v) + 3, "font-size": 9, "text-anchor": "end", fill: "#616161" }, svg); });
-    // time axis
-    const step = hours <= 6 ? 60 : 180, nowMin = 9 * 60 + 41;
-    for (let t = -(nowMin % step); t >= tMin; t -= step) tick(t);
-    for (let t = step - (nowMin % step); t <= tMax; t += step) tick(t);
-    function tick(t) {
-      el("line", { x1: X(t), x2: X(t), y1: top, y2: top + plotH, stroke: "#e6e6e6" }, svg);
-      const h = (((nowMin + t) / 60) % 24 + 24) % 24;
-      txt(String(Math.round(h)).padStart(2, "0") + ":00", { x: X(t), y: top + plotH + 12, "font-size": 9, "text-anchor": "middle", fill: "#616161" }, svg);
+    // ranges: your range light, tight range darker on top
+    el("rect", { x: left, y: Y(RANGE.hi), width: right - left, height: Y(RANGE.lo) - Y(RANGE.hi), style: S({ fill: "var(--range)" }) }, svg);
+    el("rect", { x: left, y: Y(TIGHT.hi), width: right - left, height: Y(TIGHT.lo) - Y(TIGHT.hi), style: S({ fill: "var(--tight)" }) }, svg);
+    // hour ticks (now 09:41) and value labels
+    const nowMin = 9 * 60 + 41;
+    for (let t = -(nowMin % 60); t >= tMin; t -= 60) {
+      el("line", { x1: X(t), x2: X(t), y1: top, y2: bottom, "stroke-width": 1, style: S({ stroke: "var(--hair)", "stroke-opacity": .6 }) }, svg);
+      const h = ((nowMin + t) / 60 + 24) % 24;
+      if (((nowMin + t) / 60) % 2 === 0 || true) txt(String(Math.round(h)).padStart(2, "0"), { x: X(t), y: bottom + 14, "text-anchor": "middle", "font-size": 10, style: S({ fill: "var(--ink-2)" }) }, svg);
     }
-    // observed segments, gap
+    el("line", { x1: left, x2: right, y1: bottom, y2: bottom, "stroke-width": 1, style: S({ stroke: "var(--hair)" }) }, svg);
+    [RANGE.lo, TIGHT.hi, RANGE.hi, 13.9].forEach(v => txt(v % 1 ? v.toFixed(1) : String(v), { x: right + 6, y: Y(v) + 3.5, "font-size": 10, style: S({ fill: "var(--ink-2)" }) }, svg));
+
+    // observed line, split at gaps (gaps drawn as hatched plate areas)
+    const gapA = -165, gapB = -130;
+    if (gap) el("rect", { x: X(gapA), y: top, width: X(gapB) - X(gapA), height: plotH, fill: "url(#p-gap)" }, svg);
+    if (stale) el("rect", { x: X(endT), y: top, width: X(0) - X(endT), height: plotH, fill: "url(#p-gap)" }, svg);
     const segs = []; let cur = [];
     for (let t = tMin; t <= endT; t += 5) {
-      const inGap = gap && t > -165 && t < -125;
-      if (inGap) { if (cur.length) segs.push(cur); cur = []; continue; }
-      cur.push([X(t), Y(Math.max(2.2, g(t)))]);
+      if (gap && t > gapA && t < gapB) { if (cur.length) segs.push(cur); cur = []; continue; }
+      cur.push([X(t), Y(g(t))]);
     }
     if (cur.length) segs.push(cur);
-    segs.forEach(s => {
-      el("polyline", { points: s.map(p => p.join(",")).join(" "), fill: "none", stroke: "#212121", "stroke-width": 2.5, "stroke-linejoin": "round" }, svg);
-      s.forEach(p => el("circle", { cx: p[0], cy: p[1], r: 1.4, fill: "#212121" }, svg));
-    });
-    if (gap) { const a = X(-165), b = X(-125); el("rect", { x: a, y: top, width: b - a, height: plotH, fill: "url(#none)", stroke: "#9e9e9e", "stroke-dasharray": "3 3", "fill-opacity": 0 }, svg); txt("gap", { x: (a + b) / 2, y: top + 12, "font-size": 9, "text-anchor": "middle", fill: "#616161" }, svg); }
-    if (stale) { const a = X(endT), b = X(0); el("rect", { x: a, y: top, width: b - a, height: plotH, fill: "#fafafa", stroke: "#9e9e9e", "stroke-dasharray": "3 3" }, svg); txt("no data", { x: a - 4, y: top + 12, "font-size": 9, "text-anchor": "end", fill: "#616161" }, svg); }
-    // forecast
+    segs.forEach(s => el("polyline", { points: s.map(p => p.map(n => n.toFixed(1)).join(",")).join(" "), fill: "none", "stroke-width": 2.5, "stroke-linejoin": "round", "stroke-linecap": "round", style: S({ stroke: stale ? "var(--ink-2)" : "var(--ink)" }) }, svg));
+
+    // forecast: dashed, never a measurement
+    let fEnd = null;
     if (fc) {
       const pts = []; for (let t = 0; t <= 60; t += 5) pts.push([X(t), Y(8.4 + 0.25 * t / 5 * Math.exp(-t / 25) - t * 0.016)]);
-      el("polyline", { points: pts.map(p => p.join(",")).join(" "), fill: "none", stroke: "#212121", "stroke-width": 2, "stroke-dasharray": "5 3" }, svg);
-      txt("forecast", { x: X(30), y: Y(9.8), "font-size": 9, "text-anchor": "middle", fill: "#212121" }, svg);
+      fEnd = pts[pts.length - 1];
+      el("polyline", { points: pts.map(p => p.map(n => n.toFixed(1)).join(",")).join(" "), fill: "none", "stroke-width": 1.75, "stroke-dasharray": "4 3", "stroke-linecap": "round", style: S({ stroke: "var(--ink)" }) }, svg);
     }
-    // now
-    el("line", { x1: X(0), x2: X(0), y1: top, y2: top + plotH, stroke: "#212121", "stroke-width": 1, "stroke-dasharray": "2 2" }, svg);
-    txt("now", { x: X(0) - 3, y: top + plotH - 4, "font-size": 9, "text-anchor": "end", fill: "#212121" }, svg);
-    // aligned treatment lane
-    const laneY = top + plotH + 24;
-    el("line", { x1: left, x2: right, y1: laneY + 12, y2: laneY + 12, stroke: "#e0e0e0" }, svg);
-    txt("Tx", { x: left - 4, y: laneY + 15, "font-size": 9, "text-anchor": "end", fill: "#616161" }, svg);
-    const tri = (x, y, r, up, fill) => el("polygon", { points: up ? `${x},${y - r} ${x + r},${y + r * .8} ${x - r},${y + r * .8}` : `${x},${y + r} ${x + r},${y - r * .8} ${x - r},${y - r * .8}`, fill }, svg);
-    [[-290, "40 g", "3.2 U"], [-95, "25 g", "2.0 U"]].forEach(([t, c, b]) => {
-      if (t < tMin) return;
-      tri(X(t) - 14, laneY + 5, 3.5, true, "#212121");
-      txt(c, { x: X(t) - 8, y: laneY + 9, "font-size": 9, fill: "#212121" }, svg);
-      tri(X(t) - 14, laneY + 20, 3.5, false, "#212121");
-      txt(b, { x: X(t) - 8, y: laneY + 24, "font-size": 9, fill: "#212121" }, svg);
-    });
-    [-230, -200, -60, -35].forEach(t => { if (t >= tMin && t <= endT) tri(X(t), laneY + 20, 2.5, false, "#757575"); });
+    // now rule
+    el("line", { x1: X(0), x2: X(0), y1: top - 4, y2: bottom, "stroke-width": 1, "stroke-dasharray": "1 3", style: S({ stroke: "var(--ink-2)" }) }, svg);
+
+    // latest point + leader (label lane row 2)
+    const lx = X(endT), ly = Y(endVal);
+    el("circle", { cx: lx, cy: ly, r: 4.5, "stroke-width": 2, style: S({ fill: stale ? "var(--ground)" : "var(--ink)", stroke: stale ? "var(--ink-2)" : "var(--ink)" }) }, svg);
+    leader(`M${lx} ${ly - 6}V30H${lx - 8}`);
+    lbl(stale ? "LAST 6.1 · DEXCOM 09:18" : "LATEST 8.4 · DEXCOM 09:39", lx - 11, 33.5, "end");
+    // forecast end leader (row 1)
+    if (fEnd) { el("circle", { cx: fEnd[0], cy: fEnd[1], r: 2.5, style: S({ fill: "var(--ground)", stroke: "var(--ink)" }), "stroke-width": 1.5 }, svg); leader(`M${fEnd[0]} ${fEnd[1] - 4}V12`); lbl("LOOP FORECAST 7.6", fEnd[0], 9, "end"); }
+
+    // bottom lane: treatments and gap label
+    const laneY = bottom + 32;
+    const tri = (x, y, r, up) => el("polygon", { points: up ? `${x},${y - r} ${x + r},${y + r * .8} ${x - r},${y + r * .8}` : `${x},${y + r} ${x + r},${y - r * .8} ${x - r},${y - r * .8}`, style: S({ fill: "var(--ink)" }) }, svg);
+    const mealT = -290, mx = X(mealT);
+    leader(`M${mx} ${Y(g(mealT)) + 6}V${laneY - 8}`);
+    tri(mx, laneY - 2, 3.5, true); lbl("40 G", mx + 7, laneY + 1.5);
+    tri(mx, laneY + 12, 3.5, false); lbl("3.2 U", mx + 7, laneY + 15.5);
+    [-230, -200, -60, -35].forEach(t => { if (t <= endT) el("polygon", { points: `${X(t)},${laneY + 14} ${X(t) + 2.5},${laneY + 10} ${X(t) - 2.5},${laneY + 10}`, style: S({ fill: "var(--ink-2)" }) }, svg); });
+    const gx = gap ? X(gapA) : X(endT), glabel = gap ? "NO DATA 35 MIN" : "NO DATA 23 MIN";
+    if (gap) { leader(`M${gx + 2} ${bottom}V${laneY + 26}H${gx + 8}`); lbl(glabel, gx + 11, laneY + 29.5); }
+    else { leader(`M${gx} ${bottom}V${laneY + 26}H${gx - 6}`); lbl(glabel, gx - 9, laneY + 29.5, "end"); }
   });
 
-  // ---------- AGP (synthetic) ----------
+  // ---- AGP plate ----
   document.querySelectorAll("svg.js-agp").forEach(svg => {
-    const W = 358, top = 6, H = 180, left = 28, right = W - 6, yMin = 2, yMax = 18;
+    const W = 360, left = 4, right = W - 26, top = 22, H = 180, yMin = 2, yMax = 18;
     const X = h => left + h / 24 * (right - left), Y = g => top + (1 - (g - yMin) / (yMax - yMin)) * H;
     const med = h => 7.6 + 1.6 * Math.sin((h - 9) / 24 * 2 * Math.PI) + 1.1 * Math.exp(-((h - 8.3) ** 2) / 1.2) + 0.9 * Math.exp(-((h - 19) ** 2) / 2);
     const spread = h => 1 + 0.35 * Math.sin((h - 6) / 24 * 2 * Math.PI) + 0.5 * Math.exp(-((h - 8.5) ** 2) / 2);
-    const curve = (k) => { const pts = []; for (let h = 0; h <= 24; h += 0.25) pts.push([X(h), Y(Math.max(2.2, med(h) + k * spread(h)))]); return pts; };
-    // In range (light) under Tight range (darker), both full width
-    el("rect", { x: left, y: Y(RANGE.hi), width: right - left, height: Y(RANGE.lo) - Y(RANGE.hi), fill: "#eeeeee" }, svg);
-    el("rect", { x: left, y: Y(TIGHT.hi), width: right - left, height: Y(TIGHT.lo) - Y(TIGHT.hi), fill: "#d4d4d4" }, svg);
-    // 25–75% as a translucent dark band so both range shades stay visible through it
-    const up = curve(1.6), dn = curve(-1.2).reverse();
-    el("polygon", { points: up.concat(dn).map(p => p.join(",")).join(" "), fill: "#424242", "fill-opacity": 0.35 }, svg);
-    // 5% and 95% as dashed lines
-    [4.6, -2.9].forEach(k => el("polyline", { points: curve(k).map(p => p.join(",")).join(" "), fill: "none", stroke: "#424242", "stroke-width": 1.25, "stroke-dasharray": "4 3" }, svg));
-    el("polyline", { points: curve(0).map(p => p.join(",")).join(" "), fill: "none", stroke: "#212121", "stroke-width": 2.5 }, svg);
-    [RANGE.lo, TIGHT.hi, RANGE.hi, 13.9].forEach(v => txt(v.toFixed(1), { x: left - 4, y: Y(v) + 3, "font-size": 9, "text-anchor": "end", fill: "#616161" }, svg));
-    [0, 6, 12, 18, 24].forEach(h => txt(String(h % 24).padStart(2, "0") + ":00", { x: X(h), y: top + H + 13, "font-size": 9, "text-anchor": "middle", fill: "#616161" }, svg));
+    const curve = k => { const p = []; for (let h = 0; h <= 24; h += 0.25) p.push([X(h), Y(Math.max(2.2, med(h) + k * spread(h)))]); return p; };
+    const pts = p => p.map(q => q.map(n => n.toFixed(1)).join(",")).join(" ");
+    el("rect", { x: left, y: Y(RANGE.hi), width: right - left, height: Y(RANGE.lo) - Y(RANGE.hi), style: S({ fill: "var(--range)" }) }, svg);
+    el("rect", { x: left, y: Y(TIGHT.hi), width: right - left, height: Y(TIGHT.lo) - Y(TIGHT.hi), style: S({ fill: "var(--tight)" }) }, svg);
+    el("polygon", { points: pts(curve(1.6).concat(curve(-1.2).reverse())), style: S({ fill: "var(--ink)", "fill-opacity": .2 }) }, svg);
+    [4.6, -2.9].forEach(k => el("polyline", { points: pts(curve(k)), fill: "none", "stroke-width": 1, "stroke-dasharray": "3 3", style: S({ stroke: "var(--ink)" }) }, svg));
+    el("polyline", { points: pts(curve(0)), fill: "none", "stroke-width": 2.5, "stroke-linejoin": "round", style: S({ stroke: "var(--ink)" }) }, svg);
+    el("line", { x1: left, x2: right, y1: top + H, y2: top + H, "stroke-width": 1, style: S({ stroke: "var(--hair)" }) }, svg);
+    [RANGE.lo, TIGHT.hi, RANGE.hi, 13.9].forEach(v => txt(v % 1 ? v.toFixed(1) : String(v), { x: right + 6, y: Y(v) + 3.5, "font-size": 10, style: S({ fill: "var(--ink-2)" }) }, svg));
+    [0, 6, 12, 18, 24].forEach(h => txt(String(h % 24).padStart(2, "0"), { x: X(h), y: top + H + 14, "font-size": 10, "text-anchor": h === 0 ? "start" : h === 24 ? "end" : "middle", style: S({ fill: "var(--ink-2)" }) }, svg));
+    const lbl = (s, x, y, a) => txt(s, { x, y, "text-anchor": a || "start", "font-size": 9.5, "font-weight": 600, "letter-spacing": ".07em", style: S({ fill: "var(--ink)" }) }, svg);
+    const leader = d => el("path", { d, fill: "none", "stroke-width": 1, style: S({ stroke: "var(--ink)" }) }, svg);
+    // three leaders: median, 25–75, 95th
+    const h1 = 8.3, h2 = 14, h3 = 19.2;
+    leader(`M${X(h1)} ${Y(med(h1)) - 3}V${top - 6}H${X(h1) + 6}`); lbl("MEDIAN", X(h1) + 9, top - 3);
+    leader(`M${X(h2)} ${Y(med(h2) + 1.1 * spread(h2))}V${top - 6}H${X(h2) + 6}`); lbl("25–75%", X(h2) + 9, top - 3);
+    leader(`M${X(h3)} ${Y(med(h3) + 4.6 * spread(h3)) - 2}V${top + 6}H${X(h3) + 6}`); lbl("95TH", X(h3) + 9, top + 9);
   });
 
-  // ---------- Daily insulin stacked bars (synthetic) ----------
-  document.querySelectorAll("svg.js-tdd").forEach(svg => {
-    const days = ["29","30","1","2","3","4","5","6","7","8","9","10","11","12","13"].slice(1);
-    const data = [
-      [11.2, 7.1, 6.0, 0.3], [10.6, 6.4, 7.2, 0], [11.0, 7.8, 5.5, 0.9], [10.9, 6.9, 6.6, 0], [10.4, 7.5, 6.1, 0.4],
-      [8.1, 6.2, 5.8, 0, "partial"], [11.5, 7.0, 6.4, 0], [10.8, 6.8, 6.9, 1.2], [11.1, 7.3, 5.9, 0], [10.7, 7.0, 6.3, 0],
-      [11.3, 6.6, 6.8, 0.6], [10.9, 7.4, 5.7, 0], [11.0, 6.9, 6.2, 0.2], [4.2, 2.6, 2.1, 0, "today"]
-    ];
-    const W = 358, top = 14, H = 150, left = 26, right = W - 4, max = 30;
-    const bw = (right - left) / data.length;
-    const Y = v => top + H - v / max * H;
-    el("defs", {}, svg).innerHTML =
-      '<pattern id="pAuto" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#fff"/><rect width="2" height="4" fill="#9e9e9e"/></pattern>' +
-      '<pattern id="pUnk" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#fff"/><rect width="1.2" height="5" fill="#212121"/></pattern>';
-    [0, 10, 20, 30].forEach(v => { el("line", { x1: left, x2: right, y1: Y(v), y2: Y(v), stroke: "#e0e0e0" }, svg); txt(v + "", { x: left - 4, y: Y(v) + 3, "font-size": 9, "text-anchor": "end", fill: "#616161" }, svg); });
-    txt("U", { x: left - 4, y: top - 4, "font-size": 9, "text-anchor": "end", fill: "#616161" }, svg);
-    data.forEach((d, i) => {
-      const x = left + i * bw + 3, w = bw - 6;
-      let acc = 0;
-      const fills = ["#616161", "url(#pAuto)", "#ffffff", "url(#pUnk)"];
-      const partial = d[4];
-      d.slice(0, 4).forEach((v, k) => { if (!v) return; el("rect", { x, y: Y(acc + v), width: w, height: v / max * H, fill: fills[k], stroke: "#212121", "stroke-width": 0.75, "stroke-dasharray": partial ? "2 1.5" : "" }, svg); acc += v; });
-      if (partial) txt(partial === "today" ? "partial" : "subtotal", { x: x + w / 2, y: Y(acc) - 4, "font-size": 7.5, "text-anchor": "middle", fill: "#212121" }, svg);
-      txt(days[i], { x: x + w / 2, y: top + H + 12, "font-size": 9, "text-anchor": "middle", fill: "#616161" }, svg);
-    });
-    txt("Nov", { x: left + 0.5 * bw, "text-anchor": "middle", y: top + H + 24, "font-size": 9, fill: "#616161" }, svg);
-    txt("Dec", { x: left + 1 * bw + 3, y: top + H + 24, "font-size": 9, fill: "#616161" }, svg);
+  // ---- Insulin day cells ----
+  document.querySelectorAll(".js-days").forEach(box => {
+    const days = [["Sun", 30], ["Mon", 1], ["Tue", 2], ["Wed", 3], ["Thu", 4], ["Fri", 5], ["Sat", 6], ["Sun", 7], ["Mon", 8], ["Tue", 9], ["Wed", 10], ["Thu", 11], ["Fri", 12], ["Sat", 13]];
+    const data = [[11.2, 7.1, 6.0, .3], [10.6, 6.4, 7.2, 0], [11.0, 7.8, 5.5, .9], [10.9, 6.9, 6.6, 0], [8.1, 6.2, 5.8, 0, "partial"], [11.5, 7.0, 6.4, 0], [10.8, 6.8, 6.9, 1.2],
+                  [11.1, 7.3, 5.9, 0], [10.7, 7.0, 6.3, 0], [11.3, 6.6, 6.8, .6], [10.9, 7.4, 5.7, 0], [11.0, 6.9, 6.2, .2], [10.6, 7.2, 6.4, 0], [4.2, 2.6, 2.1, 0, "today"]];
+    const fills = ["f-basal", "f-auto", "f-manual", "f-unknown"];
+    box.innerHTML = data.map((d, i) => {
+      const tot = d.slice(0, 4).reduce((a, b) => a + b, 0), partial = !!d[4];
+      const parts = d.slice(0, 4).map((v, k) => v ? `<i class="${fills[k]}" style="height:${(v / tot * 100).toFixed(1)}%;display:block"></i>` : "").join("");
+      const label = d[4] === "today" ? "so far" : d[4] === "partial" ? "subtotal" : "";
+      return `<div class="day${partial ? " partial" : ""}${d[4] === "today" ? " today" : ""}" aria-label="${days[i][0]} ${days[i][1]}: ${tot.toFixed(1)} units${label ? ", " + label : ""}"><span class="d">${days[i][0].toUpperCase()} ${days[i][1]}</span><span class="tot">${tot.toFixed(1)}</span>${label ? `<span class="d" style="font-weight:500;letter-spacing:0">${label}</span>` : ""}<span class="split" aria-hidden="true">${parts}</span></div>`;
+    }).join("");
   });
 
-  // ---------- Review capture (localStorage only) ----------
-  const KEY = "loopus-screen-review-v1";
+  // ---- Appearance switch (System follows the OS) ----
+  const mq = window.matchMedia("(prefers-color-scheme: dark)");
+  const applyTheme = v => document.documentElement.setAttribute("data-theme", v === "system" ? (mq.matches ? "dark" : "light") : v);
+  document.querySelectorAll('input[name="theme"]').forEach(r => r.addEventListener("change", () => applyTheme(r.value)));
+  mq.addEventListener("change", () => { const v = document.querySelector('input[name="theme"]:checked').value; if (v === "system") applyTheme(v); });
+  applyTheme("system");
+
+  // ---- Palettes: one source for the CSS, the swatches and the specimen ----
+  // Each palette changes neutrals, accent and range tints. Low and high stay fixed.
+  const PALETTES = [
+    { id: "sage", name: "Sage", note: "From the logo ring. Default.",
+      light: { ground: "#EEF0EC", plate: "#F7F8F5", ink: "#1B2629", ink2: "#55625D", hair: "#C6CDC7", accent: "#4F7559", soft: "#7F9C86", range: "#DCE3DB", tight: "#C2CFC3" },
+      dark:  { ground: "#0D1315", plate: "#151D20", ink: "#E3E8E4", ink2: "#9AA6A0", hair: "#2A3538", accent: "#93B79D", soft: "#5F7F68", range: "#16211D", tight: "#25392E" } },
+    { id: "harbour", name: "Harbour", note: "Cool slate and sea mist.",
+      light: { ground: "#ECEFF1", plate: "#F6F8F9", ink: "#1A2530", ink2: "#53606B", hair: "#C4CCD2", accent: "#46657F", soft: "#7D93A6", range: "#D9E1E7", tight: "#BECBD6" },
+      dark:  { ground: "#0C1217", plate: "#141C23", ink: "#E2E7EB", ink2: "#98A4AE", hair: "#28333C", accent: "#8FAAC2", soft: "#5A7187", range: "#141F28", tight: "#21313E" } },
+    { id: "heather", name: "Heather", note: "Grey violet, like dusk on moorland.",
+      light: { ground: "#EFEEF1", plate: "#F8F7F9", ink: "#221F2B", ink2: "#5D5868", hair: "#CBC7D1", accent: "#685A7C", soft: "#9488A5", range: "#E1DDE7", tight: "#CCC4D7" },
+      dark:  { ground: "#121016", plate: "#1A1720", ink: "#E7E4EB", ink2: "#A39DAD", hair: "#302B38", accent: "#B3A5C6", soft: "#75688A", range: "#1E1A27", tight: "#312940" } },
+    { id: "dune", name: "Dune", note: "Warm sand and juniper.",
+      light: { ground: "#F1EEE8", plate: "#F9F7F3", ink: "#2A2620", ink2: "#645D52", hair: "#D3CCC0", accent: "#5F6B48", soft: "#939C7E", range: "#E4E2D6", tight: "#D0D1BE" },
+      dark:  { ground: "#14120F", plate: "#1D1A16", ink: "#EAE6DF", ink2: "#A8A196", hair: "#36312A", accent: "#AEB892", soft: "#737C5C", range: "#1D1E16", tight: "#2C2F21" } },
+    { id: "graphite", name: "Graphite", note: "Almost monochrome. The quietest.",
+      light: { ground: "#EEEEED", plate: "#F8F8F7", ink: "#1E1F21", ink2: "#5B5D60", hair: "#CACBCB", accent: "#3F4A52", soft: "#81888D", range: "#E0E1E1", tight: "#C9CBCC" },
+      dark:  { ground: "#0F1011", plate: "#18191B", ink: "#E6E6E5", ink2: "#A0A2A4", hair: "#2E3033", accent: "#B9C1C7", soft: "#6C7378", range: "#191B1D", tight: "#282B2E" } }
+  ];
+  const vars = t => `--ground:${t.ground};--plate:${t.plate};--ink:${t.ink};--ink-2:${t.ink2};--hair:${t.hair};--sage:${t.accent};--sage-soft:${t.soft};--range:${t.range};--tight:${t.tight};--tabbar:color-mix(in srgb, ${t.ground} 82%, transparent);`;
+  const css = PALETTES.filter(q => q.id !== "sage").map(q => ["light", "dark"].map(m =>
+    `[data-palette="${q.id}"][data-theme="${m}"],[data-palette="${q.id}"] [data-theme="${m}"]{${vars(q[m])}}`).join("\n")).join("\n");
+  const st = document.createElement("style"); st.id = "palette-css"; st.textContent = css; document.head.appendChild(st);
+
+  const palSelect = document.getElementById("palSelect");
+  palSelect.innerHTML = PALETTES.map(q => `<option value="${q.id}">${q.name}</option>`).join("");
+  const list = document.querySelector(".js-pal-list");
+  list.innerHTML = PALETTES.map(q => `<button type="button" class="row pal" role="radio" aria-checked="false" data-pal="${q.id}">
+      <span class="swatch" aria-hidden="true"><span style="background:${q.light.ground}"><i style="background:${q.light.accent};--ring:${q.light.range}"></i></span><span style="background:${q.dark.ground}"><i style="background:${q.dark.accent};--ring:${q.dark.tight}"></i></span></span>
+      <span class="name">${q.name}<small>${q.note}</small></span>
+      <svg class="i tick" aria-hidden="true"><use href="#i-check"/></svg></button>`).join("");
+
+  // specimen: the same reading drawn in the palette's light and dark versions
+  const specimen = q => {
+    const W = 340, H = 168, pw = 164;
+    const curve = "M14 128 C30 120 40 104 56 108 S82 132 98 118 S124 92 140 96";
+    const panel = (t, x, label) => `
+      <g transform="translate(${x},0)">
+        <rect width="${pw}" height="${H}" rx="14" fill="${t.ground}" stroke="${t.hair}"/>
+        <text x="14" y="24" font-size="9.5" font-weight="600" letter-spacing=".08em" fill="${t.ink2}">${label}</text>
+        <text x="12" y="70" font-size="44" font-weight="200" letter-spacing="-1.6" fill="${t.ink}" font-family="-apple-system, 'SF Pro Display', 'Segoe UI Variable Display', 'Segoe UI', sans-serif">8.4</text>
+        <text x="82" y="70" font-size="11" fill="${t.ink2}">mmol/L</text>
+        <path d="M128.7 44.3 A16 16 0 1 1 140.3 54.7" fill="none" stroke="${t.accent}" stroke-width="2.4" stroke-linecap="round" transform="translate(-8 -10)"/>
+        <path d="M128 42 l8 -8 m-5.5 0 h5.5 v5.5" fill="none" stroke="${t.ink}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <line x1="14" x2="${pw - 14}" y1="84" y2="84" stroke="${t.hair}"/>
+        <rect x="14" y="98" width="${pw - 28}" height="40" fill="${t.range}"/>
+        <rect x="14" y="110" width="${pw - 28}" height="28" fill="${t.tight}"/>
+        <path d="${curve}" fill="none" stroke="${t.ink}" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="140" cy="96" r="3.2" fill="${t.ink}"/>
+        <path d="M140 96 C144 95 147 97 150 98" fill="none" stroke="${t.ink}" stroke-width="1.4" stroke-dasharray="2.5 2.5"/>
+        <text x="14" y="156" font-size="9.5" font-weight="600" letter-spacing=".08em" fill="${t.accent}">${q.name.toUpperCase()}</text>
+      </g>`;
+    return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${panel(q.light, 0, "LIGHT")}${panel(q.dark, W - pw, "DARK")}</svg>`;
+  };
+
+  const PKEY = "loopus-fieldguide-palette-v1";
+  const setPalette = id => {
+    const q = PALETTES.find(x => x.id === id) || PALETTES[0];
+    if (q.id === "sage") document.documentElement.removeAttribute("data-palette");
+    else document.documentElement.setAttribute("data-palette", q.id);
+    palSelect.value = q.id;
+    list.querySelectorAll(".row.pal").forEach(b => b.setAttribute("aria-checked", String(b.dataset.pal === q.id)));
+    document.querySelectorAll("[data-pal-name]").forEach(n => n.textContent = q.name);
+    document.querySelector(".js-specimen").innerHTML = specimen(q);
+    try { window.localStorage.setItem(PKEY, q.id); } catch (e) {}
+  };
+  palSelect.addEventListener("change", () => setPalette(palSelect.value));
+  list.addEventListener("click", e => { const b = e.target.closest(".row.pal"); if (b) setPalette(b.dataset.pal); });
+  list.addEventListener("keydown", e => {
+    if (!["ArrowDown", "ArrowUp"].includes(e.key)) return;
+    const bs = [...list.querySelectorAll(".row.pal")]; const i = bs.indexOf(document.activeElement);
+    const n = bs[(i + (e.key === "ArrowDown" ? 1 : bs.length - 1)) % bs.length]; n.focus(); setPalette(n.dataset.pal); e.preventDefault();
+  });
+  let savedPal = "sage"; try { savedPal = window.localStorage.getItem(PKEY) || "sage"; } catch (e) {}
+  setPalette(savedPal);
+
+  // ---- Review capture (kept in this browser where allowed) ----
+  const KEY = "loopus-fieldguide-review-v1";
   let store = null;
   try { store = window.localStorage; store.getItem(KEY); } catch (e) { store = null; }
   const state = store ? JSON.parse(store.getItem(KEY) || "{}") : {};
   const screens = [...document.querySelectorAll("figure.screen")];
+  const update = () => { document.getElementById("progress").textContent = screens.filter(f => (state[f.dataset.id] || {}).verdict).length + " of " + screens.length + " reviewed"; };
   const save = () => { if (store) store.setItem(KEY, JSON.stringify(state)); update(); };
-  const update = () => {
-    const done = screens.filter(f => state[f.dataset.id] && state[f.dataset.id].verdict).length;
-    document.getElementById("progress").textContent = done + " of " + screens.length + " reviewed";
-  };
   screens.forEach(f => {
     const id = f.dataset.id, s = state[id] || (state[id] = {});
     const box = document.createElement("form");
-    box.className = "review";
-    box.setAttribute("aria-label", "Review of " + f.dataset.title);
-    box.innerHTML =
-      '<fieldset><legend>Your decision</legend>' +
-      '<label class="choice"><input type="radio" name="v-' + id + '" value="Approve"> Approve</label>' +
-      '<label class="choice"><input type="radio" name="v-' + id + '" value="Needs changes"> Needs changes</label></fieldset>' +
-      '<label class="small" for="n-' + id + '">Notes</label><textarea id="n-' + id + '" placeholder="What should change?"></textarea>';
+    box.className = "review"; box.setAttribute("aria-label", "Review of " + f.dataset.title);
+    box.innerHTML = '<fieldset><legend>Your decision</legend><label class="choice"><input type="radio" name="v-' + id + '" value="Approve"> Approve</label><label class="choice"><input type="radio" name="v-' + id + '" value="Needs changes"> Needs changes</label></fieldset><label class="foot" for="n-' + id + '">Notes</label><textarea id="n-' + id + '" placeholder="What should change?"></textarea>';
     f.appendChild(box);
     box.querySelectorAll("input").forEach(r => { r.checked = s.verdict === r.value; r.addEventListener("change", () => { s.verdict = r.value; save(); }); });
     const ta = box.querySelector("textarea"); ta.value = s.notes || ""; ta.addEventListener("input", () => { s.notes = ta.value; save(); });
   });
   document.getElementById("copyBtn").addEventListener("click", () => {
-    const out = ["Loopus screens review"].concat(screens.map(f => {
-      const s = state[f.dataset.id] || {};
-      return "- " + f.dataset.title + ": " + (s.verdict || "not reviewed") + (s.notes ? " — " + s.notes.replace(/\s+/g, " ").trim() : "");
-    })).join("\n");
-    (navigator.clipboard ? navigator.clipboard.writeText(out) : Promise.reject()).catch(() => { window.prompt("Copy these notes:", out); }).then(() => { document.getElementById("copyBtn").textContent = "Copied"; setTimeout(() => document.getElementById("copyBtn").textContent = "Copy review notes", 1500); });
+    const out = ["Loopus Field guide review"].concat(screens.map(f => { const s = state[f.dataset.id] || {}; return "- " + f.dataset.title + ": " + (s.verdict || "not reviewed") + (s.notes ? " — " + s.notes.replace(/\s+/g, " ").trim() : ""); })).join("\n");
+    const btn = document.getElementById("copyBtn");
+    (navigator.clipboard ? navigator.clipboard.writeText(out) : Promise.reject()).catch(() => { window.prompt("Copy these notes:", out); }).then(() => { btn.textContent = "Copied"; setTimeout(() => btn.textContent = "Copy review notes", 1500); });
   });
   document.getElementById("resetBtn").addEventListener("click", () => { if (store) store.removeItem(KEY); for (const k in state) delete state[k]; document.querySelectorAll(".review input").forEach(i => i.checked = false); document.querySelectorAll(".review textarea").forEach(t => t.value = ""); update(); });
   update();
