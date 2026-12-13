@@ -127,6 +127,7 @@ struct FreshnessLabel: View {
 private struct GlucoseChart: View {
     @Environment(DemoStore.self) private var store
     @Environment(\.theme) private var theme
+    private var ranges = StoredRanges()
     let hours: Int
     let now: Date
 
@@ -137,8 +138,8 @@ private struct GlucoseChart: View {
         let forecast = store.forecast
         let start = now.addingTimeInterval(-Double(hours) * 3600)
         let end = forecast.last?.date ?? now
-        let low = GlucoseValue(mgdL: 70).value(in: unit)
-        let high = GlucoseValue(mgdL: 180).value(in: unit)
+        let inRange = ranges.inRange
+        let tight = ranges.tightRange
         let yMax = GlucoseValue(mgdL: 400).value(in: unit)
 
         VStack(alignment: .leading, spacing: 8) {
@@ -150,8 +151,13 @@ private struct GlucoseChart: View {
             } else {
                 Chart {
                     RectangleMark(xStart: .value("Start", start), xEnd: .value("End", end),
-                                  yStart: .value("Range low", low), yEnd: .value("Range high", high))
+                                  yStart: .value("Range low", inRange.lower.value(in: unit)),
+                                  yEnd: .value("Range high", inRange.upper.value(in: unit)))
                         .foregroundStyle(theme.range)
+                    RectangleMark(xStart: .value("Start", start), xEnd: .value("End", end),
+                                  yStart: .value("Tight low", tight.lower.value(in: unit)),
+                                  yEnd: .value("Tight high", tight.upper.value(in: unit)))
+                        .foregroundStyle(theme.tight)
                     ForEach(segments) { segment in
                         ForEach(segment.samples) { s in
                             LineMark(x: .value("Time", s.measuredAt),
@@ -185,7 +191,7 @@ private struct GlucoseChart: View {
                     if !forecast.isEmpty {
                         Label("Forecast (dashed, demo)", systemImage: "line.diagonal").foregroundStyle(theme.ink)
                     }
-                    Label("Range \(GlucoseBand.inRange.rangeLabel(in: unit))", systemImage: "rectangle.fill")
+                    Label("Range \(inRange.label(in: unit)), tight \(tight.label(in: unit))", systemImage: "rectangle.fill")
                         .foregroundStyle(theme.ink2)
                 }
                 .font(.caption)
