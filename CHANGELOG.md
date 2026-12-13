@@ -8,3 +8,4 @@
 - UI tests that capture screenshots in light, dark and largest accessibility text size.
 - XcodeGen project, fastlane `certs` and `beta` lanes, workflows `core-test`, `ios-ci`, `testflight`.
 - Tooling pinned: Xcode 26.6 on `macos-26`, XcodeGen 2.49.1, fastlane 2.243.0, Swift 6.2 container for Linux tests, GitHub Actions pinned to commit SHAs.
+- App icon: owner's wolf artwork (`docs/brand/loopus-source.png`), cropped to centre the artwork and scaled to an opaque 1024 px PNG.
