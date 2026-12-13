@@ -4,6 +4,7 @@ import XCTest
 /// Screenshots contain synthetic data only and are exported as CI artifacts.
 final class DemoScreenshotTests: XCTestCase {
     private let tabs = ["Live", "Reports", "Insulin", "Analysis", "Settings"]
+    private let palettes = ["sage", "harbour", "heather", "dune", "graphite"]
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -48,6 +49,37 @@ final class DemoScreenshotTests: XCTestCase {
         try openTab("Reports", in: app)
         XCTAssertTrue(app.descendants(matching: .any)["bandsUnavailable"].firstMatch.waitForExistence(timeout: 5))
         attach(app, name: "reports-no-data")
+    }
+
+    @MainActor
+    func testPalettesLight() throws {
+        try paletteTour(appearance: "light", argument: "-UITestLightMode")
+    }
+
+    @MainActor
+    func testPalettesDark() throws {
+        try paletteTour(appearance: "dark", argument: "-UITestDarkMode")
+    }
+
+    /// Opens Settings › Palette and selects each palette, attaching a screenshot of each. Ends on Sage,
+    /// because the choice is stored and later launches would otherwise start in another palette.
+    @MainActor
+    private func paletteTour(appearance: String, argument: String) throws {
+        let app = XCUIApplication()
+        app.launchArguments += [argument]
+        app.launch()
+        try openTab("Settings", in: app)
+        let row = app.descendants(matching: .any)["paletteRow"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.tap()
+        for id in palettes {
+            let button = app.buttons["palette-\(id)"].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 5), "Palette \(id) not found")
+            button.tap()
+            XCTAssertTrue(button.isSelected, "Palette \(id) not selected")
+            attach(app, name: "\(appearance)-palette-\(id)")
+        }
+        app.buttons["palette-sage"].firstMatch.tap()
     }
 
     @MainActor
