@@ -36,7 +36,7 @@
   /* ---------- review page chrome ---------- */
   .page-head { max-width: 1400px; margin: 0 auto; padding: 2rem 1.5rem 1rem; }
   .page-head h1 { font-size: 1.75rem; }
-  .page-head p { color: var(--text-secondary); max-width: 62rem; margin-top: .5rem; }
+  .page-head p { color: var(--text-secondary); max-width: 70ch; margin-top: .5rem; }
   .legend-row { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin-top: 1rem; font-size: var(--text-sm); }
   .review-bar { position: sticky; top: 0; z-index: 5; background: var(--accent-solid); color: var(--accent-on-solid); }
   .review-bar .inner { max-width: 1400px; margin: 0 auto; padding: .6rem 1.5rem; display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
@@ -44,6 +44,7 @@
   .review-bar output { font-variant-numeric: tabular-nums; }
   .board { max-width: 1400px; margin: 0 auto; padding: 1rem 1.5rem 4rem; display: flex; flex-wrap: wrap; gap: 2.5rem 2rem; }
   figure.screen { width: 400px; display: flex; flex-direction: column; gap: .75rem; }
+  figure.screen > header { min-height: 6.75rem; }
   figure.screen > header h2 { font-size: var(--text-lg); }
   figure.screen > header p { font-size: var(--text-sm); color: var(--text-secondary); }
   .req { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .35rem; }
@@ -61,16 +62,18 @@
   .phone { width: 400px; min-height: 860px; border: 10px solid #1d1d1d; border-radius: 54px; background: var(--background); overflow: hidden; display: flex; flex-direction: column; position: relative; }
   .statusbar { height: 44px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 0 28px; font-size: var(--text-sm); font-weight: 600; }
   .statusbar .island { width: 110px; height: 30px; border-radius: 20px; background: #1d1d1d; }
-  .navbar { flex: none; padding: 4px 16px 8px; display: flex; justify-content: space-between; align-items: flex-end; }
+  .navbar { flex: none; padding: 0 8px 8px 16px; display: flex; flex-direction: column; }
+  .toolbar { min-height: 44px; display: flex; justify-content: flex-end; align-items: center; }
   .navbar h3 { font-size: var(--text-title); font-weight: 700; line-height: 1.1; }
-  .navbtn { min-width: 44px; min-height: 44px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--border); font-size: var(--text-xs); color: var(--text-secondary); }
+  .navbtn { min-width: 44px; min-height: 44px; display: grid; place-items: center; font-size: 1.375rem; color: var(--text); }
+  .navbtn.text { font-size: var(--text-base); padding: 0 8px; }
   .content { flex: 1; padding: 0 16px 16px; display: flex; flex-direction: column; gap: 14px; }
   .content.grouped { background: var(--surface); padding-top: 4px; }
   .tabbar { flex: none; height: 84px; border-top: 1px solid var(--border-subtle); display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 4px 26px; background: var(--background); }
   .tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10px; color: var(--border-strong); min-height: 44px; }
-  .tab i { width: 24px; height: 22px; border: 2px solid currentColor; border-radius: 6px; display: block; }
+  .tab .i { font-size: 24px; }
   .tab.on { color: var(--text); font-weight: 600; }
-  .tab.on i { background: currentColor; }
+  .tab.on .i { stroke-width: 2.5; }
 
   /* ---------- shared components ---------- */
   .demo-badge { align-self: flex-start; font-size: var(--text-xs); font-weight: 600; border: 1px dashed var(--border-strong); border-radius: 999px; padding: 3px 10px; }
@@ -87,15 +90,30 @@
   .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .stat .t { font-size: var(--text-xs); color: var(--text-secondary); }
   .stat .v { font-size: var(--text-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
-  .stat .n { font-size: 10px; color: var(--text-secondary); }
+  .stat .n { font-size: var(--text-xs); color: var(--text-secondary); }
   .pill { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-xs); font-weight: 600; border: 1.5px solid var(--text); border-radius: 999px; padding: 1px 8px; }
   .pill.warn { border-style: dashed; }
   .pill.bad { background: var(--text); color: var(--background); }
   .banner { border: 1.5px solid var(--text); border-radius: 12px; padding: 10px 12px; font-size: var(--text-sm); display: flex; gap: 8px; }
   .banner b { display: block; }
-  .ico { flex: none; width: 20px; height: 20px; border: 2px solid currentColor; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+  .banner > .i { font-size: 20px; margin-top: 1px; }
   .placeholder { border: 2px dashed var(--border); border-radius: 12px; padding: 24px 16px; text-align: center; color: var(--text-secondary); font-size: var(--text-sm); }
   svg text { font-family: system-ui, sans-serif; }
+  .i { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.14em; }
+  .trend { font-size: 2.25rem; stroke-width: 2.5; }
+  .statusbar .i { width: 46px; height: 14px; }
+  ::selection { background: var(--text); color: var(--background); }
+  :focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+  .review-bar :focus-visible { outline-color: var(--accent-on-solid); }
+  .review input[type=radio] { accent-color: var(--text); }
+  .review label.choice:has(input:checked) input { accent-color: var(--accent-on-solid); }
+  @media (max-width: 480px) {
+    .board { padding: 1rem .75rem 3rem; }
+    figure.screen { width: 100%; }
+    figure.screen > header { min-height: 0; }
+    .phone { zoom: .86; }
+    .review-bar { position: static; }
+  }
   .content svg[viewBox] { width: 100%; height: auto; display: block; }
   .content { overflow-x: hidden; }
   .chart-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--text-xs); color: var(--text-secondary); }
@@ -107,7 +125,10 @@
   .group { background: var(--background); border-radius: 12px; }
   .row { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; font-size: var(--text-sm); border-bottom: 1px solid var(--border-subtle); }
   .row:last-child { border-bottom: 0; }
-  .row .val { color: var(--text-secondary); text-align: right; }
+  .row .val { color: var(--text-secondary); text-align: right; display: inline-flex; align-items: center; gap: 4px; }
+  .row .val .i, .meal-head .i { color: var(--border-strong); stroke-width: 2.5; }
+  .meal { align-items: flex-start; flex-direction: column; gap: 2px; }
+  .meal-head { display: flex; justify-content: space-between; align-items: center; width: 100%; }
   .row.action { justify-content: center; font-weight: 600; }
   .row.danger { justify-content: center; font-weight: 600; text-decoration: underline; }
   .group-foot { font-size: var(--text-xs); color: var(--text-secondary); padding: 4px 16px 0; }
@@ -135,6 +156,27 @@
 </style>
 </head>
 <body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7.5 7.5 12 3l4.5 4.5"/><path d="M6 12H5v9h14v-9h-1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5"/><path d="M12 17.5v.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><path d="M12 16.5v.01"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-up-right" viewBox="0 0 24 24"><path d="M6 18 18 6"/><path d="M8 6h10v10"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M3 12h17"/><path d="m14 6 6 6-6 6"/></symbol>
+  <symbol id="i-tri-up" viewBox="0 0 24 24"><path d="M12 5 20 19H4z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-tri-down" viewBox="0 0 24 24"><path d="M12 19 4 5h16z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-tab-live" viewBox="0 0 24 24"><path d="M2 12h4l3-7 5 14 3-7h5"/></symbol>
+  <symbol id="i-tab-reports" viewBox="0 0 24 24"><path d="M5 20v-8M12 20V5M19 20v-5"/><path d="M3 21h18"/></symbol>
+  <symbol id="i-tab-insulin" viewBox="0 0 24 24"><path d="M12 3s6 7 6 11.5a6 6 0 0 1-12 0C6 10 12 3 12 3z"/></symbol>
+  <symbol id="i-tab-analysis" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></symbol>
+  <symbol id="i-tab-settings" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+  <symbol id="i-status" viewBox="0 0 46 14"><g fill="currentColor" stroke="none"><rect x="0" y="9" width="3" height="5" rx="1"/><rect x="5" y="6" width="3" height="8" rx="1"/><rect x="10" y="3" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="14" rx="1"/><rect x="26" y="3" width="15" height="8" rx="1.5"/></g><rect x="23.5" y="0.75" width="20" height="12.5" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.25"/><rect x="44.5" y="5" width="1.5" height="4" rx=".75" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="m3 3 18 18"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M5 12.5a10 10 0 0 1 4.5-2.4"/><path d="M19 12.5a10 10 0 0 0-3.2-2"/><path d="M12 20v.01"/></symbol>
+</svg>
 
 <div class="review-bar" role="region" aria-label="Review progress">
   <div class="inner">
@@ -173,20 +215,20 @@
     <div class="req"><span>L01</span><span>L02</span><span>L03</span><span>Phase 1</span></div>
   </header>
   <div class="phone">
-    <div class="statusbar"><span>9:41</span><span class="island"></span><span>●●●</span></div>
-    <div class="navbar"><h3>Live</h3><span class="navbtn" aria-label="Refresh">↻</span></div>
+    <div class="statusbar"><span>9:41</span><span class="island"></span><svg class="i" aria-hidden="true"><use href="#i-status"/></svg></div>
+    <div class="navbar"><div class="toolbar"><span class="navbtn" role="img" aria-label="Refresh"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg></span></div><h3>Live</h3></div>
     <div class="content">
       <section aria-label="Current glucose">
         <div style="display:flex;align-items:baseline;gap:8px">
           <span style="font-size:4rem;font-weight:700;line-height:1" class="num">8.4</span>
           <span class="muted" style="font-size:var(--text-lg)">mmol/L</span>
-          <span style="font-size:2.25rem" aria-hidden="true">↗</span>
+          <svg class="i trend" aria-hidden="true"><use href="#i-up-right"/></svg>
         </div>
         <div class="h" style="margin-top:4px">Rising slowly</div>
         <div class="small muted">Measured slope +0.3 mmol/L per 5 min</div>
         <div class="small">Measured 9:39, 2 min ago</div>
         <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
-          <span class="pill"><span aria-hidden="true">✓</span> Current</span>
+          <span class="pill"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg> Current</span>
           <span class="pill">Connected · synced 9:40</span>
         </div>
         <p class="xs muted" style="margin-top:4px">Freshness is display only. This is not an alarm.</p>
@@ -200,7 +242,7 @@
           <span><svg width="22" height="8"><line x1="0" y1="4" x2="22" y2="4" stroke="#212121" stroke-width="2" stroke-dasharray="5 3"/></svg>Loop forecast (not a measurement)</span>
           <span><span class="sw" style="background:#eeeeee;border-color:#bdbdbd"></span>Your in range 4.0–10.0</span>
           <span><span class="sw" style="background:#d4d4d4;border-color:#9e9e9e"></span>Your tight range 4.0–8.0</span>
-          <span>▲ Carbs</span><span>▼ Bolus</span>
+          <span><svg class="i" aria-hidden="true"><use href="#i-tri-up"/></svg>Carbs</span><span><svg class="i" aria-hidden="true"><use href="#i-tri-down"/></svg>Bolus</span><span><span style="font-size:.7em;color:#757575;display:inline-flex"><svg class="i" aria-hidden="true"><use href="#i-tri-down"/></svg></span>Auto bolus</span>
         </div>
         <p class="xs muted">1 gap longer than 10 minutes is left blank.</p>
       </section>
@@ -218,7 +260,7 @@
         <p class="xs muted" style="margin-top:6px">Device status 9:38, 3 min ago. Device status freshness is separate from glucose freshness.</p>
       </section>
     </div>
-    <nav class="tabbar" aria-label="Tabs"><span class="tab on"><i></i>Live</span><span class="tab"><i></i>Reports</span><span class="tab"><i></i>Insulin</span><span class="tab"><i></i>Analysis</span><span class="tab"><i></i>Settings</span></nav>
+    <nav class="tabbar" aria-label="Tabs"><span class="tab on"><svg class="i" aria-hidden="true"><use href="#i-tab-live"/></svg>Live</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-reports"/></svg>Reports</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-insulin"/></svg>Insulin</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-analysis"/></svg>Analysis</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-settings"/></svg>Settings</span></nav>
   </div>
 </figure>
 
@@ -230,19 +272,18 @@
     <div class="req"><span>L01</span><span>§2 states</span><span>§4 sync</span></div>
   </header>
   <div class="phone">
-    <div class="statusbar"><span>9:41</span><span class="island"></span><span>✕</span></div>
-    <div class="navbar"><h3>Live</h3><span class="navbtn" aria-label="Refresh">↻</span></div>
+    <div class="statusbar"><span>9:41</span><span class="island"></span><span style="display:inline-flex;gap:6px;align-items:center"><svg class="i" aria-hidden="true"><use href="#i-wifi-off"/></svg><span class="xs">No connection</span></span></div>
+    <div class="navbar"><div class="toolbar"><span class="navbtn" role="img" aria-label="Refresh"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg></span></div><h3>Live</h3></div>
     <div class="content">
-      <div class="banner" role="status"><span class="ico">!</span><div><b>Offline. Showing cached data.</b>Last successful sync 9:18. Retrying in 2 min. Pull down to retry now.</div></div>
+      <div class="banner" role="status"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg><div><b>Offline. Showing cached data.</b>Last successful sync 9:18. Retrying in 2 min. Pull down to retry now.</div></div>
       <section aria-label="Current glucose">
         <div style="display:flex;align-items:baseline;gap:8px">
           <span style="font-size:4rem;font-weight:700;line-height:1;text-decoration:line-through;text-decoration-thickness:3px;color:var(--text-secondary)" class="num">6.1</span>
           <span class="muted" style="font-size:var(--text-lg)">mmol/L</span>
-          <span style="font-size:2.25rem;color:var(--text-secondary)" aria-hidden="true">→</span>
         </div>
         <div class="small" style="margin-top:4px">Measured 9:18, <strong>23 min ago</strong></div>
         <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
-          <span class="pill bad"><span aria-hidden="true">⚠</span> Stale (over 15 min)</span>
+          <span class="pill bad"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg> Stale (over 15 min)</span>
         </div>
         <p class="xs muted" style="margin-top:4px">Trend and slope are hidden when the reading is stale. Freshness is display only. This is not an alarm. Check the CGM app.</p>
       </section>
@@ -260,7 +301,7 @@
         </div>
       </section>
     </div>
-    <nav class="tabbar"><span class="tab on"><i></i>Live</span><span class="tab"><i></i>Reports</span><span class="tab"><i></i>Insulin</span><span class="tab"><i></i>Analysis</span><span class="tab"><i></i>Settings</span></nav>
+    <nav class="tabbar"><span class="tab on"><svg class="i" aria-hidden="true"><use href="#i-tab-live"/></svg>Live</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-reports"/></svg>Reports</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-insulin"/></svg>Insulin</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-analysis"/></svg>Analysis</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-settings"/></svg>Settings</span></nav>
   </div>
 </figure>
 
@@ -272,8 +313,8 @@
     <div class="req"><span>§2 empty state</span><span>demo mode</span></div>
   </header>
   <div class="phone">
-    <div class="statusbar"><span>9:41</span><span class="island"></span><span>●●●</span></div>
-    <div class="navbar"><h3>Live</h3><span></span></div>
+    <div class="statusbar"><span>9:41</span><span class="island"></span><svg class="i" aria-hidden="true"><use href="#i-status"/></svg></div>
+    <div class="navbar"><div class="toolbar"><span></span></div><h3>Live</h3></div>
     <div class="content" style="justify-content:center;text-align:center;gap:16px">
       <div style="width:84px;height:84px;margin:0 auto;border:2px dashed var(--border-strong);border-radius:20px;display:grid;place-items:center" class="xs muted">[App icon]</div>
       <div>
@@ -286,7 +327,7 @@
       </div>
       <p class="xs muted">Loopus is not a replacement for CGM or pump alarms. It does not monitor in the background.</p>
     </div>
-    <nav class="tabbar"><span class="tab on"><i></i>Live</span><span class="tab"><i></i>Reports</span><span class="tab"><i></i>Insulin</span><span class="tab"><i></i>Analysis</span><span class="tab"><i></i>Settings</span></nav>
+    <nav class="tabbar"><span class="tab on"><svg class="i" aria-hidden="true"><use href="#i-tab-live"/></svg>Live</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-reports"/></svg>Reports</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-insulin"/></svg>Insulin</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-analysis"/></svg>Analysis</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-settings"/></svg>Settings</span></nav>
   </div>
 </figure>
 
@@ -298,8 +339,8 @@
     <div class="req"><span>R01</span><span>R02</span><span>Phase 2</span></div>
   </header>
   <div class="phone">
-    <div class="statusbar"><span>9:41</span><span class="island"></span><span>●●●</span></div>
-    <div class="navbar"><h3>Reports</h3><span class="navbtn" aria-label="Export">⇪</span></div>
+    <div class="statusbar"><span>9:41</span><span class="island"></span><svg class="i" aria-hidden="true"><use href="#i-status"/></svg></div>
+    <div class="navbar"><div class="toolbar"><span class="navbtn" role="img" aria-label="Export"><svg class="i" aria-hidden="true"><use href="#i-share"/></svg></span></div><h3>Reports</h3></div>
     <div class="content">
       <div class="seg"><span>1d</span><span>3d</span><span>7d</span><span class="on">14d</span><span>30d</span><span>90d</span><span>…</span></div>
       <div class="card small">
@@ -354,15 +395,15 @@
       </section>
 
       <div class="group" style="border:1px solid var(--border-subtle)">
-        <div class="row">Daily overlays <span class="val">›</span></div>
-        <div class="row">Hourly distribution <span class="val">›</span></div>
-        <div class="row">Weekday vs weekend <span class="val">›</span></div>
-        <div class="row">Compare with previous 14 days <span class="val">›</span></div>
-        <div class="row">Definitions and method (v1) <span class="val">›</span></div>
+        <div class="row">Daily overlays <span class="val"><svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Hourly distribution <span class="val"><svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Weekday vs weekend <span class="val"><svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Compare with previous 14 days <span class="val"><svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Definitions and method (v1) <span class="val"><svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
       </div>
       <p class="xs muted">Duration-weighted. Readings up to 10 min apart are joined. Longer gaps are missing. Descriptive only, not treatment advice.</p>
     </div>
-    <nav class="tabbar"><span class="tab"><i></i>Live</span><span class="tab on"><i></i>Reports</span><span class="tab"><i></i>Insulin</span><span class="tab"><i></i>Analysis</span><span class="tab"><i></i>Settings</span></nav>
+    <nav class="tabbar"><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-live"/></svg>Live</span><span class="tab on"><svg class="i" aria-hidden="true"><use href="#i-tab-reports"/></svg>Reports</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-insulin"/></svg>Insulin</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-analysis"/></svg>Analysis</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-settings"/></svg>Settings</span></nav>
   </div>
 </figure>
 
@@ -374,8 +415,8 @@
     <div class="req"><span>I01</span><span>I02</span><span>Phase 3</span></div>
   </header>
   <div class="phone">
-    <div class="statusbar"><span>9:41</span><span class="island"></span><span>●●●</span></div>
-    <div class="navbar"><h3>Insulin</h3><span></span></div>
+    <div class="statusbar"><span>9:41</span><span class="island"></span><svg class="i" aria-hidden="true"><use href="#i-status"/></svg></div>
+    <div class="navbar"><div class="toolbar"><span></span></div><h3>Insulin</h3></div>
     <div class="content">
       <div class="seg"><span>7d</span><span class="on">14d</span><span>30d</span><span>90d</span><span>…</span></div>
       <div class="card">
@@ -419,12 +460,12 @@
       </section>
 
       <div class="group" style="border:1px solid var(--border-subtle)">
-        <div class="row">Scheduled vs reconstructed basal <span class="val">›</span></div>
-        <div class="row">Hourly delivery <span class="val">›</span></div>
-        <div class="row">U/kg/day <span class="val">Add weight ›</span></div>
+        <div class="row">Scheduled vs reconstructed basal <span class="val"><svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Hourly delivery <span class="val"><svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">U/kg/day <span class="val">Add weight <svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
       </div>
     </div>
-    <nav class="tabbar"><span class="tab"><i></i>Live</span><span class="tab"><i></i>Reports</span><span class="tab on"><i></i>Insulin</span><span class="tab"><i></i>Analysis</span><span class="tab"><i></i>Settings</span></nav>
+    <nav class="tabbar"><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-live"/></svg>Live</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-reports"/></svg>Reports</span><span class="tab on"><svg class="i" aria-hidden="true"><use href="#i-tab-insulin"/></svg>Insulin</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-analysis"/></svg>Analysis</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-settings"/></svg>Settings</span></nav>
   </div>
 </figure>
 
@@ -436,8 +477,8 @@
     <div class="req"><span>A01</span><span>A02</span><span>Phase 4</span></div>
   </header>
   <div class="phone">
-    <div class="statusbar"><span>9:41</span><span class="island"></span><span>●●●</span></div>
-    <div class="navbar"><h3>Analysis</h3><span class="navbtn" aria-label="Edit windows">Edit</span></div>
+    <div class="statusbar"><span>9:41</span><span class="island"></span><svg class="i" aria-hidden="true"><use href="#i-status"/></svg></div>
+    <div class="navbar"><div class="toolbar"><span class="navbtn text" role="img" aria-label="Edit windows">Edit</span></div><h3>Analysis</h3></div>
     <div class="content">
       <div class="seg"><span class="on">Windows</span><span>Meals</span><span>Forecast</span><span>Quality</span></div>
       <div class="small muted">Last 14 days · school days only <span style="text-decoration:underline">(change)</span></div>
@@ -450,18 +491,18 @@
             <tr><td>Breakfast 06–09</td><td>58%</td><td>9.4</td><td>38%</td><td>95%</td></tr>
             <tr><td>School 09–14</td><td>69%</td><td>8.6</td><td>34%</td><td>91%</td></tr>
             <tr><td>Afternoon 14–18</td><td>74%</td><td>8.0</td><td>33%</td><td>93%</td></tr>
-            <tr><td>Evening 18–24</td><td>71%</td><td>8.3</td><td>36%</td><td><strong>64% ⚠</strong></td></tr>
+            <tr><td>Evening 18–24</td><td>71%</td><td>8.3</td><td>36%</td><td><strong>64% <svg class="i" aria-hidden="true"><use href="#i-alert"/></svg></strong></td></tr>
           </tbody>
         </table>
-        <p class="xs muted" style="margin-top:4px">⚠ Coverage under 70%: low confidence. Windows are yours to edit. They are not clinical defaults.</p>
+        <p class="xs muted" style="margin-top:4px"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg> Coverage under 70%: low confidence. Windows are yours to edit. They are not clinical defaults.</p>
       </section>
 
       <section aria-label="Meal episodes">
         <div class="h" style="margin-bottom:4px">Recent meal episodes (3 h window)</div>
         <div class="group" style="border:1px solid var(--border-subtle)">
-          <div class="row" style="align-items:flex-start;flex-direction:column;gap:2px"><div style="display:flex;justify-content:space-between;width:100%"><strong>Fri 12 Dec, 07:32 · 45 g</strong><span class="val">›</span></div><span class="xs muted num">Baseline 6.4 → peak 11.8 at +58 min · back to baseline +2 h 40 min · iAUC 412 mmol·min/L</span></div>
-          <div class="row" style="align-items:flex-start;flex-direction:column;gap:2px"><div style="display:flex;justify-content:space-between;width:100%"><strong>Thu 11 Dec, 12:15 · 30 g</strong><span class="val">›</span></div><span class="xs muted num">Baseline 7.0 → peak 10.2 at +44 min · did not return in window</span><span class="pill warn">Overlaps another meal</span></div>
-          <div class="row" style="align-items:flex-start;flex-direction:column;gap:2px"><div style="display:flex;justify-content:space-between;width:100%"><strong>Thu 11 Dec, 07:40 · 40 g</strong><span class="val">›</span></div><span class="xs muted num">Baseline missing · peak 12.1 at +65 min</span><span class="pill warn">Gap before meal</span></div>
+          <div class="row meal"><div class="meal-head"><strong>Fri 12 Dec, 07:32 · 45 g</strong><span class="val"><svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div><span class="xs muted num">Baseline 6.4 → peak 11.8 at +58 min · back to baseline +2 h 40 min · iAUC 412 mmol·min/L</span></div>
+          <div class="row meal"><div class="meal-head"><strong>Thu 11 Dec, 12:15 · 30 g</strong><span class="val"><svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div><span class="xs muted num">Baseline 7.0 → peak 10.2 at +44 min · did not return in window</span><span class="pill warn">Overlaps another meal</span></div>
+          <div class="row meal"><div class="meal-head"><strong>Thu 11 Dec, 07:40 · 40 g</strong><span class="val"><svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div><span class="xs muted num">Baseline missing · peak 12.1 at +65 min</span><span class="pill warn">Gap before meal</span></div>
         </div>
       </section>
 
@@ -480,7 +521,7 @@
       </section>
       <p class="xs muted">Patterns only. Loopus does not suggest doses, timing or settings.</p>
     </div>
-    <nav class="tabbar"><span class="tab"><i></i>Live</span><span class="tab"><i></i>Reports</span><span class="tab"><i></i>Insulin</span><span class="tab on"><i></i>Analysis</span><span class="tab"><i></i>Settings</span></nav>
+    <nav class="tabbar"><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-live"/></svg>Live</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-reports"/></svg>Reports</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-insulin"/></svg>Insulin</span><span class="tab on"><svg class="i" aria-hidden="true"><use href="#i-tab-analysis"/></svg>Analysis</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-settings"/></svg>Settings</span></nav>
   </div>
 </figure>
 
@@ -492,8 +533,8 @@
     <div class="req"><span>S01</span><span>S02</span><span>Phase 1–2</span></div>
   </header>
   <div class="phone">
-    <div class="statusbar"><span>9:41</span><span class="island"></span><span>●●●</span></div>
-    <div class="navbar"><h3>Settings</h3><span></span></div>
+    <div class="statusbar"><span>9:41</span><span class="island"></span><svg class="i" aria-hidden="true"><use href="#i-status"/></svg></div>
+    <div class="navbar"><div class="toolbar"><span></span></div><h3>Settings</h3></div>
     <div class="content grouped">
       <div class="group-title">Nightscout</div>
       <div class="group">
@@ -501,37 +542,37 @@
         <div class="row">Read-only token <span class="val">Saved in Keychain ••••</span></div>
         <div class="row action">Test connection</div>
       </div>
-      <div class="group-foot">✓ Connected 9:40 · API v3 · read access only</div>
+      <div class="group-foot"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg> Connected 9:40 · API v3 · read access only</div>
 
       <div class="group-title">Display</div>
       <div class="group">
-        <div class="row">Glucose unit <span class="val">mmol/L ›</span></div>
-        <div class="row">Time zone <span class="val">Device (Europe/London) ›</span></div>
-        <div class="row">Your in range <span class="val">4.0–10.0 ›</span></div>
-        <div class="row">Your tight range <span class="val">4.0–8.0 ›</span></div>
-        <div class="row">Stale after <span class="val">warn 10 · stale 15 min ›</span></div>
+        <div class="row">Glucose unit <span class="val">mmol/L <svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Time zone <span class="val">Device (Europe/London) <svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Your in range <span class="val">4.0–10.0 <svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Your tight range <span class="val">4.0–8.0 <svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Stale after <span class="val">warn 10 · stale 15 min <svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
       </div>
       <div class="group-foot">Charts shade your in range light and your tight range darker on top. Tight range must sit inside in range. Defaults: 3.9–10.0 and 3.9–7.8 (70–180 and 70–140 mg/dL). Standard time in range in Reports is always 3.9–10.0 and does not change.</div>
 
       <div class="group-title">Refresh and cache</div>
       <div class="group">
-        <div class="row">Refresh while open <span class="val">Every 60 s ›</span></div>
-        <div class="row">Keep history <span class="val">90 days ›</span></div>
+        <div class="row">Refresh while open <span class="val">Every 60 s <svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Keep history <span class="val">90 days <svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
       </div>
 
       <div class="group-title">Data</div>
       <div class="group">
-        <div class="row">Coverage by collection <span class="val">›</span></div>
-        <div class="row">Last sync <span class="val">9:40 ›</span></div>
-        <div class="row">Diagnostics (no secrets) <span class="val">›</span></div>
-        <div class="row">Export CSV… <span class="val">›</span></div>
+        <div class="row">Coverage by collection <span class="val"><svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Last sync <span class="val">9:40 <svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Diagnostics (no secrets) <span class="val"><svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
+        <div class="row">Export CSV… <span class="val"><svg class="i" aria-hidden="true"><use href="#i-chevron"/></svg></span></div>
         <div class="row danger">Delete local data</div>
       </div>
       <div class="group-foot">Exports contain health data. You choose where they go.</div>
 
       <div class="group-title">Demo</div>
       <div class="group">
-        <div class="row">Demo mode <span class="toggle off" aria-label="Off"></span></div>
+        <div class="row">Demo mode <span class="toggle off" role="switch" aria-checked="false" aria-label="Demo mode"></span></div>
       </div>
 
       <div class="group-title">Privacy and safety</div>
@@ -541,7 +582,7 @@
       <div class="group-title">About</div>
       <div class="group"><div class="row">Version <span class="val">0.1 (12)</span></div></div>
     </div>
-    <nav class="tabbar"><span class="tab"><i></i>Live</span><span class="tab"><i></i>Reports</span><span class="tab"><i></i>Insulin</span><span class="tab"><i></i>Analysis</span><span class="tab on"><i></i>Settings</span></nav>
+    <nav class="tabbar"><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-live"/></svg>Live</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-reports"/></svg>Reports</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-insulin"/></svg>Insulin</span><span class="tab"><svg class="i" aria-hidden="true"><use href="#i-tab-analysis"/></svg>Analysis</span><span class="tab on"><svg class="i" aria-hidden="true"><use href="#i-tab-settings"/></svg>Settings</span></nav>
   </div>
 </figure>
 
@@ -553,7 +594,7 @@
     <div class="req"><span>S01</span><span>§4 auth</span><span>Phase 1</span></div>
   </header>
   <div class="phone" style="background:#5a5a5a">
-    <div class="statusbar" style="color:#fff"><span>9:41</span><span class="island"></span><span>●●●</span></div>
+    <div class="statusbar" style="color:#fff"><span>9:41</span><span class="island"></span><svg class="i" aria-hidden="true"><use href="#i-status"/></svg></div>
     <div style="flex:1;margin-top:10px;background:var(--background);border-radius:14px 14px 0 0;display:flex;flex-direction:column">
       <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px" class="small"><span>Cancel</span><strong>Connect Nightscout</strong><span class="muted">Save</span></div>
       <div class="content grouped" style="border-radius:0">
@@ -564,7 +605,7 @@
         <div class="group"><div class="row"><span class="muted">readable-…</span><span class="val">Paste</span></div></div>
         <div class="group-foot">Create a token with the “readable” role in Nightscout admin tools. Do not use the API secret. The token is stored in the Keychain only.</div>
         <div class="group"><div class="row action">Test connection</div></div>
-        <div class="banner" role="alert" style="background:var(--background)"><span class="ico">✕</span><div><b>Access denied (403)</b>The token was rejected or does not have read access. Check the role in Nightscout. Nothing was saved.</div></div>
+        <div class="banner" role="alert" style="background:var(--background)"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg><div><b>Access denied (403)</b>The token was rejected or does not have read access. Check the role in Nightscout. Nothing was saved.</div></div>
         <div class="group-title">What Loopus will read</div>
         <div class="group">
           <div class="row">Glucose entries <span class="val">read</span></div>
@@ -606,11 +647,13 @@
     el("rect", { x: left, y: Y(TIGHT.hi), width: right - left, height: Y(TIGHT.lo) - Y(TIGHT.hi), fill: "#d4d4d4" }, svg);
     [RANGE.lo, TIGHT.hi, RANGE.hi, 13.9].forEach(v => { el("line", { x1: left, x2: right, y1: Y(v), y2: Y(v), stroke: "#bdbdbd", "stroke-width": 1, "stroke-dasharray": v === 13.9 ? "2 3" : "" }, svg); txt(v.toFixed(1), { x: left - 4, y: Y(v) + 3, "font-size": 9, "text-anchor": "end", fill: "#616161" }, svg); });
     // time axis
-    const step = hours <= 6 ? 60 : 180;
-    for (let t = Math.ceil(tMin / step) * step; t <= tMax; t += step) {
-      el("line", { x1: X(t), x2: X(t), y1: top, y2: top + plotH, stroke: "#eeeeee" }, svg);
-      const h = ((9 * 60 + 41 + t) / 60 + 24) % 24;
-      txt(String(Math.floor(h)).padStart(2, "0") + ":" + String(Math.round((h % 1) * 60)).padStart(2, "0").replace("60", "00"), { x: X(t), y: top + plotH + 12, "font-size": 9, "text-anchor": "middle", fill: "#616161" }, svg);
+    const step = hours <= 6 ? 60 : 180, nowMin = 9 * 60 + 41;
+    for (let t = -(nowMin % step); t >= tMin; t -= step) tick(t);
+    for (let t = step - (nowMin % step); t <= tMax; t += step) tick(t);
+    function tick(t) {
+      el("line", { x1: X(t), x2: X(t), y1: top, y2: top + plotH, stroke: "#e6e6e6" }, svg);
+      const h = (((nowMin + t) / 60) % 24 + 24) % 24;
+      txt(String(Math.round(h)).padStart(2, "0") + ":00", { x: X(t), y: top + plotH + 12, "font-size": 9, "text-anchor": "middle", fill: "#616161" }, svg);
     }
     // observed segments, gap
     const segs = []; let cur = [];
@@ -625,7 +668,7 @@
       s.forEach(p => el("circle", { cx: p[0], cy: p[1], r: 1.4, fill: "#212121" }, svg));
     });
     if (gap) { const a = X(-165), b = X(-125); el("rect", { x: a, y: top, width: b - a, height: plotH, fill: "url(#none)", stroke: "#9e9e9e", "stroke-dasharray": "3 3", "fill-opacity": 0 }, svg); txt("gap", { x: (a + b) / 2, y: top + 12, "font-size": 9, "text-anchor": "middle", fill: "#616161" }, svg); }
-    if (stale) { const a = X(endT), b = X(0); el("rect", { x: a, y: top, width: b - a, height: plotH, fill: "#fafafa", stroke: "#9e9e9e", "stroke-dasharray": "3 3" }, svg); txt("no data", { x: (a + b) / 2, y: top + 12, "font-size": 8, "text-anchor": "middle", fill: "#616161" }, svg); }
+    if (stale) { const a = X(endT), b = X(0); el("rect", { x: a, y: top, width: b - a, height: plotH, fill: "#fafafa", stroke: "#9e9e9e", "stroke-dasharray": "3 3" }, svg); txt("no data", { x: a - 4, y: top + 12, "font-size": 9, "text-anchor": "end", fill: "#616161" }, svg); }
     // forecast
     if (fc) {
       const pts = []; for (let t = 0; t <= 60; t += 5) pts.push([X(t), Y(8.4 + 0.25 * t / 5 * Math.exp(-t / 25) - t * 0.016)]);
@@ -639,13 +682,15 @@
     const laneY = top + plotH + 24;
     el("line", { x1: left, x2: right, y1: laneY + 12, y2: laneY + 12, stroke: "#e0e0e0" }, svg);
     txt("Tx", { x: left - 4, y: laneY + 15, "font-size": 9, "text-anchor": "end", fill: "#616161" }, svg);
-    [[-290, "▲ 40 g", "▼ 3.2 U"], [-95, "▲ 25 g", "▼ 2.0 U"]].forEach(([t, c, b]) => {
+    const tri = (x, y, r, up, fill) => el("polygon", { points: up ? `${x},${y - r} ${x + r},${y + r * .8} ${x - r},${y + r * .8}` : `${x},${y + r} ${x + r},${y - r * .8} ${x - r},${y - r * .8}`, fill }, svg);
+    [[-290, "40 g", "3.2 U"], [-95, "25 g", "2.0 U"]].forEach(([t, c, b]) => {
       if (t < tMin) return;
-      txt(c, { x: X(t), y: laneY + 9, "font-size": 9, "text-anchor": "middle", fill: "#212121" }, svg);
-      txt(b, { x: X(t), y: laneY + 24, "font-size": 9, "text-anchor": "middle", fill: "#212121" }, svg);
+      tri(X(t) - 14, laneY + 5, 3.5, true, "#212121");
+      txt(c, { x: X(t) - 8, y: laneY + 9, "font-size": 9, fill: "#212121" }, svg);
+      tri(X(t) - 14, laneY + 20, 3.5, false, "#212121");
+      txt(b, { x: X(t) - 8, y: laneY + 24, "font-size": 9, fill: "#212121" }, svg);
     });
-    [-230, -200, -60, -35].forEach(t => { if (t >= tMin && t <= endT) txt("▾", { x: X(t), y: laneY + 22, "font-size": 9, "text-anchor": "middle", fill: "#757575" }, svg); });
-    txt("▾ auto bolus", { x: right, y: laneY + 36, "font-size": 8, "text-anchor": "end", fill: "#616161" }, svg);
+    [-230, -200, -60, -35].forEach(t => { if (t >= tMin && t <= endT) tri(X(t), laneY + 20, 2.5, false, "#757575"); });
   });
 
   // ---------- AGP (synthetic) ----------
@@ -694,7 +739,7 @@
       txt(days[i], { x: x + w / 2, y: top + H + 12, "font-size": 9, "text-anchor": "middle", fill: "#616161" }, svg);
     });
     txt("Nov", { x: left + 0.5 * bw, "text-anchor": "middle", y: top + H + 24, "font-size": 9, fill: "#616161" }, svg);
-    txt("Dec →", { x: left + 1 * bw + 3, y: top + H + 24, "font-size": 9, fill: "#616161" }, svg);
+    txt("Dec", { x: left + 1 * bw + 3, y: top + H + 24, "font-size": 9, fill: "#616161" }, svg);
   });
 
   // ---------- Review capture (localStorage only) ----------
