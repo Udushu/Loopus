@@ -25,7 +25,7 @@ let package = Package(
         .testTarget(name: "AnalyticsCoreTests", dependencies: ["AnalyticsCore", "Domain"], path: "AnalyticsCore/Tests"),
 
         .target(name: "NightscoutClient", dependencies: ["Domain"], path: "NightscoutClient/Sources"),
-        .testTarget(name: "NightscoutClientTests", dependencies: ["NightscoutClient"], path: "NightscoutClient/Tests"),
+        .testTarget(name: "NightscoutClientTests", dependencies: ["NightscoutClient", "Domain"], path: "NightscoutClient/Tests"),
 
         // Colour tokens and contrast maths. No SwiftUI or UIKit, so it tests on Linux (ADR 0004).
         .target(name: "DesignSystem", path: "DesignSystem/Sources"),

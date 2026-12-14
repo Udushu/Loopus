@@ -1,0 +1,9 @@
+{
+  "synthetic": true,
+  "description": "Hand-made token-exchange response shaped like lib/authorization/index.js authorize(). The JWT is a fake placeholder, not a credential.",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzeW50aGV0aWMiOnRydWV9.c3ludGhldGljLXNpZ25hdHVyZQ",
+  "sub": "synthetic-reader",
+  "permissionGroups": [["*:*:read"]],
+  "iat": 1767225600,
+  "exp": 1767254400
+}
