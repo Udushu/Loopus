@@ -1,6 +1,17 @@
 # Changelog
 
-## Unreleased: Phase 1
+## Unreleased: Phase 2
+
+- Glucose reports, AGP and CSV export in one PR (owner decision, ADR 0007; spec R01, R02, §6.1).
+  - `AnalyticsCore`: `GlucoseTimeline` (readings up to 10 min apart joined by straight lines, cut at the window edges, never extrapolated; equal timestamps counted once). `GlucoseReport` (`glucose.report` v1: coverage, five standard bands with exact crossing times, your range and your tight range, duration-weighted mean, SD and CV, and GMI only for 14+ days with 70%+ coverage). `GlucoseReportComparison`. `ReportWindow` (1/3/7/14/30/90 days and custom whole days; DST days are 23 or 25 h). `AGP` (`glucose.agp` v1: 5-minute local slots, type 7 percentiles, at least 5 days per slot, DST rules). `HourlyDistribution`, `WeekdayWeekendSplit`, `DailyTrace`. `CSVExport` (RFC 4180, formula guard, no "delivered", no totals, no site address). The Phase 0 `SampleBandSummary` and `SampleCoverage` are removed.
+  - Tests on Linux: golden G01–G06, T01 and T02 with synthetic fixtures (`g02-linear-60-80-10min.json`, `g03-gap-30min.json`), plus AGP, breakdown and CSV tests.
+  - App: `ReportLoader` reads any window off the main actor, from the cache or from 90 days of synthetic demo data. `ReportModel` computes reports in a cancellable background task and caches them.
+  - Reports: window picker, time in bands with band times, coverage strip, your ranges, statistics strip, AGP plate, and detail screens for daily overlays, hourly distribution, weekdays and weekends, comparison with the period before, and definitions.
+  - Export (toolbar): an alert warns that the files contain health data. Then three CSV files (glucose, treatments, summary) go to the share sheet. They are deleted when it closes.
+  - UI tests: Reports at 1, 14 and 90 days in light and dark, each detail screen, and the export warning.
+  - Docs: ADR 0007, `docs/metric-definitions.md`, `docs/validation/external-comparison.md` (exit gate), field guide §7.3, spec §10 (CSV decision), `AGENTS.md` current phase.
+
+## Phase 1 (merged; follow-up PRs #18–#22)
 
 - Live polish after the owner's first build (ADR 0006): the hour labels sit directly under the glucose plot and the treatment markers directly under them, before the basal panel; a marker label is drawn only where it clears the next marker, so clustered boluses no longer overprint, and labels are 11 pt. The forecast is drawn up to half the window past now (at most a third of the plot width); a cut forecast's label gives the time of its drawn end, and Eventual keeps Loop's last value. Live has no title bar; problems still show as notes at the top, and the demo badge and demo state menu sit in the content. UI test: no title bar on Live, demo menu present, 3 h screenshot.
 

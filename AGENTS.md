@@ -4,7 +4,7 @@
 
 ## Current phase
 
-**Phase 1 follow-up (Live gaps found on the owner's device).** PRs #11–#17 are merged. The owner connected their site on 2026-12-14 and found gaps on Live. Work them in order, one PR at a time: PR A (range status, concise chart, no refresh button), PR B (treatment markers and bolus list), PR C (basal row and panel, Loop target, profile). See `docs/phase-1b-handover.md` and ADR 0006. Phase 1 is not closed. Do not start Phase 2 until the owner confirms. Build one phase at a time, in small PRs.
+**Phase 2 (glucose reports, export, AGP).** The owner started Phase 2 on 2026-12-14 and asked for it in one PR (ADR 0007). The Phase 1 follow-up (PRs #18–#22) is merged. The exit gate is green golden tests plus the owner's comparison with Nightscout and Glooko (`docs/validation/external-comparison.md`). Do not start Phase 3 (insulin reporting) until the owner confirms.
 
 ## Invariants (never break these)
 

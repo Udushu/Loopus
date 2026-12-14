@@ -164,7 +164,7 @@ Order, top to bottom, all in the first viewport on an iPhone 15/16/17 at the def
 Shown when no connection is set up and demo mode has not been chosen. Use a 112 pt app icon (`Image("AppIcon")` does not work for app icons; add a separate image asset `BrandMark` made from `AppIcon-1024.png`). Below it: the wordmark "Loopus" (40 pt `.thin`), a one-sentence description, the buttons (primary: ink fill and ground text; secondary: ink outline; both 50 pt high with a 12 pt radius) and the safety footnote. See §3 for the connect button.
 
 ### 7.3 Reports (mock screen 5)
-Phase 0: Time in bands (§6.7) first. Then a footnote with the window and time zone, and the coverage strip (Coverage %, Observed, Missing) from `SampleCoverage`. Keep the low-coverage warning as a note. Keep the existing footer that explains this is a sample-weighted demo. Leave out Your ranges, the stats strip and the AGP until Phase 2 provides them.
+Phase 2 (ADR 0007): window picker (1d 3d 7d 14d 30d 90d Custom; 3d is added to the mock because spec R01 lists it), then Time in bands (§6.7) with duration-weighted percentages and band times. Then the window footnote with the time zone, the coverage strip (Coverage %, Observed time and readings, Missing time) and the low-coverage note. Then Your ranges, the statistics strip (Mean, SD, CV, GMI "estimate, not HbA1c" or the reason it is unavailable) and the AGP plate (5–95 and 25–75 bands, median line, dashed standard limits, empty slots where fewer than 5 days). Then the detail rows: Daily overlays, Hourly distribution, Weekdays and weekends, Compare with the period before, Definitions and method. The toolbar has the Export button (an alert first: the files contain health data). Every value comes from `ReportModel`, which calls `AnalyticsCore` off the main actor.
 
 ### 7.4 Insulin and Analysis (mock screens 6–7)
 Keep `ContentUnavailableView`, restyled: thin big-number-style title, footnote text in `ink2`, no system blue. Use the mock only as the target for later phases.
@@ -206,7 +206,7 @@ Add to `DemoScreenshotTests`:
 | Tight range 4.0–8.0 mmol/L | Default 70–140 mg/dL (3.9–7.8 mmol/L); the user can set 4.0–8.0 | ADR 0003 defaults |
 | In range 4–10 | Default 70–180 mg/dL (3.9–10.0) | ADR 0003 |
 | No demo marker | Keep the demo marker (§6.1) | Synthetic data must be labelled; UI tests check `demoBadge` |
-| Reports: Your ranges, stats strip, AGP, 1d–90d | Leave out until Phase 2 | No `AnalyticsCore` metric yet |
+| Reports: Your ranges, stats strip, AGP, 1d–90d | Built in Phase 2 (ADR 0007) | `AnalyticsCore` metrics |
 | Insulin and Analysis content | Placeholders | Phases 3 and 4 |
 | Working Connect button and Connect sheet | Disabled or left out | Phase 1 is not started |
 | Meal and bolus markers | Only from store data | Demo has no treatments; never invent them in a view |
@@ -229,8 +229,8 @@ Built without a local Swift toolchain, so CI (`core-test`, `ios-ci`) is the firs
 - **Refresh button (§7.1):** shown only when a Nightscout site is connected (Phase 1, PR 6). Demo data does not change on refresh, and §3 says not to show controls that do nothing, so demo mode keeps only the demo state menu. While a refresh runs, the button becomes a spinner.
 - **"Synced 9:40" and last sync time:** shown on the status line only when connected (Phase 1, PR 6), from the last successful glucose sync. The demo has no sync; its status line and notes say "Demo mode" or "Offline (demo)" instead of inventing a time.
 - **Device-status age (Phase 1, PR 6):** the strip footnote gives the upload time and age. When the device status is older than the stale threshold, a note above the strips says IOB, COB, the forecast and pump values may be out of date. Glucose and device status age separately.
-- **Band rows (§6.7):** show the reading count from `SampleBandSummary`, not a duration, because a duration would be computed in the UI. Low hatches rise ("/"), high hatches fall ("\\"), so the two read apart without colour.
-- **Missing readings:** `SampleCoverage.missing` was added to `AnalyticsCore` so Reports does not subtract in the view.
+- **Band rows (§6.7):** show the band time from `GlucoseReport.bandDurations` (Phase 2). Phase 0 showed a reading count. Low hatches rise ("/"), high hatches fall ("\\"), so the two read apart without colour.
+- **Missing time:** `GlucoseReport.missingDuration` comes from `AnalyticsCore`, so Reports does not subtract in the view.
 - **Gaps on the chart:** gaps between segments, plus the time after the newest reading when it exceeds the gap policy and there is no forecast (stale state). At most two gap labels, newest first.
-- **Reports window picker:** left out. `AnalyticsCore` computes only 24 h today, so one segment would do nothing.
+- **Reports window picker:** added in Phase 2, with every preset `AnalyticsCore` computes.
 - **First launch:** stored as `demoChosen` in UserDefaults. UI tests pass `-UITestSkipFirstLaunch` (and `-UITestPalette sage`) by default.

@@ -65,30 +65,3 @@ struct TimelineTests {
         #expect(Timeline.continuousSegments([]).isEmpty)
     }
 }
-
-@Suite("Demo band summary and coverage")
-struct SummaryTests {
-    @Test func noSamplesMeansUnavailableNotZero() {
-        let s = SampleBandSummary(samples: [])
-        #expect(s.fraction(.inRange) == nil)
-        #expect(SampleCoverage(observed: 0, window: 0).percent == nil)
-    }
-
-    @Test func fractionsSumToOne() {
-        let samples = [sample(0, 50), sample(5, 60), sample(10, 100), sample(15, 200), sample(20, 300)]
-        let s = SampleBandSummary(samples: samples)
-        let sum = GlucoseBand.allCases.compactMap { s.fraction($0) }.reduce(0, +)
-        #expect(abs(sum - 1) < 1e-12)
-        #expect(s.fraction(.inRange) == 0.2)
-    }
-
-    @Test func coverage() {
-        let c = SampleCoverage(observed: 144, window: 24 * 3600)
-        #expect(c.expected == 288)
-        #expect(c.percent == 50)
-        #expect(c.isLowConfidence)
-        #expect(SampleCoverage(observed: 288, window: 24 * 3600).isLowConfidence == false)
-        #expect(c.missing == 144)
-        #expect(SampleCoverage(observed: 300, window: 24 * 3600).missing == 0)
-    }
-}

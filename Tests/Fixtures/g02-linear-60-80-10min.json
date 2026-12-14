@@ -1,0 +1,11 @@
+{
+  "synthetic": true,
+  "description": "Spec G02: linear 60 to 80 mg/dL over 10 minutes. Report window [00:00, 00:10). Hand-made, not patient data.",
+  "window": { "start": "2026-01-01T00:00:00Z", "end": "2026-01-01T00:10:00Z" },
+  "expected": { "meanMgdL": 70, "sdMgdL": 5.773502691896258, "lowMinutes": 5, "inRangeMinutes": 5, "coveragePercent": 100, "readings": 2 },
+  "entries": [
+    { "date": "2026-01-01T00:00:00Z", "sgv": 60 },
+    { "date": "2026-01-01T00:05:00Z", "sgv": 70 },
+    { "date": "2026-01-01T00:10:00Z", "sgv": 80 }
+  ]
+}

@@ -18,6 +18,19 @@ protocol LiveDataSource: AnyObject {
     var profile: TherapyProfile? { get }
     var connectionDescription: String { get }
     var isOffline: Bool { get }
+    /// Reads any report window off the main actor (Reports and export, Phase 2).
+    var reportLoader: ReportLoader { get }
+}
+
+/// Reads glucose and treatments for a report window. Safe to call off the main actor.
+/// Holds no credential and no site address.
+struct ReportLoader: Sendable {
+    /// True for demo data. Export file names and the summary say so.
+    let isSynthetic: Bool
+    /// Changes when new data arrives (the last successful sync), so cached reports are recomputed.
+    let revision: Date?
+    let glucose: @Sendable (HalfOpenDateInterval) throws -> [GlucoseSample]
+    let treatments: @Sendable (HalfOpenDateInterval) throws -> TreatmentLog
 }
 
 /// Loop and pump values for the strips. Nil means not reported, never zero.
@@ -85,6 +98,7 @@ final class LiveData {
     var profile: TherapyProfile? { source.profile }
     var connectionDescription: String { source.connectionDescription }
     var isOffline: Bool { source.isOffline }
+    var reportLoader: ReportLoader { source.reportLoader }
     var lastSuccessfulSync: Date? { isDemo ? nil : nightscout.lastSuccessfulSync }
     var isRefreshing: Bool { !isDemo && nightscout.isSyncing }
     /// Redacted text of the last failed refresh, while the cached data is still shown.
