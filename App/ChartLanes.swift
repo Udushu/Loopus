@@ -96,6 +96,9 @@ struct TreatmentLane: View {
                 let w = text.measure(in: size).width
                 let x0 = x + 7
                 guard x0 > lastEnd[row] + 4, x0 + w <= size.width else { return }
+                // A ground backing keeps automatic-bolus ticks from running through the label.
+                let h = text.measure(in: size).height
+                context.fill(Path(CGRect(x: x0 - 2, y: y - h / 2, width: w + 4, height: h)), with: .color(theme.ground))
                 context.draw(text, at: CGPoint(x: x0, y: y), anchor: .leading)
                 lastEnd[row] = x0 + w
             }
