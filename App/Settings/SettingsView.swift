@@ -7,6 +7,7 @@ struct SettingsView: View {
     @Environment(\.theme) private var theme
     @AppStorage(SettingsKey.appearance) private var appearance = AppearanceSetting.system
     @AppStorage(SettingsKey.palette) private var palette = PaletteID.default
+    @AppStorage(SettingsKey.conciseChart) private var conciseChart = false
     private var ranges = StoredRanges()
     @State private var confirmDisconnect = false
 
@@ -30,6 +31,8 @@ struct SettingsView: View {
                     } label: {
                         LabeledContent("Your tight range", value: "\(ranges.tightRange.label(in: store.unit)) \(store.unit.symbol)")
                     }
+                    Toggle("Concise chart", isOn: $conciseChart)
+                        .accessibilityIdentifier("conciseChartToggle")
                     Picker("Appearance", selection: $appearance) {
                         ForEach(AppearanceSetting.allCases) { Text($0.title).tag($0) }
                     }
@@ -47,7 +50,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Display")
                 } footer: {
-                    Text("Charts shade your range lightly and your tight range darker. Standard time in range in Reports stays 3.9–10.0.")
+                    Text("Charts shade your range lightly and your tight range darker. Your range also sets the high and low status on Live. Standard time in range in Reports stays 3.9–10.0. Concise chart hides the legend and the No data labels on Live; missing time stays hatched, and VoiceOver still reads it.")
                 }
                 .plateRows()
 

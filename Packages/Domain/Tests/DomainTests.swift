@@ -168,3 +168,48 @@ struct FreshnessSettingsTests {
         #expect(PollingInterval.allCases.map(\.rawValue) == [30, 60, 120, 300])
     }
 }
+
+@Suite("Range status on Live (ADR 0006, display only)")
+struct RangeStatusTests {
+    let range = UserRange.defaultInRange          // 70–180 mg/dL, shown 3.9–10.0
+    let owner = UserRange(lower: .init(mmolL: 3.9), upper: .init(mmolL: 10.0))!
+
+    @Test func ownerExampleIsAboveRange() {
+        #expect(RangeStatus.classify(.init(mmolL: 10.3), range: owner, unit: .mmolL) == .high)
+        #expect(RangeStatus.classify(.init(mmolL: 10.3), range: owner, unit: .mmolL).title(range: owner, unit: .mmolL)
+                == "Above your range (10.0)")
+    }
+
+    @Test func limitsAreInRangeAsShown() {
+        // 180.5 mg/dL shows as 10.0 mmol/L: never "above 10.0" while the numeral reads 10.0.
+        #expect(RangeStatus.classify(.init(mgdL: 180.5), range: range, unit: .mmolL) == .inRange)
+        #expect(RangeStatus.classify(.init(mgdL: 180), range: range, unit: .mgdL) == .inRange)
+        #expect(RangeStatus.classify(.init(mgdL: 181), range: range, unit: .mgdL) == .high)
+        #expect(RangeStatus.classify(.init(mgdL: 70), range: range, unit: .mgdL) == .inRange)
+        #expect(RangeStatus.classify(.init(mgdL: 69), range: range, unit: .mgdL) == .low)
+    }
+
+    @Test func veryLowAndVeryHighUseStandardLimits() {
+        #expect(RangeStatus.classify(.init(mgdL: 53), range: range, unit: .mgdL) == .veryLow)
+        #expect(RangeStatus.classify(.init(mgdL: 54), range: range, unit: .mgdL) == .low)
+        #expect(RangeStatus.classify(.init(mgdL: 250), range: range, unit: .mgdL) == .high)
+        #expect(RangeStatus.classify(.init(mgdL: 251), range: range, unit: .mgdL) == .veryHigh)
+        #expect(RangeStatus.classify(.init(mmolL: 2.8), range: range, unit: .mmolL).title(range: range, unit: .mmolL)
+                == "Very low (below 3.0)")
+        #expect(RangeStatus.classify(.init(mmolL: 15.2), range: range, unit: .mmolL).title(range: range, unit: .mmolL)
+                == "Very high (above 13.9)")
+    }
+
+    @Test func veryHighNeedsToBeOutsideYourRangeToo() throws {
+        let wide = try #require(UserRange(lower: .init(mgdL: 50), upper: .init(mgdL: 270)))
+        #expect(RangeStatus.classify(.init(mgdL: 260), range: wide, unit: .mgdL) == .inRange)
+        #expect(RangeStatus.classify(.init(mgdL: 52), range: wide, unit: .mgdL) == .inRange)
+    }
+
+    @Test func wording() {
+        #expect(RangeStatus.inRange.title(range: range, unit: .mmolL) == "In your range (3.9–10.0)")
+        #expect(RangeStatus.low.title(range: range, unit: .mgdL) == "Below your range (70)")
+        #expect(RangeStatus.high.spoken(range: range, unit: .mmolL) == "above your range of 3.9 to 10.0")
+        #expect(RangeStatus.veryLow.isVery && RangeStatus.veryLow.isLow && !RangeStatus.high.isLow)
+    }
+}

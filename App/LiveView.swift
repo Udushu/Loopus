@@ -27,26 +27,13 @@ struct LiveView: View {
                     .padding(.horizontal, 20)
                     .padding(.bottom, 24)
                 }
+                // Pull to refresh is the only manual refresh (ADR 0006). VoiceOver also gets a named
+                // "Refresh" action on the current-glucose header.
                 .refreshable { await store.refresh() }
                 .groundBackground()
             }
             .navigationTitle("Live")
             .toolbar {
-                if !store.isDemo {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        if store.isRefreshing {
-                            ProgressView()
-                                .accessibilityLabel("Refreshing")
-                        } else {
-                            Button {
-                                Task { await store.refresh() }
-                            } label: {
-                                Label("Refresh", systemImage: "arrow.clockwise")
-                            }
-                            .accessibilityIdentifier("refreshButton")
-                        }
-                    }
-                }
                 if store.isDemo {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
@@ -95,8 +82,14 @@ private struct LiveNotes: View {
 private struct CurrentGlucoseHeader: View {
     @Environment(LiveData.self) private var store
     @Environment(\.theme) private var theme
+    private var ranges = StoredRanges()
     let freshness: Freshness
     let now: Date
+
+    init(freshness: Freshness, now: Date) {
+        self.freshness = freshness
+        self.now = now
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -110,10 +103,18 @@ private struct CurrentGlucoseHeader: View {
                         FreshnessRing(freshness: freshness, trend: latest.trend, ageMinutes: age)
                             .padding(.top, 8)
                     }
+                    // No high or low status on a stale reading, in the same way as the trend words.
+                    if !stale {
+                        RangeStatusLine(status: rangeStatus(latest), range: ranges.inRange, unit: store.unit)
+                            .padding(.top, 6)
+                    }
                     trendLine(latest: latest, stale: stale, age: age)
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(spokenHeader(latest: latest, stale: stale, age: age))
+                .accessibilityAction(named: "Refresh") {
+                    Task { await store.refresh() }
+                }
                 .accessibilityIdentifier("currentGlucose")
             } else {
                 Text("No glucose data")
@@ -146,11 +147,16 @@ private struct CurrentGlucoseHeader: View {
     private func spokenHeader(latest: GlucoseSample, stale: Bool, age: Int) -> String {
         var parts = ["Glucose \(latest.glucose.formatted(in: store.unit)) \(store.unit.symbol)"]
         if !stale {
+            parts.append(rangeStatus(latest).spoken(range: ranges.inRange, unit: store.unit))
             parts.append(latest.trend.spokenDescription)
             if let s = store.measuredSlope { parts.append("\(slopeText(s)) \(store.unit.symbol) per 5 minutes") }
         }
         parts.append(age == 0 ? "less than 1 minute ago" : "\(age) minutes ago")
         return parts.joined(separator: ", ")
+    }
+
+    private func rangeStatus(_ latest: GlucoseSample) -> RangeStatus {
+        RangeStatus.classify(latest.glucose, range: ranges.inRange, unit: store.unit)
     }
 
     private func slopeText(_ mgdLPerMinute: Double) -> String {
@@ -186,6 +192,60 @@ private struct Numeral: View {
                 number.fixedSize()
                 unitText
             }
+        }
+    }
+}
+
+/// Where the reading sits against your range (ADR 0006). Words and an icon carry the meaning; the
+/// low or high colour only supports them. Very low and very high add a wash behind the words, never
+/// motion. In range is a quiet grey line, so the header keeps its height. Display only, not an alarm.
+private struct RangeStatusLine: View {
+    let status: RangeStatus
+    let range: UserRange
+    let unit: GlucoseUnit
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Label {
+            Text(status.title(range: range, unit: unit))
+        } icon: {
+            if let icon {
+                Image(systemName: icon)
+            }
+        }
+        .labelStyle(RangeStatusLabelStyle(showsIcon: icon != nil))
+        .font(.subheadline.weight(status == .inRange ? .medium : .semibold))
+        .foregroundStyle(color)
+        .padding(.horizontal, status.isVery ? 8 : 0)
+        .padding(.vertical, status.isVery ? 3 : 0)
+        .background {
+            if status.isVery {
+                RoundedRectangle(cornerRadius: 4).fill(status.isLow ? theme.lowWash : theme.highWash)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var icon: String? {
+        if status.isHigh { return "arrow.up.to.line" }
+        if status.isLow { return "arrow.down.to.line" }
+        return nil
+    }
+
+    private var color: Color {
+        if status.isHigh { return theme.high }
+        if status.isLow { return theme.low }
+        return theme.ink2
+    }
+}
+
+private struct RangeStatusLabelStyle: LabelStyle {
+    let showsIcon: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            if showsIcon { configuration.icon }
+            configuration.title
         }
     }
 }
@@ -337,6 +397,10 @@ private struct GlucoseChart: View {
     @Environment(LiveData.self) private var store
     @Environment(\.theme) private var theme
     private var ranges = StoredRanges()
+    /// Concise chart (Settings › Display, ADR 0006): hides the legend and the "No data" labels.
+    /// The gap hatching and the chart summary for VoiceOver stay.
+    @AppStorage(SettingsKey.conciseChart) private var conciseSetting = false
+    private var concise: Bool { conciseSetting || LaunchOptions.conciseChart }
     let hours: Int
     let now: Date
 
@@ -434,7 +498,8 @@ private struct GlucoseChart: View {
                     }
                     .chartOverlay { proxy in
                         ChartAnnotations(proxy: proxy, unit: unit, gaps: gaps,
-                                         latest: samples.last, forecastEnd: forecast.last, labelLane: labelLane)
+                                         latest: samples.last, forecastEnd: forecast.last, labelLane: labelLane,
+                                         showsGapLabels: !concise)
                     }
                     .frame(height: plotHeight + 24)
                     .accessibilityElement()
@@ -442,11 +507,13 @@ private struct GlucoseChart: View {
                     .accessibilityValue(summary(samples: samples, gaps: gaps.count, inRange: inRange, tight: tight, unit: unit))
                     .accessibilityIdentifier("glucoseChart")
                     // Marker lane for gap labels.
-                    Color.clear.frame(height: gaps.isEmpty ? 0 : 22)
+                    Color.clear.frame(height: gaps.isEmpty || concise ? 0 : 22)
                 }
 
-                ChartLegend(hasForecast: !forecast.isEmpty, hasGaps: !gaps.isEmpty,
-                            rangeLabel: inRange.label(in: unit), tightLabel: tight.label(in: unit))
+                if !concise {
+                    ChartLegend(hasForecast: !forecast.isEmpty, hasGaps: !gaps.isEmpty,
+                                rangeLabel: inRange.label(in: unit), tightLabel: tight.label(in: unit))
+                }
             }
         }
     }
@@ -499,6 +566,8 @@ private struct ChartAnnotations: View {
     let latest: GlucoseSample?
     let forecastEnd: ForecastPoint?
     let labelLane: CGFloat
+    /// False in concise mode: the gaps stay hatched but carry no "No data" label.
+    let showsGapLabels: Bool
     @Environment(\.theme) private var theme
     @Environment(\.displayScale) private var displayScale
 
@@ -581,7 +650,7 @@ private struct ChartAnnotations: View {
                                  x: p.x - 1, labelY: row2, lineFrom: row2 + 14, lineTo: p.y - 5))
         }
         // Gap labels sit in the marker lane below the axis. Newest two at most.
-        for gap in gaps.suffix(2) {
+        for gap in gaps.suffix(showsGapLabels ? 2 : 0) {
             guard let r = rect(for: gap, in: plot) else { continue }
             let labelY = height + 6
             result.append(Leader(id: "gap-\(gap.start.timeIntervalSince1970)", text: "No data \(gap.minutes) min",
@@ -622,6 +691,7 @@ private struct ChartLegend: View {
         .font(.caption)
         .foregroundStyle(theme.ink2)
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("chartLegend")
     }
 
     private func item<S: View>(_ text: String, @ViewBuilder swatch: () -> S) -> some View {

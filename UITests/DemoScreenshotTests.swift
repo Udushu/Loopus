@@ -5,7 +5,7 @@ import XCTest
 final class DemoScreenshotTests: XCTestCase {
     private let tabs = ["Live", "Reports", "Insulin", "Analysis", "Settings"]
     private let palettes = ["sage", "harbour", "heather", "dune", "graphite"]
-    private let scenarios = ["fresh", "stale", "offline", "noData"]
+    private let scenarios = ["fresh", "stale", "offline", "noData", "high", "low"]
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -35,6 +35,48 @@ final class DemoScreenshotTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["demoBadge"].firstMatch.waitForExistence(timeout: 10))
         XCTAssertTrue(app.descendants(matching: .any)["currentGlucose"].firstMatch.exists)
         XCTAssertTrue(app.descendants(matching: .any)["freshness"].firstMatch.exists)
+        // Concise chart is off by default, so the legend shows. There is no refresh button (ADR 0006).
+        XCTAssertTrue(app.descendants(matching: .any)["chartLegend"].firstMatch.exists)
+        XCTAssertFalse(app.descendants(matching: .any)["refreshButton"].firstMatch.exists)
+    }
+
+    /// The header says where the reading sits against your range, in words (ADR 0006).
+    /// A stale reading gets no status, in the same way as it gets no trend words.
+    @MainActor
+    func testRangeStatusIsSpoken() throws {
+        for (scenario, words) in [("high", "above your range"), ("low", "below your range")] {
+            let app = launch(["-UITestLightMode", "-UITestScenario", scenario])
+            try openTab("Live", in: app)
+            let header = app.descendants(matching: .any)["currentGlucose"].firstMatch
+            XCTAssertTrue(header.waitForExistence(timeout: 10))
+            XCTAssertTrue(header.label.contains(words), "\(scenario): \(header.label)")
+            app.terminate()
+        }
+        let app = launch(["-UITestLightMode", "-UITestScenario", "stale"])
+        try openTab("Live", in: app)
+        let header = app.descendants(matching: .any)["currentGlucose"].firstMatch
+        XCTAssertTrue(header.waitForExistence(timeout: 10))
+        XCTAssertFalse(header.label.contains("your range") || header.label.contains("very "),
+                       "Stale header must not state a range status: \(header.label)")
+    }
+
+    /// Concise chart hides the legend. Forced by a launch argument, so nothing is saved
+    /// and later tests still see the default.
+    @MainActor
+    func testConciseChart() throws {
+        for (appearance, flag) in [("light", "-UITestLightMode"), ("dark", "-UITestDarkMode")] {
+            let app = launch([flag, "-UITestScenario", "high", "-UITestConciseChart"])
+            try openTab("Live", in: app)
+            XCTAssertTrue(app.descendants(matching: .any)["glucoseChart"].firstMatch.waitForExistence(timeout: 10))
+            XCTAssertFalse(app.descendants(matching: .any)["chartLegend"].firstMatch.exists)
+            sleep(1)
+            attach(app, name: "\(appearance)-live-concise")
+            app.terminate()
+        }
+        let app = launch(["-UITestLightMode"])
+        try openTab("Settings", in: app)
+        XCTAssertTrue(app.descendants(matching: .any)["conciseChartToggle"].firstMatch.waitForExistence(timeout: 20))
+        attach(app, name: "settings-concise-chart")
     }
 
     /// One Live screenshot per demo state, in light and dark (mock screens 1–3).
