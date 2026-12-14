@@ -21,8 +21,11 @@ Five tabs: Live, Reports, Insulin, Analysis, Settings. Native SwiftUI navigation
 | ID | Screen | Requirements | Priority |
 |---|---|---|---|
 | L01 | Live | Current glucose, source timestamp, age, trend arrow, measured slope, connection state | P0 |
-| L02 | Live chart | 3/6/12/24h glucose, shaded configurable reporting range, gaps, meal and bolus markers; distinct future Loop prediction | P0 |
-| L03 | Loop telemetry | IOB (including negative values), COB, eventual glucose, loop cycle age, delivered/enacted basal where present, pump reservoir/battery/pod status if available | P1 |
+| L02 | Live chart | 3/6/12/24h glucose, shaded configurable reporting range, gaps, meal and bolus markers (tap to inspect; last 24 h list without totals); distinct future Loop prediction | P0 |
+| L03 | Loop telemetry | IOB (including negative values), COB, eventual glucose, loop cycle age, delivered/enacted basal where present (current basal row, and a basal panel aligned in time with its own U/h axis: temp basals set by Loop and the scheduled rate), pump reservoir/battery/pod status if available | P1 |
+| L04 | Live | Range status under the current reading, in words and an icon: below, in or above your range; very low and very high by the standard limits. Hidden when stale. Display only, not an alarm (ADR 0006) | P0 |
+| L05 | Loop telemetry | Loop target (correction range) with its source, profile schedule or override; active profile name and start, or "none found" (ADR 0006) | P1 |
+| L06 | Live | Concise chart setting: hides the chart legend and gap labels, keeps the gap hatching and the accessible summary (ADR 0006) | P1 |
 | R01 | Reports | 1/3/7/14/30/90 days and custom date ranges; mean, SD, CV, GMI, TIR/TAR/TBR, coverage | P0 |
 | R02 | Reports | Daily glucose overlays, AGP percentiles, hourly distribution, weekday/weekend and period comparison | P1 |
 | I01 | Insulin | Total daily insulin, basal and bolus breakdown, automatic/manual/unknown boluses, daily stacked bars, coverage and estimation status | P1 |
@@ -33,7 +36,7 @@ Five tabs: Live, Reports, Insulin, Analysis, Settings. Native SwiftUI navigation
 | S02 | Settings | Data coverage by collection, last successful sync, diagnostics without secrets, CSV export, delete local data | P1 |
 | X01 | Extras | Widgets, Watch companion and Live Activities; optional supplementary notifications only after delivery limitations tested | P3 |
 
-Live layout: glucose and age at top, trend and graph next, followed by IOB/COB/eventual glucose cards and pump/Loop status. Distinguish observed glucose from forecasts using dashed lines and explicit labels. Insulin chart uses separate units/axis or aligned panel; never overlay misleadingly scaled units. Reports show date window, coverage and definitions alongside metrics. Use manual refresh plus foreground polling (configurable, default 60 seconds), exponential backoff and jitter on errors. Proposed stale thresholds: warning after 10 minutes, stale after 15 minutes from source timestamp; configurable display-only thresholds, not clinical alarms. Device-status freshness independent of glucose freshness.
+Live layout: glucose and age at top, trend and graph next, followed by IOB/COB/eventual glucose cards and pump/Loop status. Distinguish observed glucose from forecasts using dashed lines and explicit labels. Insulin chart uses separate units/axis or aligned panel; never overlay misleadingly scaled units. Reports show date window, coverage and definitions alongside metrics. Use manual refresh (pull to refresh; no toolbar button, ADR 0006) plus foreground polling (configurable, default 60 seconds), exponential backoff and jitter on errors. Proposed stale thresholds: warning after 10 minutes, stale after 15 minutes from source timestamp; configurable display-only thresholds, not clinical alarms. Device-status freshness independent of glucose freshness.
 
 ## 3. Architecture and repository
 

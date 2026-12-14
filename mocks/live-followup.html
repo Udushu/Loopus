@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<!-- Loopus Live, Phase 1 follow-up (docs/phase-1b-handover.md). All values are SYNTHETIC. They do not come from a real person. -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Loopus Live follow-up — for review</title>
+<style>
+  /* ===== Tokens: light (fog) ===== */
+  :root, [data-theme="light"] {
+    --ground: #EEF0EC;      /* screen background */
+    --plate: #F7F8F5;       /* grouped rows, sheets */
+    --ink: #1B2629;         /* wolf ink: primary text, observed line */
+    --ink-2: #55625D;       /* secondary text */
+    --hair: #C6CDC7;        /* one-pixel rules */
+    --range: #DCE3DB;       /* your in range */
+    --tight: #C2CFC3;       /* your tight range */
+    --sage: #4F7559;        /* tint from the logo ring, muted */
+    --sage-soft: #7F9C86;
+    --low: #8E4A3E;   --low-wash: #EAD5CE;
+    --high: #7A6230;  --high-wash: #ECE3CC;
+    --tabbar: rgba(238, 240, 236, 0.82);
+    --board: #DCDFDA;
+    color-scheme: light;
+  }
+  /* ===== Tokens: dark (night forest) ===== */
+  [data-theme="dark"] {
+    --ground: #0D1315;
+    --plate: #151D20;
+    --ink: #E3E8E4;
+    --ink-2: #9AA6A0;
+    --hair: #2A3538;
+    --range: #16211D;
+    --tight: #25392E;
+    --sage: #93B79D;
+    --sage-soft: #5F7F68;
+    --low: #D69384;   --low-wash: #3A2521;
+    --high: #CDB17A;  --high-wash: #352E20;
+    --tabbar: rgba(13, 19, 21, 0.82);
+    --board: #050809;
+    color-scheme: dark;
+  }
+  :root {
+    --font: -apple-system, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    --font-display: -apple-system, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --fs-cap: 0.6875rem;   /* 11 pt plate label */
+    --fs-foot: 0.8125rem;  /* 13 pt footnote */
+    --fs-sub: 0.9375rem;   /* 15 pt subheadline */
+    --fs-body: 1.0625rem;  /* 17 pt body */
+    --fs-title: 1.375rem;  /* 22 pt title 2 */
+    --fs-large: 2.125rem;  /* 34 pt large title */
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: var(--board); color: var(--ink); line-height: 1.35; -webkit-font-smoothing: antialiased; }
+  ::selection { background: var(--ink); color: var(--ground); }
+  :focus-visible { outline: 2px solid var(--sage); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  @media (prefers-reduced-motion: no-preference) { .phone { transition: background-color .25s ease-out, color .25s ease-out; } }
+
+  /* ===== Review chrome ===== */
+  .review-bar { position: sticky; top: 0; z-index: 5; background: var(--ink); color: var(--ground); }
+  .review-bar .inner { max-width: 1400px; margin: 0 auto; padding: .5rem 1.5rem; display: flex; gap: .75rem 1.25rem; align-items: center; flex-wrap: wrap; font-size: var(--fs-sub); }
+  .review-bar strong { font-weight: 600; letter-spacing: -.01em; }
+  .review-bar button, .theme-switch label { min-height: 40px; padding: 0 .9rem; border-radius: 9px; border: 1px solid color-mix(in srgb, var(--ground) 45%, transparent); background: transparent; color: inherit; font: inherit; cursor: pointer; display: inline-flex; align-items: center; }
+  .theme-switch { display: inline-flex; gap: 0; border-radius: 10px; overflow: hidden; }
+  .theme-switch input { position: absolute; opacity: 0; pointer-events: none; }
+  .theme-switch label { border-radius: 0; margin-left: -1px; }
+  .theme-switch label:first-of-type { border-radius: 9px 0 0 9px; margin-left: 0; }
+  .theme-switch label:last-of-type { border-radius: 0 9px 9px 0; }
+  .theme-switch input:checked + label { background: var(--ground); color: var(--ink); }
+  .theme-switch input:focus-visible + label { outline: 2px solid var(--sage); outline-offset: 2px; }
+  .page-head { max-width: 1400px; margin: 0 auto; padding: 2.5rem 1.5rem 1rem; display: grid; grid-template-columns: auto 1fr; gap: 1.25rem; align-items: start; }
+  .page-head img { width: 64px; height: 64px; border-radius: 14px; }
+  .page-head h1 { font-family: var(--font-display); font-size: 1.75rem; font-weight: 600; letter-spacing: -.02em; }
+  .page-head p { color: var(--ink-2); max-width: 70ch; margin-top: .4rem; font-size: var(--fs-sub); }
+  .board { max-width: 1400px; margin: 0 auto; padding: 1rem 1.5rem 4rem; display: flex; flex-wrap: wrap; gap: 3rem 2rem; }
+  figure.screen { width: 400px; display: flex; flex-direction: column; gap: .75rem; }
+  figure.screen > header { min-height: 6.25rem; }
+  figure.screen > header h2 { font-size: var(--fs-body); font-weight: 600; letter-spacing: -.01em; }
+  figure.screen > header p { font-size: var(--fs-foot); color: var(--ink-2); margin-top: .15rem; }
+  .req { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .4rem; }
+  .req span { font-size: var(--fs-cap); letter-spacing: .04em; border: 1px solid var(--hair); border-radius: 999px; padding: 0 .5rem; color: var(--ink-2); }
+  .review { border: 1px solid var(--hair); border-radius: 12px; padding: .75rem; display: grid; gap: .5rem; background: color-mix(in srgb, var(--ground) 60%, transparent); }
+  .review fieldset { border: 0; display: flex; gap: .5rem; }
+  .review legend { font-size: var(--fs-foot); font-weight: 600; margin-bottom: .35rem; }
+  .review label.choice { flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: .4rem; border: 1px solid var(--hair); border-radius: 10px; cursor: pointer; font-size: var(--fs-foot); }
+  .review label.choice:has(input:checked) { background: var(--ink); color: var(--ground); border-color: var(--ink); }
+  .review input[type=radio] { accent-color: var(--sage); }
+  .review textarea { width: 100%; min-height: 60px; font: inherit; font-size: var(--fs-foot); padding: .5rem; border: 1px solid var(--hair); border-radius: 8px; resize: vertical; background: var(--plate); color: var(--ink); }
+
+  /* ===== Phone ===== */
+  .phone { width: 400px; min-height: 860px; border: 10px solid #101415; border-radius: 56px; background: var(--ground); color: var(--ink); overflow: hidden; display: flex; flex-direction: column; position: relative; font-size: var(--fs-body); }
+  .statusbar { height: 50px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 6px 30px 0; font-size: var(--fs-sub); font-weight: 600; }
+  .statusbar .island { width: 112px; height: 32px; border-radius: 20px; background: #101415; }
+  .statusbar .i { width: 46px; height: 14px; }
+  .navbar { flex: none; padding: 0 12px 4px 20px; }
+  .toolbar { min-height: 44px; display: flex; justify-content: flex-end; align-items: center; gap: 4px; }
+  .navbar h3 { font-family: var(--font-display); font-size: var(--fs-large); font-weight: 700; letter-spacing: -.025em; line-height: 1.1; }
+  .navbtn { min-width: 44px; min-height: 44px; display: grid; place-items: center; font-size: 1.375rem; color: var(--sage); }
+  .navbtn.text { font-size: var(--fs-body); padding: 0 8px; }
+  .content { flex: 1; padding: 0 20px 24px; display: flex; flex-direction: column; gap: 18px; }
+  .tabbar { flex: none; position: sticky; bottom: 0; height: 84px; border-top: 1px solid var(--hair); display: grid; grid-template-columns: repeat(5, 1fr); padding: 7px 4px 28px; background: var(--tabbar); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4); }
+  .tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10px; font-weight: 500; color: var(--ink-2); min-height: 44px; }
+  .tab .i { font-size: 25px; stroke-width: 1.6; }
+  .tab.on { color: var(--sage); }
+  .tab.on .i { stroke-width: 2.2; }
+
+  /* ===== Field-guide components ===== */
+  .i { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.14em; }
+  .cap { font-size: var(--fs-cap); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+  .muted { color: var(--ink-2); }
+  .foot { font-size: var(--fs-foot); color: var(--ink-2); }
+  .num { font-variant-numeric: tabular-nums; }
+  .rule { border-top: 1px solid var(--hair); }
+  .section-title { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 8px; border-bottom: 1px solid var(--hair); }
+  .section-title h4 { font-size: var(--fs-sub); font-weight: 600; letter-spacing: -.01em; }
+
+  .reading { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 8px; }
+  .numeral { font-family: var(--font-display); font-size: 6rem; font-weight: 200; letter-spacing: -.045em; line-height: .86; font-variant-numeric: tabular-nums; }
+  .numeral .unit { font-family: var(--font); font-size: var(--fs-body); font-weight: 400; letter-spacing: 0; color: var(--ink-2); margin-left: 8px; }
+  .numeral.stale { color: var(--ink-2); }
+  .numeral .struck { text-decoration: line-through; text-decoration-thickness: 2px; }
+  .ring { width: 68px; height: 68px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--fs-sub); color: var(--ink-2); margin-top: 10px; }
+  .meta b { color: var(--ink); font-weight: 600; }
+  .status-line { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: var(--fs-foot); color: var(--ink-2); align-items: center; }
+  .status-line .i { color: var(--sage); }
+  .status-line.warn .i { color: var(--high); }
+
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: color-mix(in srgb, var(--ink) 7%, transparent); border-radius: 9px; padding: 2px; }
+  .seg span { min-height: 32px; padding: 0 6px; display: grid; place-items: center; font-size: var(--fs-foot); font-weight: 500; border-radius: 7px; color: var(--ink); }
+  .seg span.on { background: var(--plate); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 .5px var(--hair); }
+
+  .strip { display: grid; grid-template-columns: repeat(var(--cols, 4), 1fr); border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
+  .strip > div { padding: 11px 0 11px 12px; }
+  .strip > div:first-child { padding-left: 0; }
+  .strip > div + div { border-left: 1px solid var(--hair); }
+  .strip .v { font-size: var(--fs-title); font-weight: 400; letter-spacing: -.01em; margin-top: 4px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .strip .v small { font-size: var(--fs-foot); color: var(--ink-2); margin-left: 2px; }
+  .strip .n { font-size: var(--fs-cap); color: var(--ink-2); margin-top: 3px; }
+  .strip .v.dim { color: var(--ink-2); }
+
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 11px; font-size: var(--fs-cap); color: var(--ink-2); margin-top: 6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .sw { width: 16px; height: 10px; display: inline-block; border: 1px solid var(--hair); }
+
+  .note { border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); padding: 10px 0; display: grid; grid-template-columns: auto 1fr; gap: 10px; font-size: var(--fs-foot); }
+  .note b { display: block; font-size: var(--fs-sub); font-weight: 600; }
+  .note > .i { font-size: 20px; margin-top: 1px; color: var(--high); }
+  .note.error > .i { color: var(--low); }
+
+  /* grouped lists (iOS inset grouped, Field guide surface) */
+  .content.grouped { gap: 0; }
+  .group-title { font-size: var(--fs-cap); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); padding: 22px 16px 7px; }
+  .group { background: var(--plate); border-radius: 12px; border: 1px solid color-mix(in srgb, var(--hair) 60%, transparent); }
+  .row { min-height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; font-size: var(--fs-sub); }
+  .row + .row { border-top: 1px solid var(--hair); }
+  .row .val { color: var(--ink-2); text-align: right; display: inline-flex; align-items: center; gap: 4px; }
+  .row .chev { color: var(--ink-2); opacity: .55; font-size: 1rem; stroke-width: 2.5; }
+  .row.action { justify-content: center; color: var(--sage); font-weight: 600; }
+  .row.danger { justify-content: center; color: var(--low); font-weight: 600; }
+  .row .lead { display: inline-flex; align-items: center; gap: 12px; }
+  .row .lead img { width: 30px; height: 30px; border-radius: 7px; }
+  .group-foot { font-size: var(--fs-foot); color: var(--ink-2); padding: 7px 16px 0; display: flex; gap: 6px; align-items: baseline; }
+  .group-foot .i { color: var(--sage); }
+  /* palette picker */
+  .row.pal { width: 100%; background: none; border: 0; border-radius: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; justify-content: flex-start; gap: 14px; padding: 10px 16px; }
+  .group > .row.pal:first-child { border-radius: 12px 12px 0 0; }
+  .group > .row.pal:last-child { border-radius: 0 0 12px 12px; }
+  .row.pal + .row.pal { border-top: 1px solid var(--hair); }
+  .row.pal:focus-visible { outline: 2px solid var(--sage); outline-offset: -2px; }
+  .row.pal .name { display: grid; gap: 1px; flex: 1; }
+  .row.pal .name small { font-size: var(--fs-foot); color: var(--ink-2); }
+  .row.pal .tick { color: var(--sage); font-size: 1.25rem; stroke-width: 2.4; visibility: hidden; }
+  .row.pal[aria-checked="true"] .tick { visibility: visible; }
+  .swatch { flex: none; width: 46px; height: 30px; border-radius: 8px; display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; box-shadow: 0 0 0 1px var(--hair); }
+  .swatch span { display: grid; place-items: center; }
+  .swatch i { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 3px var(--ring); }
+  .val .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--sage); margin-right: 6px; vertical-align: -1px; }
+  .specimen { margin-top: 6px; }
+  .specimen svg { display: block; width: 100%; height: auto; }
+  .review-bar select { min-height: 40px; padding: 0 .6rem; border-radius: 9px; border: 1px solid color-mix(in srgb, var(--ground) 45%, transparent); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  .review-bar select option { color: #1B2629; background: #F7F8F5; }
+  .review-bar .pal-pick { display: inline-flex; align-items: center; gap: .5rem; }
+  .toggle { width: 51px; height: 31px; border-radius: 16px; background: var(--sage); position: relative; flex: none; }
+  .toggle::after { content: ""; position: absolute; right: 2px; top: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.2); }
+  .toggle.off { background: color-mix(in srgb, var(--ink) 14%, transparent); }
+  .toggle.off::after { right: auto; left: 2px; }
+
+  table.t { width: 100%; border-collapse: collapse; font-size: var(--fs-foot); font-variant-numeric: tabular-nums; }
+  table.t th, table.t td { padding: 8px 4px; text-align: right; border-bottom: 1px solid var(--hair); }
+  table.t th:first-child, table.t td:first-child { text-align: left; padding-left: 0; }
+  table.t th:last-child, table.t td:last-child { padding-right: 0; }
+  table.t th { font-size: var(--fs-cap); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+  table.t td .i { color: var(--high); font-size: .9em; }
+
+  /* standard bands: wash + engraved hatching, never colour alone */
+  .b-vlow { background: repeating-linear-gradient(45deg, var(--low) 0 1px, transparent 1px 3px), repeating-linear-gradient(-45deg, var(--low) 0 1px, var(--low-wash) 1px 3px); }
+  .b-low { background: repeating-linear-gradient(45deg, var(--low) 0 1px, var(--low-wash) 1px 4px); }
+  .b-in { background: var(--range); }
+  .b-high { background: repeating-linear-gradient(-45deg, var(--high) 0 1px, var(--high-wash) 1px 4px); }
+  .b-vhigh { background: repeating-linear-gradient(45deg, var(--high) 0 1px, transparent 1px 3px), repeating-linear-gradient(-45deg, var(--high) 0 1px, var(--high-wash) 1px 3px); }
+  .bandbar { display: flex; height: 26px; border: 1px solid var(--ink); }
+  .bandbar div + div { border-left: 1px solid var(--ink); }
+  .bandrow { display: grid; grid-template-columns: 16px 1fr auto 64px; gap: 10px; align-items: center; font-size: var(--fs-sub); padding: 8px 0; border-bottom: 1px solid var(--hair); }
+  .bandrow .sw { width: 16px; height: 16px; border-color: var(--ink-2); }
+  .bandrow .pct { font-variant-numeric: tabular-nums; font-weight: 500; }
+  .bandrow .dur { font-size: var(--fs-foot); color: var(--ink-2); text-align: right; font-variant-numeric: tabular-nums; }
+  .bandrow.key .pct { font-weight: 700; }
+
+  .bignum { font-family: var(--font-display); font-size: 3.5rem; font-weight: 200; letter-spacing: -.04em; line-height: .95; font-variant-numeric: tabular-nums; }
+  .bignum small { font-family: var(--font); font-size: var(--fs-sub); font-weight: 400; letter-spacing: 0; color: var(--ink-2); margin-left: 6px; }
+
+  /* insulin day tiles: whole cells */
+  .days { display: grid; grid-template-columns: repeat(7, 1fr); border-top: 1px solid var(--hair); border-left: 1px solid var(--hair); }
+  .day { border-right: 1px solid var(--hair); border-bottom: 1px solid var(--hair); padding: 6px 5px 7px; display: flex; flex-direction: column; gap: 4px; min-height: 76px; }
+  .day .d { font-size: 10px; color: var(--ink-2); font-weight: 600; letter-spacing: .04em; }
+  .day .tot { font-size: var(--fs-sub); font-variant-numeric: tabular-nums; font-weight: 500; }
+  .day .split { margin-top: auto; height: 22px; display: flex; flex-direction: column-reverse; border: 1px solid var(--ink-2); }
+  .day.partial .split { border-style: dashed; }
+  .day.partial .tot { color: var(--ink-2); }
+  .day.today { background: color-mix(in srgb, var(--sage) 8%, transparent); }
+  .f-basal { background: var(--ink); }
+  .f-auto { background: repeating-linear-gradient(90deg, var(--ink-2) 0 1px, transparent 1px 3px); }
+  .f-manual { background: var(--plate); }
+  .f-unknown { background: repeating-linear-gradient(45deg, var(--low) 0 1px, transparent 1px 3px); }
+
+  .meal { padding: 10px 0; border-bottom: 1px solid var(--hair); display: grid; gap: 3px; }
+  .meal-head { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--fs-sub); font-weight: 600; }
+  .meal-head .chev { color: var(--ink-2); opacity: .55; stroke-width: 2.5; }
+  .flag { justify-self: start; display: inline-flex; gap: 5px; align-items: center; font-size: var(--fs-cap); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--high); border: 1px solid currentColor; padding: 1px 7px; border-radius: 4px; }
+
+  .launch { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 28px; gap: 20px; }
+  .launch img { width: 112px; height: 112px; border-radius: 26px; box-shadow: 0 12px 32px rgba(0,0,0,.14), 0 0 0 1px var(--hair); }
+  .wordmark { font-family: var(--font-display); font-size: 2.5rem; font-weight: 200; letter-spacing: -.03em; }
+  .btn { min-height: 50px; width: 100%; display: grid; place-items: center; border-radius: 12px; font-weight: 600; font-size: var(--fs-body); }
+  .btn.primary { background: var(--ink); color: var(--ground); }
+  .btn.secondary { border: 1px solid var(--ink); color: var(--ink); }
+
+  .sheet-wrap { flex: 1; margin-top: 8px; background: var(--ground); border-radius: 14px 14px 0 0; display: flex; flex-direction: column; }
+  .sheet-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 10px 16px; font-size: var(--fs-body); }
+  .sheet-bar .l { color: var(--sage); }
+  .sheet-bar .r { color: var(--ink-2); text-align: right; }
+  .grab { width: 36px; height: 5px; border-radius: 3px; background: var(--hair); margin: 6px auto 0; }
+
+  @media (max-width: 480px) {
+    .board { padding: 1rem .75rem 3rem; }
+    figure.screen { width: 100%; }
+    figure.screen > header { min-height: 0; }
+    .phone { zoom: .86; }
+    .review-bar { position: static; }
+    .page-head { grid-template-columns: 1fr; }
+  }
+
+  /* ===== Follow-up additions ===== */
+  .phone.tall { min-height: 0; }
+  .phone.tall .tabbar { position: absolute; left: 0; right: 0; top: 760px; }
+  .fold { position: absolute; left: 0; right: 0; top: 844px; border-top: 1.5px dashed var(--ink-2); z-index: 3; pointer-events: none; }
+  .fold span { position: absolute; right: 14px; top: 3px; font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); background: var(--ground); padding: 0 4px; }
+  .after-fold { padding-bottom: 28px; }
+
+  /* range status: words + icon + position; colour supports, never carries alone */
+  .rstat { display: flex; align-items: center; gap: 6px; width: fit-content; margin-top: 12px; font-size: var(--fs-sub); font-weight: 600; color: var(--high); line-height: 1.25; }
+  .rstat .i { font-size: 1.05em; stroke-width: 2.2; }
+  .rstat.low { color: var(--low); }
+  .rstat.in { color: var(--ink-2); font-weight: 500; }
+  .rstat.very { background: var(--high-wash); padding: 3px 10px 3px 7px; border-radius: 4px; margin-left: -1px; }
+  .rstat.very.low { background: var(--low-wash); }
+  [data-tint="on"] .numeral.is-high { color: var(--high); }
+  [data-tint="on"] .numeral.is-low { color: var(--low); }
+  .numeral .unit { color: var(--ink-2) !important; }
+
+  /* key rows: labelled specimens with provenance */
+  .keys { border-top: 1px solid var(--hair); }
+  .key { display: grid; grid-template-columns: 92px 1fr; gap: 2px 10px; padding: 10px 0; border-bottom: 1px solid var(--hair); align-items: baseline; }
+  .key .cap { padding-top: 2px; }
+  .key .kv { font-size: var(--fs-body); font-weight: 500; font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+  .key .kv small { font-size: var(--fs-foot); font-weight: 400; color: var(--ink-2); }
+  .key .kv .i { align-self: center; }
+  .key .kp { grid-column: 2; font-size: var(--fs-foot); color: var(--ink-2); }
+  .key .kv.dim { color: var(--ink-2); font-weight: 400; }
+  .key .kv.warn .i { color: var(--high); }
+  .navrow { display: flex; justify-content: space-between; align-items: center; min-height: 48px; border-bottom: 1px solid var(--hair); font-size: var(--fs-sub); font-weight: 600; }
+  .navrow .chev { color: var(--ink-2); opacity: .6; stroke-width: 2.5; }
+  .navrow small { display: block; font-weight: 400; font-size: var(--fs-foot); color: var(--ink-2); }
+
+  /* states plates */
+  .plate-list { padding: 4px 20px 24px; display: grid; gap: 0; }
+  .spec { padding: 14px 0 16px; border-bottom: 1px solid var(--hair); }
+  .spec > .cap { display: block; margin-bottom: 6px; }
+  .spec .numeral { font-size: 4.25rem; }
+  .spec .numeral .unit { font-size: var(--fs-sub); }
+  .spec .key { border-bottom: 0; padding: 4px 0 0; }
+  .phone.plate { min-height: 0; border-radius: 28px; }
+
+  /* treatment list */
+  .tx { display: grid; grid-template-columns: 50px 18px 1fr; gap: 0 10px; align-items: baseline; padding: 10px 16px; font-size: var(--fs-sub); }
+  .tx + .tx { border-top: 1px solid var(--hair); }
+  .tx time { font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: var(--fs-foot); }
+  .tx b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tx small { display: block; font-size: var(--fs-foot); color: var(--ink-2); }
+  .tx svg { width: 12px; height: 12px; align-self: center; }
+  .inline-nav { display: flex; align-items: center; gap: 2px; color: var(--sage); font-size: var(--fs-body); min-height: 44px; }
+  .navbar h3.inline { font-size: var(--fs-body); font-weight: 600; text-align: center; letter-spacing: -.01em; margin-top: -36px; padding-bottom: 12px; }
+
+  /* largest text */
+  .ax { --ax: 2.35; }
+  .ax .navbar h3 { font-size: calc(var(--fs-large) * 1.6); }
+  .ax .numeral { font-size: 6rem; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+  .ax .numeral .unit { margin-left: 0; font-size: calc(var(--fs-body) * var(--ax)); }
+  .ax .rstat, .ax .meta, .ax .key .kv { font-size: calc(var(--fs-sub) * var(--ax)); }
+  .ax .key { grid-template-columns: 1fr; }
+  .ax .key .kp { grid-column: 1; font-size: calc(var(--fs-foot) * var(--ax)); }
+  .ax .key .kv small { font-size: calc(var(--fs-foot) * var(--ax)); }
+  .ax .key .cap { font-size: calc(var(--fs-cap) * 2.2); }
+
+  /* decision brief */
+  .brief { max-width: 1400px; margin: 0 auto; padding: 0 1.5rem 1rem; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 2rem; }
+  .brief h2 { font-size: var(--fs-body); font-weight: 600; letter-spacing: -.01em; margin-bottom: .5rem; }
+  .brief table { width: 100%; border-collapse: collapse; font-size: var(--fs-foot); }
+  .brief th, .brief td { text-align: left; vertical-align: top; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--hair); }
+  .brief th { font-size: var(--fs-cap); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+  .brief td:first-child { color: var(--ink-2); font-variant-numeric: tabular-nums; width: 1.5rem; }
+  .brief td.pr { white-space: nowrap; color: var(--ink-2); }
+  .brief ul { font-size: var(--fs-foot); padding-left: 1.1rem; display: grid; gap: .35rem; }
+  .brief ul + h2 { margin-top: 1.25rem; }
+  .brief li b { font-weight: 600; }
+  @media (max-width: 1000px) { .brief { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="p-gap" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" style="stroke:var(--hair)" stroke-width="1.2"/></pattern>
+  </defs>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5"/><path d="M12 17.5v.01"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-cloud-off" viewBox="0 0 24 24"><path d="m3 3 18 18"/><path d="M7 18h10.5a3.5 3.5 0 0 0 1.6-6.6A6 6 0 0 0 9.3 6.8"/><path d="M5.5 9.5A4.5 4.5 0 0 0 7 18"/></symbol>
+  <symbol id="i-above" viewBox="0 0 24 24"><path d="M5 4h14"/><path d="M12 20V8.5"/><path d="m7 13 5-5 5 5"/></symbol>
+  <symbol id="i-below" viewBox="0 0 24 24"><path d="M5 20h14"/><path d="M12 4v11.5"/><path d="m7 11 5 5 5-5"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></symbol>
+  <symbol id="i-tab-live" viewBox="0 0 24 24"><path d="M2 12h4l3-7 5 14 3-7h5"/></symbol>
+  <symbol id="i-tab-reports" viewBox="0 0 24 24"><path d="M5 20v-8M12 20V5M19 20v-5"/><path d="M3 21h18"/></symbol>
+  <symbol id="i-tab-insulin" viewBox="0 0 24 24"><path d="M12 3s6 7 6 11.5a6 6 0 0 1-12 0C6 10 12 3 12 3z"/></symbol>
+  <symbol id="i-tab-analysis" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></symbol>
+  <symbol id="i-tab-settings" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+  <symbol id="i-status" viewBox="0 0 46 14"><g fill="currentColor" stroke="none"><rect x="0" y="9" width="3" height="5" rx="1"/><rect x="5" y="6" width="3" height="8" rx="1"/><rect x="10" y="3" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="14" rx="1"/><rect x="26" y="3" width="15" height="8" rx="1.5"/></g><rect x="23.5" y=".75" width="20" height="12.5" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.25"/><rect x="44.5" y="5" width="1.5" height="4" rx=".75" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="m-carb" viewBox="0 0 12 12"><path d="M6 1.5 10.5 10h-9z" style="fill:var(--ground);stroke:var(--ink)" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+  <symbol id="m-bolus" viewBox="0 0 12 12"><path d="M6 10.5 10.5 2h-9z" style="fill:var(--ink)"/></symbol>
+  <symbol id="m-auto" viewBox="0 0 12 12"><path d="M6 2v8" style="stroke:var(--ink-2)" stroke-width="1.6" stroke-linecap="round"/></symbol>
+</svg>
+
+<div class="review-bar" role="region" aria-label="Review controls">
+  <div class="inner">
+    <strong>Loopus · Live follow-up</strong>
+    <div class="theme-switch" role="radiogroup" aria-label="Appearance">
+      <input type="radio" name="theme" id="th-system" value="system" checked><label for="th-system">System</label>
+      <input type="radio" name="theme" id="th-light" value="light"><label for="th-light">Light</label>
+      <input type="radio" name="theme" id="th-dark" value="dark"><label for="th-dark">Dark</label>
+    </div>
+    <div class="theme-switch" role="radiogroup" aria-label="Numeral colour when high or low">
+      <input type="radio" name="tint" id="tn-off" value="off" checked><label for="tn-off">Ink numeral</label>
+      <input type="radio" name="tint" id="tn-on" value="on"><label for="tn-on">Tinted numeral</label>
+    </div>
+    <output id="progress">0 of 0 reviewed</output>
+    <button type="button" id="copyBtn">Copy review notes</button>
+    <button type="button" id="resetBtn">Clear my answers</button>
+  </div>
+</div>
+
+<header class="page-head" style="grid-template-columns:1fr">
+  <div>
+    <h1>Live, Phase 1 follow-up</h1>
+    <p>Your eight findings, reduced to the fewest new things on Live. Nothing is added to the glance area except one line of words under the reading. The rest goes into the Loop section, which you scroll to. The dashed line on each phone marks where the first screen ends on a 6.1-inch iPhone. All values are <strong>synthetic</strong>. Mark each screen “Approve” or “Needs changes”, then use “Copy review notes” and paste them into the chat.</p>
+  </div>
+</header>
+
+<section class="brief" aria-label="Decisions">
+  <div>
+    <h2>What each finding becomes</h2>
+    <table>
+      <thead><tr><th>#</th><th>Finding</th><th>Decision</th><th>PR</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>No sign of high or low</td><td>One line under the numeral, with an icon and words, in the high or low colour: “Above your range (10.0)”. “Very high” and “very low” add a soft wash behind the words. In range, the same line reads “In your range (3.9–10.0)” in grey, so the layout never jumps. Hidden when the reading is stale. No sound, no motion.</td><td class="pr">A</td></tr>
+        <tr><td>2</td><td>No current basal</td><td>A <b>Basal</b> row in the Loop section. It shows a running temp basal (“Temp, set by Loop · ends 10:07”), otherwise the scheduled rate (“Scheduled, profile Default”), otherwise “—, not reported”. Suspended is reported in words. It replaces the old “Temp basal” cell.</td><td class="pr">C</td></tr>
+        <tr><td>8</td><td>Basal chart as reported by Loop</td><td>A <b>basal panel</b> under the glucose plot, on the same time axis but with its own U/h scale. Temp basals set by Loop are a stepped grey area. The scheduled rate is a dashed step line, so a zero temp reads as a drop below the dashes, not as missing data. The panel labels itself, so it stays readable in concise mode. Tap a step to see its rate and time.</td><td class="pr">C</td></tr>
+        <tr><td>3</td><td>No boluses</td><td>Chart marker lane: △ carbs, ▼ manual bolus, short ticks for automatic boluses. Tap a marker to see its details. A <b>Boluses and carbs</b> row opens the 24-hour list. Automatic boluses are one row with a count. No totals.</td><td class="pr">B</td></tr>
+        <tr><td>4</td><td>No Loop target</td><td>A <b>Loop target</b> row under Basal, with its source: the profile schedule or an override by name. It is not drawn on the chart, so it never mixes with your range.</td><td class="pr">C</td></tr>
+        <tr><td>5</td><td>No active profile</td><td>A <b>Profile</b> row: the name and when it started, or “No active profile found on the site”.</td><td class="pr">C</td></tr>
+        <tr><td>6</td><td>Legend and gap labels take room</td><td><b>Concise chart</b> in Settings › Display, off by default. When on, it hides the legend and the “No data” labels. The gap hatching stays, and VoiceOver still reads the gaps.</td><td class="pr">A</td></tr>
+        <tr><td>7</td><td>Refresh button is redundant</td><td>Removed. Pull to refresh stays, with a VoiceOver “Refresh” action. The demo state menu stays in demo mode.</td><td class="pr">A</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div>
+    <h2>Choices for you</h2>
+    <ul>
+      <li><b>Numeral colour.</b> Recommended: the numeral stays ink, and only the status line takes the colour. Use the “Tinted numeral” switch above to see the other option on every screen.</li>
+      <li><b>In range.</b> Recommended: a grey “In your range (3.9–10.0)” line, not a blank space. The header keeps the same height, and the line also confirms which range is in use.</li>
+      <li><b>Which range for high and low.</b> The status uses <b>your range</b> (Settings). “Very high” and “very low” use the fixed standard limits, 13.9 and 3.0, and their words say so.</li>
+    </ul>
+    <h2>Left out on purpose</h2>
+    <ul>
+      <li>No rate labels on each basal step (such as “1.50U”). Tap a step instead. Longer basal history and totals stay on the Insulin tab (Phase 3).</li>
+      <li>No Loop target band on the chart. Three shaded ranges would be hard to tell apart.</li>
+      <li>No insulin totals on Live, not even for 24 hours (spec §6.2).</li>
+      <li>No colour or motion on the freshness ring for high or low. The ring shows only the age of the reading.</li>
+    </ul>
+  </div>
+</section>
+
+<main class="board" id="board"></main>
+
+<script>
+(() => {
+  "use strict";
+  const NS = "http://www.w3.org/2000/svg";
+  const S = o => Object.entries(o).map(([k, v]) => k + ":" + v).join(";");
+  const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const k in a) if (a[k] !== "" && a[k] != null) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
+  const txt = (s, a, p) => { const e = el("text", a, p); e.textContent = s; return e; };
+  const RANGE = { lo: 3.9, hi: 10.0 }, TIGHT = { lo: 3.9, hi: 7.8 };
+  const TABS = ["Live", "Reports", "Insulin", "Analysis", "Settings"];
+  const ic = (id, extra) => `<svg class="i"${extra || ""} aria-hidden="true"><use href="#${id}"/></svg>`;
+  const mk = id => `<svg viewBox="0 0 12 12" aria-hidden="true"><use href="#${id}"/></svg>`;
+
+  // ---------- pieces ----------
+  const statusbar = `<div class="statusbar"><span>9:41</span><span class="island"></span>${ic("i-status")}</div>`;
+  const tabbar = `<nav class="tabbar" aria-label="Tabs">${TABS.map(t => `<span class="tab${t === "Live" ? " on" : ""}">${ic("i-tab-" + t.toLowerCase())}${t}</span>`).join("")}</nav>`;
+
+  const RSTAT = {
+    vhigh: { cls: "very", icon: "i-above", words: "Very high (above 13.9)", spoken: "very high, above 13.9" },
+    high:  { cls: "",     icon: "i-above", words: "Above your range (10.0)", spoken: "above your range of 3.9 to 10.0" },
+    in:    { cls: "in",   icon: "",        words: "In your range (3.9–10.0)", spoken: "in your range of 3.9 to 10.0" },
+    low:   { cls: "low",  icon: "i-below", words: "Below your range (3.9)", spoken: "below your range of 3.9 to 10.0" },
+    vlow:  { cls: "low very", icon: "i-below", words: "Very low (below 3.0)", spoken: "very low, below 3.0" }
+  };
+  const rstat = k => { const r = RSTAT[k]; return `<div class="rstat ${r.cls}">${r.icon ? ic(r.icon) : ""}<span>${r.words}</span></div>`; };
+  const numCls = k => (k === "high" || k === "vhigh") ? " is-high" : (k === "low" || k === "vlow") ? " is-low" : "";
+
+  const ring = age => `<svg class="ring js-ring" data-age="${age}" viewBox="0 0 68 68" aria-hidden="true"></svg>`;
+
+  const header = c => {
+    const spoken = `Current glucose ${c.val} millimoles per litre, ${RSTAT[c.status].spoken}, ${c.trend.toLowerCase()}, measured ${c.age} minutes ago`;
+    return `<section aria-label="${spoken}">
+      <div class="reading"><div class="numeral${numCls(c.status)}">${c.val}<span class="unit">mmol/L</span></div>${ring(c.age)}</div>
+      ${rstat(c.status)}
+      <div class="meta" style="margin-top:6px"><span><b>${c.trend}</b> ${c.slope} per 5 min</span><span>${c.age} min ago</span></div>
+      <div class="status-line">${ic("i-check")}<span>Current</span><span>Synced 9:40</span><span>Display only, not an alarm</span></div>
+    </section>`;
+  };
+
+  const legend = c => `<div class="legend">
+      <span><svg width="20" height="8" aria-hidden="true"><line x1="0" y1="4" x2="20" y2="4" style="stroke:var(--ink)" stroke-width="2.5"/></svg>Observed</span>
+      <span><svg width="20" height="8" aria-hidden="true"><line x1="0" y1="4" x2="20" y2="4" style="stroke:var(--ink)" stroke-width="1.75" stroke-dasharray="4 3"/></svg>Loop forecast</span>
+      <span><svg width="10" height="10" aria-hidden="true"><use href="#m-carb"/></svg>Carbs</span>
+      <span><svg width="10" height="10" aria-hidden="true"><use href="#m-bolus"/></svg>Bolus</span>
+      <span><svg width="10" height="10" aria-hidden="true"><use href="#m-auto"/></svg>Auto bolus</span>
+      <span><span class="sw" style="background:var(--range)"></span>Range 3.9–10.0</span>
+      <span><span class="sw" style="background:var(--tight)"></span>Tight 3.9–7.8</span>
+    </div>`;
+
+  const keyRow = (cap, kv, kp, kvCls) => `<div class="key"><span class="cap">${cap}</span><span class="kv ${kvCls || ""}">${kv}</span>${kp ? `<span class="kp">${kp}</span>` : ""}</div>`;
+
+  const BASAL = {
+    tempHigh: ["1.35<small>U/h</small>", "Temp, set by Loop · ends 10:07 · scheduled 0.85"],
+    tempLow:  ["0.30<small>U/h</small>", "Temp, set by Loop · ends 10:12 · scheduled 0.85"],
+    zero:     ["0<small>U/h</small>",    "Zero temp, set by Loop · ends 10:21 · scheduled 0.85"],
+    sched:    ["0.85<small>U/h</small>", "Scheduled, profile Default · no temp basal running"],
+    susp:     [ic("i-pause") + "Suspended", "Pump reported suspended at 09:12", "warn"],
+    unknown:  ["—<small>not reported</small>", "No running temp basal and no basal schedule found", "dim"]
+  };
+  const TARGET = {
+    profile:  ["5.5–6.1<small>mmol/L</small>", "Correction range now, from profile Default"],
+    override: ["7.8–8.3<small>mmol/L</small>", "Override “Exercise”, set in Loop · ends 11:00 · scheduled 5.5–6.1"],
+    none:     ["—<small>not reported</small>", "No correction range found", "dim"]
+  };
+  const PROFILE = {
+    def:  ["Default", "Active since 2 Dec, 18:20"],
+    none: ["—<small>none found</small>", "No active profile found on the site", "dim"]
+  };
+  const basalRow = k => keyRow("Basal", BASAL[k][0], BASAL[k][1], BASAL[k][2]);
+  const targetRow = k => keyRow("Loop target", TARGET[k][0], TARGET[k][1], TARGET[k][2]);
+  const profileRow = k => keyRow("Profile", PROFILE[k][0], PROFILE[k][1], PROFILE[k][2]);
+
+  const loopSection = c => `<section aria-label="Loop">
+      <div class="strip">
+        <div><div class="cap">IOB</div><div class="v">${c.iob}<small>U</small></div><div class="n">${c.iobN || "on board"}</div></div>
+        <div><div class="cap">COB</div><div class="v">${c.cob}<small>g</small></div><div class="n">on board</div></div>
+        <div><div class="cap">Eventual</div><div class="v">${c.eventual}</div><div class="n">Loop forecast</div></div>
+        <div><div class="cap">Loop</div><div class="v">3<small>min</small></div><div class="n">since cycle</div></div>
+      </div>
+      <div class="keys" style="border-top:0">${basalRow(c.basal)}${targetRow(c.target)}${profileRow(c.profile)}</div>
+      <div class="strip" style="--cols:2;border-top:0">
+        <div><div class="cap">Reservoir</div><div class="v">50+<small>U</small></div><div class="n">as reported</div></div>
+        <div><div class="cap">Pod</div><div class="v">2d 4h</div><div class="n">since change</div></div>
+      </div>
+      <p class="foot" style="margin-top:8px">Device status 9:38, 3 min ago. Tracked separately from glucose.</p>
+    </section>
+    <a class="navrow" role="link"><span>Boluses and carbs<small>Last 24 hours, as uploaded by Loop</small></span>${ic("i-chevron", ' class="i chev"')}</a>`;
+
+  const live = c => `
+    ${statusbar}
+    <div class="navbar"><div class="toolbar"></div><h3>Live</h3></div>
+    <div class="content after-fold">
+      ${c.note || ""}
+      ${header(c)}
+      <section class="chart" aria-label="Glucose, last 6 hours">
+        <svg class="js-live" data-cfg='${JSON.stringify(c.chart)}' viewBox="0 0 360 ${c.chart.concise ? 282 : 296}" role="img" aria-label="${c.chartLabel}"></svg>
+        ${c.chart.concise ? "" : legend(c)}
+      </section>
+      <div class="seg" role="tablist" aria-label="Chart range"><span>3 h</span><span class="on">6 h</span><span>12 h</span><span>24 h</span></div>
+      ${loopSection(c)}
+    </div>
+    <div class="fold" aria-hidden="true"><span>First screen ends</span></div>
+    ${tabbar}`;
+
+  // ---------- screens ----------
+  const HIGH = {
+    val: "10.8", status: "high", trend: "Rising slowly", slope: "+0.2", age: 2,
+    iob: "1.42", cob: "18", eventual: "9.4", basal: "tempHigh", target: "profile", profile: "def",
+    chartLabel: "Glucose chart, last 6 hours: your range 3.9 to 10.0, one 30 minute gap, carbs 45 grams and a 4.0 unit bolus at 07:08, latest 10.8 at 09:39, Loop forecast 9.4 in 60 minutes",
+    chart: { shape: "high", end: 10.8, fcEnd: 9.4, gap: [-265, -235], concise: false,
+             carbs: [[-151, "45 G"]], bolus: [[-153, "4.0 U"], [-21, "1.0 U"]], auto: [-140, -128, -118, -95, -80, -62, -48, -33, -12, -7] }
+  };
+  const HIGH_DARK = Object.assign({}, HIGH, { chart: Object.assign({}, HIGH.chart, { inspect: 0 }) });
+  const LOW = {
+    val: "3.6", status: "low", trend: "Falling slowly", slope: "−0.2", age: 1,
+    iob: "−0.35", iobN: "negative is valid", cob: "0", eventual: "4.4", basal: "zero", target: "override", profile: "def",
+    chartLabel: "Glucose chart, last 6 hours: your range 3.9 to 10.0, one 30 minute gap, latest 3.6 at 09:40, Loop forecast 4.4 in 60 minutes",
+    chart: { shape: "low", end: 3.6, fcEnd: 4.4, gap: [-205, -175], concise: true,
+             carbs: [[-322, "30 G"]], bolus: [[-324, "2.5 U"]], auto: [-300, -290, -276, -262, -150, -138] }
+  };
+
+  const fig = (id, title, desc, reqs, inner) => `<figure class="screen" data-id="${id}" data-title="${title}">
+      <header><h2>${title}</h2><p>${desc}</p><div class="req">${reqs.map(r => `<span>${r}</span>`).join("")}</div></header>
+      ${inner}</figure>`;
+
+  const specPlate = (items, theme) => `<div class="phone plate"${theme ? ` data-theme="${theme}"` : ""}><div class="plate-list">${items.join("")}</div></div>`;
+
+  const rangeSpec = (k, val, extra) => `<div class="spec">
+      <span class="cap">${extra && extra.label || RSTAT[k].words.replace(/ \(.*/, "")}</span>
+      <div class="reading"><div class="numeral${extra && extra.stale ? " stale" : numCls(k)}">${extra && extra.stale ? `<span class="struck">${val}</span>` : val}<span class="unit">mmol/L</span></div></div>
+      ${extra && extra.stale ? `<div class="meta"><span><b>Stale</b> measured 9:18, 23 min ago</span></div><div class="status-line warn"><span>${ic("i-alert")} No high or low status on a stale reading.</span></div>` : rstat(k)}
+      ${extra && extra.offline ? `<div class="status-line warn"><span>${ic("i-cloud-off")} Offline, showing saved data. Reading is 4 min old, so the status still shows.</span></div>` : ""}
+    </div>`;
+
+  const board = document.getElementById("board");
+  board.innerHTML = [
+    fig("live-high-light", "1. Live, above your range, light",
+      "Reading 10.8 with your upper limit at 10.0. One line of words under the numeral. The toolbar has no refresh button. The basal panel sits under the glucose plot on its own U/h scale. Basal, Loop target and Profile rows are in the Loop section, below the fold.",
+      ["#1", "#2", "#3", "#4", "#5", "#7", "L02", "L03"],
+      `<div class="phone tall" data-theme="light">${live(HIGH)}</div>`),
+    fig("live-high-dark", "2. Live, dark, bolus marker tapped",
+      "The same moment at night. Tapping the ▼ at 07:08 shows its details on the chart. The details say “uploaded by Loop”, not “delivered”.",
+      ["#3", "L02", "dark"],
+      `<div class="phone tall" data-theme="dark">${live(HIGH_DARK)}</div>`),
+    fig("live-low-concise", "3. Live, below your range, concise chart",
+      "Concise chart is on: no legend and no “No data” label. The gap is still hatched. Zero temp basal is a real value set by Loop, so it shows “0” in the row, and the basal panel drops to the floor below the dashed scheduled line. An override changes the Loop target.",
+      ["#1", "#2", "#4", "#6"],
+      `<div class="phone tall">${live(LOW)}</div>`),
+    fig("range-states", "4. High and low status, every state",
+      "Words and an icon say the status. Colour only supports them. “Very” states add a wash, not motion. A stale reading shows no status, in the same way that it shows no trend words.",
+      ["#1", "stale", "offline"],
+      specPlate([
+        rangeSpec("vhigh", "15.2"), rangeSpec("high", "10.8"), rangeSpec("in", "6.4"), rangeSpec("low", "3.6"), rangeSpec("vlow", "2.8"),
+        rangeSpec("high", "11.4", { label: "Stale (any value)", stale: true }),
+        rangeSpec("high", "10.8", { label: "Offline, reading still fresh", offline: true })
+      ])),
+    fig("basal-states", "5. Basal, every state",
+      "Each value says where it comes from: “set by Loop” or “scheduled”, never “delivered”. When no basal is known, the row shows “—” and “not reported”, never 0.00.",
+      ["#2", "§6.2 wording"],
+      specPlate(["tempHigh", "tempLow", "zero", "sched", "susp", "unknown"].map((k, i) => `<div class="spec"><span class="cap">${["Temp above scheduled", "Temp below scheduled", "Zero temp", "Scheduled only", "Suspended", "Unknown"][i]}</span>${basalRow(k)}</div>`))),
+    fig("target-profile", "6. Loop target and profile",
+      "The Loop target is always labelled “Loop target”, with its source, so it is never confused with your range or the standard bands.",
+      ["#4", "#5", "three ranges"],
+      specPlate([
+        `<div class="spec"><span class="cap">From the profile schedule</span>${targetRow("profile")}${profileRow("def")}</div>`,
+        `<div class="spec"><span class="cap">Override running</span>${targetRow("override")}${profileRow("def")}</div>`,
+        `<div class="spec"><span class="cap">Nothing found on the site</span>${targetRow("none")}${profileRow("none")}</div>`
+      ])),
+    fig("boluses", "7. Boluses and carbs, last 24 hours",
+      "Opened from the last row on Live. Newest first. Each entry is manual, automatic or “type not reported”. Automatic boluses fold into one row with a count. There are no totals.",
+      ["#3", "L02", "§6.2"],
+      `<div class="phone">
+        ${statusbar}
+        <div class="navbar"><div class="toolbar" style="justify-content:flex-start"><span class="inline-nav">${ic("i-back")}Live</span></div><h3 class="inline">Boluses and carbs</h3></div>
+        <div class="content grouped" style="padding:0 16px 24px">
+          <div class="group-title">Today</div>
+          <div class="group">
+            <div class="tx"><time>09:20</time>${mk("m-bolus")}<span><b>Bolus 1.0 U</b><small>Manual</small></span></div>
+            <a class="tx" style="grid-template-columns:50px 18px 1fr auto"><time></time>${mk("m-auto")}<span><b>Automatic boluses</b><small>14 today, each uploaded by Loop</small></span>${ic("i-chevron", ' class="i chev" style="color:var(--ink-2);opacity:.55"')}</a>
+            <div class="tx"><time>07:10</time>${mk("m-carb")}<span><b>Carbs 45 g</b><small>Absorption 3 h</small></span></div>
+            <div class="tx"><time>07:08</time>${mk("m-bolus")}<span><b>Bolus 4.0 U</b><small>Manual</small></span></div>
+            <div class="tx"><time>02:15</time>${mk("m-bolus")}<span><b>Bolus 0.6 U</b><small>Type not reported</small></span></div>
+          </div>
+          <div class="group-title">Yesterday</div>
+          <div class="group">
+            <a class="tx" style="grid-template-columns:50px 18px 1fr auto"><time></time>${mk("m-auto")}<span><b>Automatic boluses</b><small>22 after 09:41 yesterday</small></span>${ic("i-chevron", ' class="i chev" style="color:var(--ink-2);opacity:.55"')}</a>
+            <div class="tx"><time>19:02</time>${mk("m-carb")}<span><b>Carbs 60 g</b><small>Absorption 4 h</small></span></div>
+            <div class="tx"><time>18:58</time>${mk("m-bolus")}<span><b>Bolus 5.5 U</b><small>Manual</small></span></div>
+            <div class="tx"><time>12:40</time>${mk("m-carb")}<span><b>Carbs 35 g</b><small>Absorption 2 h 30 min</small></span></div>
+          </div>
+          <p class="group-foot" style="display:block">Amounts are as uploaded by Loop. An upload does not confirm delivery. Live does not add up insulin.</p>
+        </div>
+        ${tabbar}
+      </div>`),
+    fig("settings-concise", "8. Settings › Display, concise chart",
+      "One new switch, off by default. The footer says what it hides and what stays.",
+      ["#6", "S02"],
+      `<div class="phone">
+        ${statusbar}
+        <div class="navbar"><div class="toolbar"></div><h3>Settings</h3></div>
+        <div class="content grouped" style="padding:0 16px 24px">
+          <div class="group-title">Display</div>
+          <div class="group">
+            <div class="row"><span>Glucose unit</span><span class="val">mmol/L${ic("i-chevron", ' class="i chev"')}</span></div>
+            <div class="row"><span>Your range</span><span class="val">3.9–10.0${ic("i-chevron", ' class="i chev"')}</span></div>
+            <div class="row"><span>Your tight range</span><span class="val">3.9–7.8${ic("i-chevron", ' class="i chev"')}</span></div>
+            <div class="row"><span>Freshness labels</span><span class="val">10 / 15 min</span></div>
+            <div class="row"><span>Concise chart</span><span class="toggle" role="switch" aria-checked="true" aria-label="Concise chart"></span></div>
+            <div class="row"><span>Appearance</span><span class="val">System${ic("i-chevron", ' class="i chev"')}</span></div>
+            <div class="row"><span>Palette</span><span class="val"><span class="dot"></span>Sage${ic("i-chevron", ' class="i chev"')}</span></div>
+          </div>
+          <p class="group-foot" style="display:block">Concise chart hides the legend and the “No data” labels on Live. Missing time stays hatched, and VoiceOver still reads it. Your range sets the high and low status on Live. Standard time in range in Reports stays 3.9–10.0.</p>
+        </div>
+        ${tabbar}
+      </div>`),
+    fig("largest-text", "9. Largest text size",
+      "Accessibility size AX5. The unit moves below the numeral, the status line wraps, and the key rows stack. Nothing is cut off.",
+      ["#1", "#2", "a11y"],
+      `<div class="phone ax">
+        ${statusbar}
+        <div class="navbar"><div class="toolbar"></div><h3>Live</h3></div>
+        <div class="content">
+          <section><div class="reading"><div class="numeral is-high">10.8<span class="unit">mmol/L</span></div></div>
+          ${rstat("high")}
+          <div class="meta"><span><b>Rising slowly</b></span><span>2 min ago</span></div></section>
+          <div class="keys">${basalRow("tempHigh")}</div>
+        </div>
+      </div>`)
+  ].join("");
+
+  // ---------- freshness ring ----------
+  document.querySelectorAll("svg.js-ring").forEach(svg => {
+    const age = +svg.dataset.age, stale = age >= 15, warn = age >= 10;
+    const cx = 34, cy = 34, r = 29, gapDeg = stale ? 150 : warn ? 95 : 48;
+    const a0 = 215 + gapDeg / 2, a1 = 215 - gapDeg / 2 + 360;
+    const pt = d => [cx + r * Math.cos(d * Math.PI / 180), cy + r * Math.sin(d * Math.PI / 180)];
+    const [x1, y1] = pt(a0), [x2, y2] = pt(a1);
+    el("path", { d: `M${x1.toFixed(2)} ${y1.toFixed(2)} A${r} ${r} 0 1 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`, fill: "none", "stroke-width": 3.5, "stroke-linecap": "round", style: S({ stroke: "var(--sage)" }) }, svg);
+    el("path", { d: "M25 43 43 25M31 25h12v12", fill: "none", "stroke-width": 3, "stroke-linecap": "round", "stroke-linejoin": "round", style: S({ stroke: "var(--ink)" }) }, svg);
+  });
+
+  // ---------- Live chart ----------
+  const SHAPES = {
+    high: t => 7.0 + 0.6 * Math.sin(t / 45) + 5.4 * Math.exp(-(((t + 105) / 42) ** 2)) + 3.6 * Math.exp(-(((t - 8) / 48) ** 2)),
+    low:  t => 6.4 + 0.9 * Math.sin(t / 60 + 1) + 3.2 * Math.exp(-(((t + 280) / 40) ** 2)) - 2.6 * Math.exp(-((t / 85) ** 2))
+  };
+  document.querySelectorAll("svg.js-live").forEach(svg => {
+    const o = JSON.parse(svg.dataset.cfg);
+    const W = 360, left = 4, right = W - 26, top = 48, plotH = 136, bottom = top + plotH;
+    // basal panel: its own U/h scale, aligned in time, never on the glucose scale
+    const bHead = bottom + 4, bTop = bottom + 14, bBot = bottom + 48, axisY = bBot, rMax = 2.0;
+    const YB = r => bBot - Math.min(rMax, Math.max(0, r)) / rMax * (bBot - bTop);
+    const tMin = -360, tMax = 60, yMin = 2, yMax = 16;
+    const X = t => left + (t - tMin) / (tMax - tMin) * (right - left);
+    const Y = v => top + (1 - (Math.min(yMax, Math.max(yMin, v)) - yMin) / (yMax - yMin)) * plotH;
+    const shape = SHAPES[o.shape], g = t => shape(t) - shape(0) + o.end;
+    const lbl = (s, x, y, anchor, fill) => txt(s, { x, y, "text-anchor": anchor || "start", "font-size": 9.5, "font-weight": 600, "letter-spacing": ".07em", style: S({ fill: fill || "var(--ink)" }) }, svg);
+    const leader = d => el("path", { d, fill: "none", "stroke-width": 1, style: S({ stroke: "var(--ink)" }) }, svg);
+
+    el("rect", { x: left, y: Y(RANGE.hi), width: right - left, height: Y(RANGE.lo) - Y(RANGE.hi), style: S({ fill: "var(--range)" }) }, svg);
+    el("rect", { x: left, y: Y(TIGHT.hi), width: right - left, height: Y(TIGHT.lo) - Y(TIGHT.hi), style: S({ fill: "var(--tight)" }) }, svg);
+    const nowMin = 9 * 60 + 41;
+    for (let t = -(nowMin % 60); t >= tMin; t -= 60) {
+      el("line", { x1: X(t), x2: X(t), y1: top, y2: bBot, "stroke-width": 1, style: S({ stroke: "var(--hair)", "stroke-opacity": .6 }) }, svg);
+      txt(String(Math.round((nowMin + t) / 60)).padStart(2, "0"), { x: X(t), y: axisY + 14, "text-anchor": "middle", "font-size": 10, style: S({ fill: "var(--ink-2)" }) }, svg);
+    }
+    el("line", { x1: left, x2: right, y1: bottom, y2: bottom, "stroke-width": 1, style: S({ stroke: "var(--hair)" }) }, svg);
+    [RANGE.lo, TIGHT.hi, RANGE.hi, 13.9].forEach(v => txt(v.toFixed(1), { x: right + 5, y: Y(v) + 3.5, "font-size": 10, style: S({ fill: "var(--ink-2)" }) }, svg));
+
+    const [gA, gB] = o.gap;
+    el("rect", { x: X(gA), y: top, width: X(gB) - X(gA), height: plotH, fill: "url(#p-gap)" }, svg);
+    const segs = []; let cur = [];
+    for (let t = tMin; t <= 0; t += 5) {
+      if (t > gA && t < gB) { if (cur.length) segs.push(cur); cur = []; continue; }
+      cur.push([X(t), Y(g(t))]);
+    }
+    if (cur.length) segs.push(cur);
+    const pts = a => a.map(p => p.map(n => n.toFixed(1)).join(",")).join(" ");
+    segs.forEach(s => el("polyline", { points: pts(s), fill: "none", "stroke-width": 2.5, "stroke-linejoin": "round", "stroke-linecap": "round", style: S({ stroke: "var(--ink)" }) }, svg));
+
+    const fp = []; for (let t = 0; t <= 60; t += 5) { const k = t / 60; fp.push([X(t), Y(o.end + (o.fcEnd - o.end) * (1 - (1 - k) ** 2) + (o.shape === "high" ? 0.5 : 0.1) * Math.sin(Math.PI * k))]); }
+    el("polyline", { points: pts(fp), fill: "none", "stroke-width": 1.75, "stroke-dasharray": "4 3", "stroke-linecap": "round", style: S({ stroke: "var(--ink)" }) }, svg);
+    el("line", { x1: X(0), x2: X(0), y1: top - 4, y2: bBot, "stroke-width": 1, "stroke-dasharray": "1 3", style: S({ stroke: "var(--ink-2)" }) }, svg);
+
+
+    // basal: temp basals set by Loop as a stepped area; scheduled rate as a dashed step line
+    const sched = t => t < -161 ? 0.75 : 0.85;           // profile schedule changes at 07:00
+    const temp = t => { const b = Math.floor(t / 10) * 10; const r = sched(b) + 0.42 * (g(b) - 5.8) + 2.2 * (g(b) - g(b - 15)) + 0.22 * Math.sin(b * 1.7); return Math.round(Math.min(rMax, Math.max(0, r)) * 20) / 20; };
+    el("line", { x1: left, x2: right, y1: bBot, y2: bBot, "stroke-width": 1, style: S({ stroke: "var(--hair)" }) }, svg);
+    const step = (f, t0, t1) => { let d = "", prev = null; for (let t = t0; t <= t1; t += 5) { const y = YB(f(t)).toFixed(1); d += prev === null ? `M${X(t).toFixed(1)} ${y}` : (y !== prev ? `H${X(t).toFixed(1)}V${y}` : ""); prev = y; } return d + `H${X(t1).toFixed(1)}`; };
+    const tp = step(temp, tMin, 0);
+    el("path", { d: tp + `V${bBot}H${X(tMin)}Z`, style: S({ fill: "var(--ink)", "fill-opacity": .13 }) }, svg);
+    el("path", { d: tp, fill: "none", "stroke-width": 1.2, style: S({ stroke: "var(--ink)" }) }, svg);
+    el("path", { d: step(sched, tMin, tMax), fill: "none", "stroke-width": 1.2, "stroke-dasharray": "2 2.5", style: S({ stroke: "var(--ink-2)" }) }, svg);
+    lbl("BASAL U/H · SET BY LOOP", left + 1, bHead + 6.5, "start", "var(--ink-2)");
+    el("line", { x1: left + 136, x2: left + 150, y1: bHead + 3.5, y2: bHead + 3.5, "stroke-width": 1.2, "stroke-dasharray": "2 2.5", style: S({ stroke: "var(--ink-2)" }) }, svg);
+    lbl("SCHEDULED", left + 154, bHead + 6.5, "start", "var(--ink-2)");
+    [[rMax, "2"], [1, "1"], [0, "0"]].forEach(([r, s]) => txt(s, { x: right + 5, y: YB(r) + 3.5, "font-size": 10, style: S({ fill: "var(--ink-2)" }) }, svg));
+
+    // latest + forecast leaders (rows 2 and 1)
+    const lx = X(0), ly = Y(o.end), fe = fp[fp.length - 1];
+    el("circle", { cx: lx, cy: ly, r: 4.5, "stroke-width": 2, style: S({ fill: "var(--ink)", stroke: "var(--ground)" }) }, svg);
+    leader(`M${lx} ${ly - 6}V30H${lx - 8}`); lbl(`LATEST ${o.end.toFixed(1)} · DEXCOM 09:${o.shape === "high" ? "39" : "40"}`, lx - 11, 33.5, "end");
+    el("circle", { cx: fe[0], cy: fe[1], r: 2.5, "stroke-width": 1.5, style: S({ fill: "var(--ground)", stroke: "var(--ink)" }) }, svg);
+    leader(`M${fe[0]} ${fe[1] - 4}V12`); lbl(`LOOP FORECAST ${o.fcEnd.toFixed(1)}`, fe[0], 9, "end");
+
+    // marker lane: row A carbs (△), row B boluses (▼) and automatic ticks
+    const rowA = axisY + 28, rowB = axisY + 42;
+    // automatic boluses: a quiet rug along the foot of the plot, so labels below stay clear
+    o.auto.forEach(t => el("line", { x1: X(t), x2: X(t), y1: bottom - 7, y2: bottom - 1, "stroke-width": 1.4, "stroke-linecap": "round", style: S({ stroke: "var(--ink-2)" }) }, svg));
+    o.carbs.forEach(([t, s], i) => {
+      const x = X(t);
+      if (i === 0) leader(`M${x} ${Y(g(t)) + 5}V${rowA - 7}`);
+      el("path", { d: `M${x} ${rowA - 4.5}L${x + 4.5} ${rowA + 3.5}H${x - 4.5}Z`, "stroke-width": 1.4, "stroke-linejoin": "round", style: S({ fill: "var(--ground)", stroke: "var(--ink)" }) }, svg);
+      lbl(s, x + 8, rowA + 3.5);
+    });
+    o.bolus.forEach(([t, s], i) => {
+      const x = X(t);
+      el("path", { d: `M${x} ${rowB + 4.5}L${x + 4.5} ${rowB - 3.5}H${x - 4.5}Z`, style: S({ fill: "var(--ink)" }) }, svg);
+      lbl(s, x + 8, rowB + 3.5);
+      if (o.inspect === i) {
+        el("circle", { cx: x, cy: rowB, r: 9, fill: "none", "stroke-width": 1.5, style: S({ stroke: "var(--sage)" }) }, svg);
+        const bx = x - 6, by = bottom - 48, bw = 168, bh = 40;
+        leader(`M${x} ${rowB - 9}V${by + bh}`);
+        el("rect", { x: bx, y: by, width: bw, height: bh, rx: 4, "stroke-width": 1, style: S({ fill: "var(--plate)", stroke: "var(--ink)" }) }, svg);
+        lbl("BOLUS 4.0 U · MANUAL", bx + 9, by + 16);
+        txt("07:08 · uploaded by Loop", { x: bx + 9, y: by + 31, "font-size": 11, style: S({ fill: "var(--ink-2)" }) }, svg);
+      }
+    });
+
+    if (!o.concise) { const gx = X(gA); leader(`M${gx + 2} ${bottom}V${bHead}M${gx + 2} ${bBot}V${axisY + 58}H${gx + 8}`); lbl(`NO DATA ${gB - gA} MIN`, gx + 11, axisY + 61.5); }
+  });
+
+  // ---------- switches ----------
+  const mq = window.matchMedia("(prefers-color-scheme: dark)");
+  const applyTheme = v => document.documentElement.setAttribute("data-theme", v === "system" ? (mq.matches ? "dark" : "light") : v);
+  document.querySelectorAll('input[name="theme"]').forEach(r => r.addEventListener("change", () => applyTheme(r.value)));
+  mq.addEventListener("change", () => { const v = document.querySelector('input[name="theme"]:checked').value; if (v === "system") applyTheme(v); });
+  applyTheme("system");
+  const applyTint = v => document.documentElement.setAttribute("data-tint", v);
+  document.querySelectorAll('input[name="tint"]').forEach(r => r.addEventListener("change", () => applyTint(r.value)));
+  applyTint("off");
+
+  // ---------- review capture ----------
+  const KEY = "loopus-live-followup-review-v1";
+  let store = null; try { store = window.localStorage; store.getItem(KEY); } catch (e) { store = null; }
+  const state = store ? JSON.parse(store.getItem(KEY) || "{}") : {};
+  const screens = [...document.querySelectorAll("figure.screen")];
+  const update = () => { document.getElementById("progress").textContent = screens.filter(f => (state[f.dataset.id] || {}).verdict).length + " of " + screens.length + " reviewed"; };
+  const save = () => { if (store) store.setItem(KEY, JSON.stringify(state)); update(); };
+  screens.forEach(f => {
+    const id = f.dataset.id, s = state[id] || (state[id] = {});
+    const box = document.createElement("form");
+    box.className = "review"; box.setAttribute("aria-label", "Review of " + f.dataset.title);
+    box.innerHTML = '<fieldset><legend>Your decision</legend><label class="choice"><input type="radio" name="v-' + id + '" value="Approve"> Approve</label><label class="choice"><input type="radio" name="v-' + id + '" value="Needs changes"> Needs changes</label></fieldset><label class="foot" for="n-' + id + '">Notes</label><textarea id="n-' + id + '" placeholder="What should change?"></textarea>';
+    f.appendChild(box);
+    box.querySelectorAll("input").forEach(r => { r.checked = s.verdict === r.value; r.addEventListener("change", () => { s.verdict = r.value; save(); }); });
+    const ta = box.querySelector("textarea"); ta.value = s.notes || ""; ta.addEventListener("input", () => { s.notes = ta.value; save(); });
+  });
+  document.getElementById("copyBtn").addEventListener("click", () => {
+    const tint = document.querySelector('input[name="tint"]:checked').value === "on" ? "tinted numeral" : "ink numeral";
+    const out = ["Loopus Live follow-up review (numeral preference: " + tint + ")"].concat(screens.map(f => { const s = state[f.dataset.id] || {}; return "- " + f.dataset.title + ": " + (s.verdict || "not reviewed") + (s.notes ? " — " + s.notes.replace(/\s+/g, " ").trim() : ""); })).join("\n");
+    const btn = document.getElementById("copyBtn");
+    (navigator.clipboard ? navigator.clipboard.writeText(out) : Promise.reject()).catch(() => { window.prompt("Copy these notes:", out); }).then(() => { btn.textContent = "Copied"; setTimeout(() => btn.textContent = "Copy review notes", 1500); });
+  });
+  document.getElementById("resetBtn").addEventListener("click", () => { if (store) store.removeItem(KEY); for (const k in state) delete state[k]; document.querySelectorAll(".review input").forEach(i => i.checked = false); document.querySelectorAll(".review textarea").forEach(t => t.value = ""); update(); });
+  update();
+})();
+</script>
+</body>
+</html>

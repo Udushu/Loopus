@@ -105,4 +105,6 @@ enum SettingsKey {
     static let freshnessWarningMinutes = "freshnessWarningMinutes"
     static let freshnessStaleMinutes = "freshnessStaleMinutes"
     static let pollingSeconds = "pollingSeconds"
+    /// Live chart without the legend and the "No data" labels (ADR 0006). Off by default.
+    static let conciseChart = "conciseChart"
 }

@@ -4,7 +4,7 @@
 
 ## Current phase
 
-**Phase 1 (read-only Nightscout connection, local cache, Live): code complete, waiting for the owner.** PRs #11–#17 are merged and CI is green. The exit gate still needs the owner to install a TestFlight build from `main`, connect their own site with a read-only token, and confirm the live values (`docs/phase-1-handover.md` §9). Do not start Phase 2 until the owner has confirmed this. Build one phase at a time, in small PRs.
+**Phase 1 follow-up (Live gaps found on the owner's device).** PRs #11–#17 are merged. The owner connected their site on 2026-12-14 and found gaps on Live. Work them in order, one PR at a time: PR A (range status, concise chart, no refresh button), PR B (treatment markers and bolus list), PR C (basal row and panel, Loop target, profile). See `docs/phase-1b-handover.md` and ADR 0006. Phase 1 is not closed. Do not start Phase 2 until the owner confirms. Build one phase at a time, in small PRs.
 
 ## Invariants (never break these)
 

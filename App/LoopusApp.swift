@@ -65,6 +65,11 @@ enum LaunchOptions {
         value(after: "-UITestPalette").flatMap(PaletteID.init(rawValue:))
     }
 
+    /// `-UITestConciseChart` shows the concise Live chart without saving the setting.
+    static var conciseChart: Bool {
+        ProcessInfo.processInfo.arguments.contains("-UITestConciseChart")
+    }
+
     /// First launch shows until demo mode is chosen. UI tests skip it with `-UITestSkipFirstLaunch`
     /// and force it with `-UITestFirstLaunch`.
     static func showsFirstLaunch(demoChosen: Bool) -> Bool {

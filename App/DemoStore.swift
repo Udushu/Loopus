@@ -9,6 +9,10 @@ enum DemoScenario: String, CaseIterable, Identifiable {
     case stale
     case noData
     case offline
+    /// The newest reading is above the default "your range" (ADR 0006 status line).
+    case high
+    /// The newest reading is below the default "your range".
+    case low
 
     var id: String { rawValue }
 
@@ -18,6 +22,8 @@ enum DemoScenario: String, CaseIterable, Identifiable {
         case .stale: "Stale data"
         case .noData: "No data"
         case .offline: "Offline"
+        case .high: "Above your range"
+        case .low: "Below your range"
         }
     }
 }
@@ -48,11 +54,30 @@ final class DemoStore: LiveDataSource {
             Array(baseSamples.dropLast(4))
         case .noData:
             []
+        case .high:
+            Self.ramped(baseSamples, toEndAt: 196, trend: .fortyFiveUp)
+        case .low:
+            Self.ramped(baseSamples, toEndAt: 63, trend: .fortyFiveDown)
         }
     }
 
+    /// Bends the last 90 minutes so the newest reading ends at `target` mg/dL. Synthetic only.
+    private static func ramped(_ samples: [GlucoseSample], toEndAt target: Double, trend: GlucoseTrend) -> [GlucoseSample] {
+        guard let last = samples.last else { return samples }
+        let count = min(18, samples.count)
+        let offset = target - last.glucose.mgdL
+        var result = Array(samples.dropLast(count))
+        for (i, s) in samples.suffix(count).enumerated() {
+            let k = Double(i + 1) / Double(count)
+            result.append(GlucoseSample(id: s.id, measuredAt: s.measuredAt,
+                                        glucose: GlucoseValue(mgdL: s.glucose.mgdL + offset * k),
+                                        trend: trend, source: s.source))
+        }
+        return result
+    }
+
     var forecast: [ForecastPoint] {
-        scenario == .fresh ? SyntheticForecast.generate(after: samples) : []
+        [DemoScenario.fresh, .high, .low].contains(scenario) ? SyntheticForecast.generate(after: samples) : []
     }
 
     var connectionDescription: String {
@@ -70,7 +95,7 @@ final class DemoStore: LiveDataSource {
         switch scenario {
         case .noData:
             nil
-        case .fresh, .stale, .offline:
+        case .fresh, .stale, .offline, .high, .low:
             DeviceStatusSummary(
                 iobUnits: -0.15,
                 cobGrams: 12,

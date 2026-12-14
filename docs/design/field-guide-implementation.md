@@ -120,6 +120,13 @@ The mock omits it, but the app must keep it. Replace the yellow capsule with a q
 - Keep `accessibilityIdentifier("glucoseChart")` and the existing accessibility summary. Add the range limits to the summary.
 - Meal and bolus markers (triangles in the marker lane) only when the store provides treatment events. The demo store has none now. Do not invent them in the view.
 
+### 6.3a Live follow-up (ADR 0006, mock `mocks/live-followup.html`)
+- **Range status line** under the numeral, above the trend line: `.subheadline` semibold, an SF Symbol (`arrow.up.to.line` high, `arrow.down.to.line` low) and words from `RangeStatus`. Colour `high` or `low`. Very low and very high add a `lowWash` or `highWash` background with a 4 pt radius. In range: "In your range (a–b)" in `ink2` medium, no icon. Hidden when stale. The numeral stays `ink` (the owner chose the ink numeral).
+- **Concise chart** (`SettingsKey.conciseChart`, off by default): no `ChartLegend` and no gap leader labels; the gap hatching and the accessibility summary stay. UI tests force it with `-UITestConciseChart`.
+- **Basal panel** (PR C): under the plot, same x scale, own U/h scale (0 at the floor, labelled at the right). Temp basals set by Loop: stepped area, `ink` at about 13 % with a 1.2 pt `ink` edge. Scheduled: dashed (2, 2.5) `ink2` step line. Own plate label "Basal U/h · set by Loop ···· Scheduled". No rate labels on steps; tap to inspect.
+- **Treatment markers** (PR B): marker lane rows. Carbs △ (`ground` fill, `ink` edge) with "45 g"; manual bolus ▼ (`ink`) with "4.0 U"; automatic boluses as short `ink2` ticks along the foot of the plot. A tapped marker shows a plate callout (`plate` fill, 1 px `ink` edge, 4 pt radius) with "Bolus 4.0 U · manual" and "07:08 · uploaded by Loop".
+- **Key rows** (PR C) for Basal, Loop target and Profile: a 92 pt plate-label column, the value in `.body` medium, and a footnote line that names the source ("set by Loop", "scheduled", "from profile Default", "override …"). They stack at accessibility sizes.
+
 ### 6.4 Ruled strip
 A grid of two to four equal columns, a hairline above and below, vertical hairlines between columns. Each cell: plate label, value with a smaller unit in `ink2`, and a footnote line (for example "negative is valid", "27 min old", "unavailable"). The first column has no leading padding; other cells have 12 pt. 11 pt vertical padding. Combine each cell for VoiceOver ("IOB, minus 0.15 units, negative is valid").
 
@@ -142,13 +149,14 @@ A hairline above, a 20 pt icon, a bold subheadline line and a footnote. No box o
 
 ### 7.1 Live (mock screens 1–3)
 Order, top to bottom, all in the first viewport on an iPhone 15/16/17 at the default text size:
-1. Toolbar: refresh button (accent) and the demo state menu (keep `demoStateMenu`). Large title "Live". Demo marker.
+1. Toolbar: the demo state menu in demo mode (keep `demoStateMenu`). No refresh button (ADR 0006): pull to refresh, and a VoiceOver "Refresh" action on the current-glucose header. Large title "Live". Demo marker.
 2. Offline or stale note (§6.5), only in those states. Offline text: "Offline, showing saved data" plus the last sync time.
 3. Header row: numeral + unit on the left, freshness ring on the right. When stale, strike through the numeral (keep the current `strikethrough`).
+3a. Range status line (§6.3a), not when stale.
 4. Trend line: "Rising slowly" (semibold) + measured slope "+0.3 per 5 min" + age "2 min ago". Hide the trend words when stale.
 5. Status line: check icon + "Current", "Synced 9:40", "Display only, not an alarm". When stale: a warning icon + "Older than 15 min — check the Dexcom app." Keep `freshness` on this line.
 6. Chart (§6.3), then the 3/6/12/24 h segmented picker.
-7. Loop strip: IOB, COB, Eventual, Loop (cycle age). A second strip: Temp basal, Reservoir, Pod. Values the demo does not have show "—" and "unavailable" or "not reported". A device-status footnote follows the strips.
+7. Loop strip: IOB, COB, Eventual, Loop (cycle age). Then the Basal, Loop target and Profile key rows (PR C; until then the second strip keeps Temp basal). Then a strip: Reservoir, Pod. Values the demo does not have show "—" and "unavailable" or "not reported". A device-status footnote follows the strips.
 
 ### 7.2 First launch (mock screen 4)
 Shown when no connection is set up and demo mode has not been chosen. Use a 112 pt app icon (`Image("AppIcon")` does not work for app icons; add a separate image asset `BrandMark` made from `AppIcon-1024.png`). Below it: the wordmark "Loopus" (40 pt `.thin`), a one-sentence description, the buttons (primary: ink fill and ground text; secondary: ink outline; both 50 pt high with a 12 pt radius) and the safety footnote. See §3 for the connect button.
