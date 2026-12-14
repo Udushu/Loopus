@@ -1,6 +1,6 @@
 # Nightscout API mapping
 
-This file holds what Loopus relies on from the Nightscout API. Each fact has a source. Facts that only the owner's real server can confirm are marked **to verify on device**. They were not checked against any real Nightscout site, record or token (specification §10).
+This file holds what Loopus relies on from the Nightscout API. Each fact has a source. Facts that only the owner's real server can confirm are marked **to verify on device**. They were not checked against any real Nightscout site, record or token (specification §10). What the owner's own site actually sends is recorded, as shapes only, in `docs/capability-matrix.md`.
 
 Sources, read in December 2026:
 - **[swagger]** `lib/api3/swagger.yaml` in `nightscout/cgm-remote-monitor` (default branch).

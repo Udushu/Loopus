@@ -1,0 +1,75 @@
+# Capability matrix (template)
+
+What the owner's Nightscout site actually sends, field by field. `docs/nightscout-api-mapping.md` says what the API documents; this file records what one real setup uploads, so later phases know which fields they can rely on.
+
+**Rules (AGENTS.md, specification §10):**
+
+- Record **shapes, never values**: "present, number, mg/dL", not "7.4". No glucose values, times, URLs, tokens, record IDs or exports, and no screenshots of real data.
+- Fill it in **on the owner's own device**, or from what the owner describes in words. Never paste a real record into an issue, PR, chat or AI prompt to fill it in.
+- Every row the owner has not confirmed stays **unverified**.
+
+## How to fill it in
+
+1. Connect Loopus to your site with a read-only token (Settings › Nightscout). "Test connection" shows which collections the token can read and the server version.
+2. For each row below, check whether Loopus shows the value on Live (glucose, the strips, the dashed forecast) or "not reported".
+3. Write **present**, **sometimes**, **absent** or **unknown** in Availability, the date in Checked, and anything surprising in Notes, in words.
+
+## Setup
+
+| Item | Value |
+|---|---|
+| Nightscout version (from "Test connection") | unverified |
+| Hosting (self-hosted, Nightscout Pro, other; no URL) | unverified |
+| Uploader of CGM data (Loop, Dexcom Share bridge, other) | unverified |
+| Loop version | unverified |
+| Pump type (Omnipod DASH, Medtronic, other) | unverified |
+| CGM type | unverified |
+| Collections readable with the token: entries, treatments, devicestatus, profile | unverified |
+
+## entries
+
+| Field path | Type and units | Meaning | Used by Loopus | Availability | Confidence | Checked | Notes |
+|---|---|---|---|---|---|---|---|
+| `type` | string, `sgv` | Sensor glucose record | Only `sgv` becomes a sample | unknown | documented | | |
+| `sgv` | number, mg/dL | Glucose value | Live numeral, chart, Reports | unknown | documented | | |
+| `units` | string, `mg/dl` or `mmol` | Unit of `sgv` when not mg/dL | Converted with 18.018 if `mmol` | unknown | to verify on device | | |
+| `date` | number, epoch ms | Measurement time | Freshness, chart, paging | unknown | documented | | |
+| `direction` | string | Trend arrow | Trend words and ring arrow | unknown | documented | | |
+| `identifier` | string | v3 record identity | Deduplication | unknown | to verify on device | | |
+| `srvModified` | number, epoch ms | Server modification time | Newer edit wins | unknown | documented | | |
+
+## devicestatus (Loop)
+
+| Field path | Type and units | Meaning | Used by Loopus | Availability | Confidence | Checked | Notes |
+|---|---|---|---|---|---|---|---|
+| `created_at` | ISO 8601 | Upload time | Device-status age and stale note | unknown | documented | | |
+| `loop.timestamp` | ISO 8601 | Loop cycle time | Loop cell "N min, last cycle" | unknown | documented | | |
+| `loop.iob.iob` | number, U | Insulin on board, may be negative | IOB cell | unknown | documented | | |
+| `loop.cob.cob` | number, g | Carbs on board | COB cell | unknown | documented | | |
+| `loop.predicted.startDate` | ISO 8601 | Forecast start | Dashed forecast line | unknown | documented | | |
+| `loop.predicted.values` | array of numbers, mg/dL | Forecast, 5 min apart expected | Dashed line, Eventual cell (last value) | unknown | to verify on device | | Spacing |
+| `loop.enacted.rate` | number, U/h | Enacted temp basal | Temp basal cell | unknown | documented | | |
+| `loop.enacted.duration` | number, unit unknown | Temp basal duration | Stored only | unknown | to verify on device | | Minutes or seconds? |
+| `loop.enacted.bolusVolume` | number, U | Automatic bolus | Stored only (Phase 3) | unknown | documented | | |
+| `loop.failureReason` | string | Why a cycle failed | Stored only | unknown | documented | | |
+| `pump.reservoir` | number, U | Reservoir | Reservoir cell | unknown | documented | | Omnipod may report only below 50 U |
+| `pump.battery.percent` | number, % | Pump battery | Not shown yet | unknown | documented | | |
+| `pump.suspended` | boolean | Pump suspended | Stored only | unknown | documented | | |
+| `uploader.battery` | number, % | Phone battery | Not used | unknown | documented | | |
+
+The Pod cell (expiry) has no documented Loop field yet; it shows "not reported".
+
+## treatments and profile (fetched and stored raw in Phase 1)
+
+| Collection | What to note | Availability | Checked | Notes |
+|---|---|---|---|---|
+| treatments | Event types seen (in words, e.g. "Temp Basal, Correction Bolus, Carb Correction") | unknown | | Used in Phase 3 |
+| profile | Present or absent; one store or several | unknown | | Used in Phase 3 |
+
+## Server behaviour
+
+| Behaviour | Availability | Checked | Notes |
+|---|---|---|---|
+| Rate limiting (429 with `Retry-After`) seen | unknown | | Loopus backs off and honours it |
+| How far back data goes per collection (retention) | unknown | | Settings shows the last sync; Phase 2 shows coverage |
+| Records without `identifier` | unknown | | Loopus falls back to `_id`, then a fingerprint |

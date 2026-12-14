@@ -4,7 +4,7 @@
 
 ## Current phase
 
-**Phase 1 (read-only Nightscout connection, local cache, Live).** Phase 0 is complete: the owner installed TestFlight build 0.1.0 (5) on their iPhone. Start from `docs/phase-1-handover.md`. Do not start Phase 2 until the owner has verified live values from their own Nightscout site on a TestFlight build. Build one phase at a time, in small PRs.
+**Phase 1 (read-only Nightscout connection, local cache, Live): code complete, waiting for the owner.** PRs #11–#17 are merged and CI is green. The exit gate still needs the owner to install a TestFlight build from `main`, connect their own site with a read-only token, and confirm the live values (`docs/phase-1-handover.md` §9). Do not start Phase 2 until the owner has confirmed this. Build one phase at a time, in small PRs.
 
 ## Invariants (never break these)
 
