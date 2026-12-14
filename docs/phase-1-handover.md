@@ -112,17 +112,17 @@ Each PR is small, carries tests and a CHANGELOG entry, and goes green in CI. Sta
   - The owner must approve the `testflight` environment.
   - Build numbers come from the run number. Last uploaded: 5.
 - **Verifying live values** on the phone and reporting differences in words (for example "the app shows 7.4, Dexcom shows 7.6, 3 minutes apart"), not as screenshots of real data in a public place.
-- **Decisions still open from specification §10** that touch Phase 1:
-  - cache retention (90 days proposed);
-  - the polling interval (60 s proposed);
-  - whether the freshness thresholds become editable (they are read-only "10 / 15 min" today).
+- **Decisions from specification §10** that touch Phase 1, settled by the owner in December 2026:
+  - cache retention: 90 days;
+  - polling interval: editable in Settings, 30 s, 60 s (default), 2 min or 5 min;
+  - freshness thresholds: editable in Settings, 5 to 60 min, stale later than warning, defaults 10 and 15 min. Display only, not alarms.
 
 ## 7. Known gaps carried over from Phase 0
 
 - **Live, first screen:** the pump strip and the device-status footnote sit below the fold on an iPhone 17 at default text size. §7.1 of `docs/design/field-guide-implementation.md` wants them on the first screen; this needs a design decision, not a quick fix. In the stale and offline states, the note also pushes the Loop strip below the fold.
 - **Accessibility size XXXL:** the demo badge wraps to four lines. Consider capping its Dynamic Type size.
 - **Reports** counts readings per band, sample-weighted. Phase 2 replaces this with the duration-weighted metrics in §6.1. Don't extend the sample-weighted code.
-- **Settings:** "Freshness labels 10 / 15 min" is read-only, and Time zone shows the device time zone with no editor.
+- **Settings:** Time zone shows the device time zone with no editor. (The freshness thresholds became editable in Phase 1, PR 5.)
 
 ## 8. Working notes for this repository
 
@@ -133,3 +133,31 @@ Each PR is small, carries tests and a CHANGELOG entry, and goes green in CI. Sta
 - **Merging a PR stack:** change every dependent PR's base to `main` *before* merging and deleting the branch below it. Deleting a base branch closes the PRs that target it; GitHub doesn't retarget them here.
 - **Swift access control:** a `private` stored property with a default value makes the memberwise initializer private. Views used from another file need an explicit `init`.
 - **SwiftUI overlay layout:** the Live chart's overlay places labels outside the plot. Any child that extends beyond a `ZStack` grows it and shifts everything else. Put such children in `Color.clear.overlay(alignment:)`, as `ChartAnnotations` now does.
+
+## 9. Status at the end of the build (December 2026)
+
+All seven PRs are merged and CI is green on `main`.
+
+| PR | What it added |
+|---|---|
+| #11 | Token-exchange allowlist entry, redaction, redirect-refusing `URLSessionTransport` |
+| #12 | Token exchange (`TokenProvider`), API v3 client, tolerant DTOs, `docs/nightscout-api-mapping.md`, S02 tests |
+| #13 | `Persistence` package with GRDB 7.12.1 (ADR 0005): raw records, samples, device snapshots, predictions, sync state |
+| #14 | `SyncEngine`: recent window, resumable 90-day backfill, overlap, checkpoints per page (S01 tests) |
+| #15 | Connection UI, Keychain token, `LiveData` switch between demo and Nightscout, editable refresh and freshness settings |
+| #16 | Foreground polling with backoff and jitter (`RefreshBackoff`), refresh button, "Synced" time, device-status age |
+| #17 | `docs/capability-matrix.md` template and this status |
+
+**What is left for the exit gate (owner only):**
+
+1. Actions → testflight → Run workflow → `main`, lane `beta`; approve the `testflight` environment; wait for **Ready to Test**; install from TestFlight.
+2. Settings › Nightscout › Connect Nightscout: enter the site address and a **read-only** token on the phone. Run "Test connection" first, then "Save and connect".
+3. On Live, compare with Nightscout and the Dexcom app, and report differences in words:
+   - the current glucose and its time, the trend arrow and words;
+   - the chart shape over 3 h and 24 h, and that gaps show as gaps, not zero;
+   - IOB, COB, Eventual and the Loop cycle age against the Loop app;
+   - temp basal and reservoir where Loop reports them; "not reported" where it does not;
+   - the "Synced" time moving on its own about once a minute while the app is open.
+4. Optional: fill in `docs/capability-matrix.md` (shapes only, never values).
+
+**Known limits of this build:** no background refresh, notifications or widgets; Reports still uses the demo-style sample-weighted bands on whatever data is shown; the device-status strips sit below the fold on an iPhone 17 (§7). Phase 2 starts only after the owner confirms step 3.
