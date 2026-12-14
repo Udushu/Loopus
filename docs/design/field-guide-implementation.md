@@ -216,8 +216,9 @@ Add to `DemoScreenshotTests`:
 
 Built without a local Swift toolchain, so CI (`core-test`, `ios-ci`) is the first compile. Decisions made during the build:
 
-- **Refresh button (§7.1):** left out. Demo data does not change on refresh, and §3 says not to show controls that do nothing. Add it with Phase 1.
-- **"Synced 9:40" and last sync time:** left out. The demo has no sync; the status line and notes say "Demo mode" or "Offline (demo)" instead of inventing a time.
+- **Refresh button (§7.1):** shown only when a Nightscout site is connected (Phase 1, PR 6). Demo data does not change on refresh, and §3 says not to show controls that do nothing, so demo mode keeps only the demo state menu. While a refresh runs, the button becomes a spinner.
+- **"Synced 9:40" and last sync time:** shown on the status line only when connected (Phase 1, PR 6), from the last successful glucose sync. The demo has no sync; its status line and notes say "Demo mode" or "Offline (demo)" instead of inventing a time.
+- **Device-status age (Phase 1, PR 6):** the strip footnote gives the upload time and age. When the device status is older than the stale threshold, a note above the strips says IOB, COB, the forecast and pump values may be out of date. Glucose and device status age separately.
 - **Band rows (§6.7):** show the reading count from `SampleBandSummary`, not a duration, because a duration would be computed in the UI. Low hatches rise ("/"), high hatches fall ("\\"), so the two read apart without colour.
 - **Missing readings:** `SampleCoverage.missing` was added to `AnalyticsCore` so Reports does not subtract in the view.
 - **Gaps on the chart:** gaps between segments, plus the time after the newest reading when it exceeds the gap policy and there is no forecast (stale state). At most two gap labels, newest first.

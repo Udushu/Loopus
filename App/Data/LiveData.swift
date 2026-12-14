@@ -1,6 +1,7 @@
 import AnalyticsCore
 import Domain
 import Foundation
+import NightscoutClient
 import Observation
 
 /// What Live, Reports and Settings read. Implemented by the synthetic `DemoStore` and the cached
@@ -80,6 +81,8 @@ final class LiveData {
     var isOffline: Bool { source.isOffline }
     var lastSuccessfulSync: Date? { isDemo ? nil : nightscout.lastSuccessfulSync }
     var isRefreshing: Bool { !isDemo && nightscout.isSyncing }
+    /// Redacted text of the last failed refresh, while the cached data is still shown.
+    var refreshError: String? { isDemo ? nil : nightscout.lastError }
 
     func samples(lastHours hours: Int, now: Date) -> [GlucoseSample] {
         let from = now.addingTimeInterval(-Double(hours) * 3600)
@@ -94,6 +97,21 @@ final class LiveData {
         let dt = b.measuredAt.timeIntervalSince(a.measuredAt)
         guard dt > 0, dt <= 10 * 60 else { return nil }
         return (b.glucose.mgdL - a.glucose.mgdL) / (dt / 60)
+    }
+
+    /// Refreshes now, then again every polling interval, backing off after failures (`RefreshBackoff`).
+    /// Runs only while the app is active: the root view cancels this task when the scene leaves
+    /// the foreground. Never a background monitor, never an alarm.
+    func pollWhileActive() async {
+        var failures = 0
+        while !Task.isCancelled, !isDemo {
+            await nightscout.refresh()
+            if Task.isCancelled { return }
+            failures = nightscout.lastError == nil ? 0 : failures + 1
+            let delay = RefreshBackoff(interval: pollingInterval.seconds)
+                .delay(consecutiveFailures: failures, retryAfter: nightscout.lastFailure?.retryAfter, random: .random(in: 0..<1))
+            try? await Task.sleep(for: .seconds(delay))
+        }
     }
 
     /// Manual refresh. Demo data needs none.

@@ -1,4 +1,5 @@
 import DesignSystem
+import Domain
 import SwiftUI
 
 @main
@@ -7,6 +8,7 @@ struct LoopusApp: App {
     @AppStorage(SettingsKey.appearance) private var appearance = AppearanceSetting.system
     @AppStorage(SettingsKey.palette) private var palette = PaletteID.default
     @AppStorage(SettingsKey.demoChosen) private var demoChosen = false
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
@@ -22,8 +24,20 @@ struct LoopusApp: App {
             .environment(\.theme, theme)
             .tint(theme.accent)
             .preferredColorScheme(LaunchOptions.forcedColorScheme ?? appearance.colorScheme)
+            // Foreground polling. A new id cancels the old loop: leaving the foreground, connecting,
+            // disconnecting or changing the interval restarts or stops it.
+            .task(id: PollingKey(active: scenePhase == .active, connected: !store.isDemo, interval: store.pollingInterval)) {
+                guard scenePhase == .active, !store.isDemo else { return }
+                await store.pollWhileActive()
+            }
         }
     }
+}
+
+private struct PollingKey: Equatable {
+    let active: Bool
+    let connected: Bool
+    let interval: PollingInterval
 }
 
 /// Launch arguments used only by UI tests to capture screenshots in each appearance and palette.

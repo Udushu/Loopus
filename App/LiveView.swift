@@ -32,6 +32,21 @@ struct LiveView: View {
             }
             .navigationTitle("Live")
             .toolbar {
+                if !store.isDemo {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        if store.isRefreshing {
+                            ProgressView()
+                                .accessibilityLabel("Refreshing")
+                        } else {
+                            Button {
+                                Task { await store.refresh() }
+                            } label: {
+                                Label("Refresh", systemImage: "arrow.clockwise")
+                            }
+                            .accessibilityIdentifier("refreshButton")
+                        }
+                    }
+                }
                 if store.isDemo {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
@@ -62,6 +77,10 @@ private struct LiveNotes: View {
             NoteView(kind: .warning, systemImage: "wifi.slash",
                      title: "Offline, showing saved data",
                      detail: store.connectionDescription)
+        } else if let error = store.refreshError {
+            NoteView(kind: .warning, systemImage: "arrow.clockwise.circle",
+                     title: "Last refresh failed, showing saved data",
+                     detail: "\(error) Loopus tries again while it is open.")
         }
         if freshness == .stale, let latest = store.latest {
             NoteView(kind: .warning, systemImage: "clock.badge.exclamationmark",
@@ -105,7 +124,7 @@ private struct CurrentGlucoseHeader: View {
                     .font(.subheadline)
                     .foregroundStyle(theme.ink2)
             }
-            FreshnessLabel(freshness: freshness, policy: store.freshnessPolicy)
+            FreshnessLabel(freshness: freshness, policy: store.freshnessPolicy, syncedAt: store.lastSuccessfulSync)
         }
     }
 
@@ -175,6 +194,8 @@ private struct Numeral: View {
 struct FreshnessLabel: View {
     let freshness: Freshness
     let policy: FreshnessPolicy
+    /// Last successful sync. Nil in demo mode, which never pretends to sync.
+    var syncedAt: Date? = nil
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -188,12 +209,26 @@ struct FreshnessLabel: View {
         .accessibilityIdentifier("freshness")
     }
 
+    /// Status, then the sync time when there is one, then the disclaimer. Words, never colour alone.
     private var text: String {
+        let synced = syncedAt.map { "Synced \($0.formatted(date: .omitted, time: .shortened))" }
+        let disclaimer = "Display only, not an alarm"
         switch freshness {
-        case .current: "Current · Display only, not an alarm"
-        case .warning: "Getting old: \(policy.warningMinutes) min or more · Display only, not an alarm"
-        case .stale: "Older than \(policy.staleMinutes) min — check the Dexcom app. Display only, not an alarm"
-        case .noData: "No data · Display only, not an alarm"
+        case .stale:
+            // Sentence form: the instruction is a full stop, not one more item in a list.
+            let middle = synced.map { "\($0). " } ?? ""
+            return "\(status). \(middle)\(disclaimer)"
+        default:
+            return ([status] + (synced.map { [$0] } ?? []) + [disclaimer]).joined(separator: " · ")
+        }
+    }
+
+    private var status: String {
+        switch freshness {
+        case .current: "Current"
+        case .warning: "Getting old: \(policy.warningMinutes) min or more"
+        case .stale: "Older than \(policy.staleMinutes) min — check the Dexcom app"
+        case .noData: "No data"
         }
     }
 
@@ -622,6 +657,11 @@ private struct LoopStrips: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let status = store.deviceStatus {
+                if let note = staleStatusNote(status) {
+                    NoteView(kind: .warning, systemImage: "clock.badge.exclamationmark",
+                             title: note.title, detail: note.detail)
+                        .accessibilityIdentifier("deviceStatusStale")
+                }
                 RuledStrip(cells: loopCells(status))
                 RuledStrip(cells: pumpCells(status))
                 Text(statusFootnote(status))
@@ -640,8 +680,22 @@ private struct LoopStrips: View {
         if s.isSynthetic {
             return "Demo device status: synthetic values, not from a pump. \(store.connectionDescription)"
         }
-        let at = s.reportedAt.map { "Device status uploaded \($0.formatted(date: .omitted, time: .shortened)). " } ?? ""
+        let at = s.reportedAt.map {
+            let m = minutes(since: $0, now: now)
+            let age = m == 0 ? "less than 1 min ago" : "\(m) min ago"
+            return "Device status uploaded \($0.formatted(date: .omitted, time: .shortened)), \(age). "
+        } ?? "Upload time of the device status not reported. "
         return at + store.connectionDescription
+    }
+
+    /// Device status has its own age, separate from glucose: Loop can stop uploading while the CGM
+    /// keeps arriving. Uses the same display-only stale threshold. Not an alarm.
+    private func staleStatusNote(_ s: DeviceStatusSummary) -> (title: String, detail: String)? {
+        guard !s.isSynthetic, let at = s.reportedAt,
+              store.freshnessPolicy.classify(sourceTimestamp: at, now: now) == .stale else { return nil }
+        let m = minutes(since: at, now: now)
+        return ("Loop status is \(m) min old",
+                "IOB, COB, the forecast and pump values below are from \(at.formatted(date: .omitted, time: .shortened)) and may be out of date. Check the Loop app.")
     }
 
     private func loopCells(_ s: DeviceStatusSummary) -> [StripCell] {
