@@ -47,6 +47,7 @@ struct ReportsView: View {
 }
 
 private struct BandRow: View {
+    @Environment(\.theme) private var theme
     let band: GlucoseBand
     let fraction: Double?
     let unit: GlucoseUnit
@@ -73,11 +74,9 @@ private struct BandRow: View {
 
     private var color: Color {
         switch band {
-        case .veryLow: .red
-        case .low: .orange
-        case .inRange: .green
-        case .high: .yellow
-        case .veryHigh: .purple
+        case .veryLow, .low: theme.low
+        case .inRange: theme.ink
+        case .high, .veryHigh: theme.high
         }
     }
 }

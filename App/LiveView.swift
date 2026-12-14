@@ -41,17 +41,6 @@ struct LiveView: View {
     }
 }
 
-struct DemoBadge: View {
-    var body: some View {
-        Label("DEMO: synthetic data, not a real person", systemImage: "testtube.2")
-            .font(.footnote.weight(.semibold))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(.yellow.opacity(0.25), in: Capsule())
-            .accessibilityIdentifier("demoBadge")
-    }
-}
-
 private struct CurrentGlucoseHeader: View {
     @Environment(DemoStore.self) private var store
     let now: Date
@@ -108,6 +97,7 @@ private struct CurrentGlucoseHeader: View {
 /// Freshness shown with icon and words, never colour alone. Display only, not an alarm.
 struct FreshnessLabel: View {
     let freshness: Freshness
+    @Environment(\.theme) private var theme
 
     var body: some View {
         Label("\(freshness.title) (display only, not an alarm)", systemImage: icon)
@@ -127,15 +117,16 @@ struct FreshnessLabel: View {
 
     private var color: Color {
         switch freshness {
-        case .current: .green
-        case .warning: .orange
-        case .stale, .noData: .red
+        case .current: theme.accent
+        case .warning, .stale: theme.high
+        case .noData: theme.low
         }
     }
 }
 
 private struct GlucoseChart: View {
     @Environment(DemoStore.self) private var store
+    @Environment(\.theme) private var theme
     let hours: Int
     let now: Date
 
@@ -160,13 +151,13 @@ private struct GlucoseChart: View {
                 Chart {
                     RectangleMark(xStart: .value("Start", start), xEnd: .value("End", end),
                                   yStart: .value("Range low", low), yEnd: .value("Range high", high))
-                        .foregroundStyle(.green.opacity(0.12))
+                        .foregroundStyle(theme.range)
                     ForEach(segments) { segment in
                         ForEach(segment.samples) { s in
                             LineMark(x: .value("Time", s.measuredAt),
                                      y: .value("Glucose", s.glucose.value(in: unit)),
                                      series: .value("Series", "Observed \(segment.id)"))
-                                .foregroundStyle(.blue)
+                                .foregroundStyle(theme.ink)
                                 .lineStyle(StrokeStyle(lineWidth: 2))
                         }
                     }
@@ -174,7 +165,7 @@ private struct GlucoseChart: View {
                         LineMark(x: .value("Time", p.date),
                                  y: .value("Glucose", p.glucose.value(in: unit)),
                                  series: .value("Series", "Forecast"))
-                            .foregroundStyle(.purple)
+                            .foregroundStyle(theme.ink)
                             .lineStyle(StrokeStyle(lineWidth: 2, dash: [6, 4]))
                     }
                     RuleMark(x: .value("Now", now))
@@ -190,12 +181,12 @@ private struct GlucoseChart: View {
                 .accessibilityIdentifier("glucoseChart")
 
                 HStack(spacing: 16) {
-                    Label("Observed (solid)", systemImage: "line.diagonal").foregroundStyle(.blue)
+                    Label("Observed (solid)", systemImage: "line.diagonal").foregroundStyle(theme.ink)
                     if !forecast.isEmpty {
-                        Label("Forecast (dashed, demo)", systemImage: "line.diagonal").foregroundStyle(.purple)
+                        Label("Forecast (dashed, demo)", systemImage: "line.diagonal").foregroundStyle(theme.ink)
                     }
                     Label("Range \(GlucoseBand.inRange.rangeLabel(in: unit))", systemImage: "rectangle.fill")
-                        .foregroundStyle(.green)
+                        .foregroundStyle(theme.ink2)
                 }
                 .font(.caption)
                 if segments.count > 1 {
@@ -236,6 +227,7 @@ private struct TelemetryCards: View {
 }
 
 struct StatCard: View {
+    @Environment(\.theme) private var theme
     let title: String
     let value: String
     let note: String?
@@ -248,7 +240,7 @@ struct StatCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
+        .overlay(alignment: .top) { Hairline() }
         .accessibilityElement(children: .combine)
     }
 }
