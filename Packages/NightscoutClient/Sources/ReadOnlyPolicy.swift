@@ -3,8 +3,9 @@ import Foundation
 import FoundationNetworking
 #endif
 
-/// The only Nightscout endpoints the app may ever call (spec §4). All are GET.
-/// Phase 0 defines the allowlist and the enforcement; network calls arrive in Phase 1.
+/// The fixed-path Nightscout endpoints the app may call (spec §4). All are GET.
+/// The token exchange has a variable path segment, so it is matched separately
+/// (see `ReadOnlyRequestPolicy.tokenExchangePrefix`).
 public enum AllowlistedEndpoint: String, CaseIterable, Sendable {
     case entries = "/api/v3/entries"
     case treatments = "/api/v3/treatments"
@@ -13,18 +14,41 @@ public enum AllowlistedEndpoint: String, CaseIterable, Sendable {
     case status = "/api/v1/status"
 }
 
-public enum ReadOnlyPolicyError: Error, Equatable, Sendable {
+public enum ReadOnlyPolicyError: Error, Equatable, Sendable, CustomStringConvertible {
     case notHTTPS
     case missingHost
     case methodNotAllowed(String)
     case bodyNotAllowed
     case originNotAllowed
     case pathNotAllowlisted
+    case invalidAccessToken
+
+    /// Never contains a URL, a path or a credential.
+    public var description: String {
+        switch self {
+        case .notHTTPS: "Only HTTPS is allowed."
+        case .missingHost: "The site address has no host."
+        case .methodNotAllowed(let m): "HTTP method \(Redaction.methodName(m)) is not allowed; Loopus only reads."
+        case .bodyNotAllowed: "Requests with a body are not allowed."
+        case .originNotAllowed: "The request goes to another site."
+        case .pathNotAllowlisted: "The request path is not on the read-only allowlist."
+        case .invalidAccessToken: "The access token has characters that are not allowed."
+        }
+    }
 }
 
 /// Builds and checks requests so that only allowlisted GET requests to the configured
 /// site origin can be sent. A legitimate base URL path (e.g. https://host/ns) is preserved.
 public struct ReadOnlyRequestPolicy: Sendable {
+    /// Path of the read-only token exchange, `GET /api/v2/authorization/request/{accessToken}`.
+    /// The final segment is the access token: never log a URL built from it without `Redaction`.
+    public static let tokenExchangePrefix = "/api/v2/authorization/request/"
+
+    /// Characters allowed in the access-token path segment (RFC 3986 unreserved).
+    static let tokenCharacters = CharacterSet(
+        charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
+    )
+
     public let baseURL: URL
     private let scheme: String
     private let host: String
@@ -52,11 +76,21 @@ public struct ReadOnlyRequestPolicy: Sendable {
     }
 
     public func makeRequest(_ endpoint: AllowlistedEndpoint, query: [URLQueryItem] = []) -> URLRequest {
+        makeRequest(path: path(for: endpoint), query: query)
+    }
+
+    /// The token-exchange request. The token must be a single path segment of unreserved characters.
+    public func makeTokenExchangeRequest(accessToken: String) throws(ReadOnlyPolicyError) -> URLRequest {
+        guard Self.isValidTokenSegment(accessToken) else { throw .invalidAccessToken }
+        return makeRequest(path: basePath + Self.tokenExchangePrefix + accessToken, query: [])
+    }
+
+    private func makeRequest(path: String, query: [URLQueryItem]) -> URLRequest {
         var comps = URLComponents()
         comps.scheme = scheme
         comps.host = host
         comps.port = port
-        comps.path = path(for: endpoint)
+        comps.path = path
         comps.queryItems = query.isEmpty ? nil : query
         // Components built from validated parts always form a URL.
         var request = URLRequest(url: comps.url!)
@@ -66,16 +100,30 @@ public struct ReadOnlyRequestPolicy: Sendable {
 
     /// Throws unless the request is a body-less GET to an allowlisted path on the configured origin.
     public func validate(_ request: URLRequest) throws(ReadOnlyPolicyError) {
-        let method = (request.httpMethod ?? "GET").uppercased()
+        let method = request.httpMethod ?? "GET"
         guard method == "GET" else { throw .methodNotAllowed(method) }
-        guard request.httpBody == nil else { throw .bodyNotAllowed }
+        guard request.httpBody == nil, request.httpBodyStream == nil else { throw .bodyNotAllowed }
         guard let url = request.url, let comps = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
             throw .originNotAllowed
         }
         guard comps.scheme?.lowercased() == "https" else { throw .notHTTPS }
+        guard comps.user == nil, comps.password == nil else { throw .originNotAllowed }
         guard comps.host?.lowercased() == host, comps.port == port else { throw .originNotAllowed }
-        let allowed = AllowlistedEndpoint.allCases.map { path(for: $0) }
-        guard allowed.contains(comps.path) else { throw .pathNotAllowlisted }
+        if AllowlistedEndpoint.allCases.contains(where: { path(for: $0) == comps.path }) { return }
+        if isTokenExchangePath(comps.path), comps.query == nil, comps.fragment == nil { return }
+        throw .pathNotAllowlisted
+    }
+
+    /// True when `path` (percent-decoded) is the base path, the exchange prefix and exactly one valid segment.
+    func isTokenExchangePath(_ path: String) -> Bool {
+        let prefix = basePath + Self.tokenExchangePrefix
+        guard path.hasPrefix(prefix) else { return false }
+        return Self.isValidTokenSegment(String(path.dropFirst(prefix.count)))
+    }
+
+    static func isValidTokenSegment(_ segment: String) -> Bool {
+        guard !segment.isEmpty, segment != ".", segment != ".." else { return false }
+        return segment.unicodeScalars.allSatisfy { tokenCharacters.contains($0) }
     }
 }
 

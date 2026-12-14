@@ -73,7 +73,6 @@ struct ReadOnlyPolicyTests {
     @Test(arguments: [
         "https://example.test/api/v3/entries",          // base path dropped
         "https://example.test/ns/api/v1/treatments",    // v1 write-capable collection
-        "https://example.test/ns/api/v2/authorization/request/x", // token exchange not allowlisted in Phase 0
         "https://example.test/ns/api/v3/entries/../../admin",
     ])
     func rejectsNonAllowlistedPaths(url: String) throws {

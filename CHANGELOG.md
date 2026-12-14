@@ -3,6 +3,7 @@
 ## Unreleased: Phase 1
 
 - Phase 1 handover for the coding agent: `docs/phase-1-handover.md` (scope, exit gate, unverified API questions, suggested PR sequence, owner actions, known gaps). `AGENTS.md` now names Phase 1 as the current phase.
+- Transport hardening (PR 1 of Phase 1): the token exchange `GET /api/v2/authorization/request/{accessToken}` is allowlisted with its own rule (exactly one segment of unreserved characters under the base path, no query). The policy now accepts only the exact method `GET` and rejects user info and body streams. New `Redaction` helper for URLs and free text (exchange token, bearer and JWT-shaped strings, sensitive query values). New `URLSessionTransport` (Apple platforms): ephemeral session without cookies, cache or credential storage; every redirect is refused and a response from another origin is an error. Policy and transport errors never contain a URL or a credential. Tests cover malformed exchange paths, non-GET methods, other origins, token-shaped strings in error text, and redirects to another host, to HTTP and to the same origin.
 
 ## Phase 0 (complete: TestFlight 0.1.0 build 5 installed by the owner)
 
