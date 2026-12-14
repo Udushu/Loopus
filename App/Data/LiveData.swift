@@ -51,8 +51,9 @@ final class LiveData {
         didSet { UserDefaults.standard.set(pollingInterval.rawValue, forKey: SettingsKey.pollingSeconds) }
     }
 
-    init(demo: DemoStore = DemoStore(), nightscout: NightscoutStore? = nil) {
-        self.demo = demo
+    init(demo: DemoStore? = nil, nightscout: NightscoutStore? = nil) {
+        // Built here, not as default arguments: default arguments are evaluated outside the main actor.
+        self.demo = demo ?? DemoStore()
         self.nightscout = nightscout ?? NightscoutStore(loadSaved: !LaunchOptions.demoOnly)
         let defaults = UserDefaults.standard
         freshnessPolicy = FreshnessPolicy(
