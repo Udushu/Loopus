@@ -114,6 +114,25 @@ final class DemoScreenshotTests: XCTestCase {
         XCTAssertTrue(((basal.value as? String) ?? "").contains("not reported"))
     }
 
+    /// Live has no title bar; the demo state menu is in the content. The 3 h view shows a forecast
+    /// of at most a third of the plot width (ADR 0006, owner feedback).
+    @MainActor
+    func testLiveWithoutTitleBarAndShortForecast() throws {
+        for (appearance, flag) in [("light", "-UITestLightMode"), ("dark", "-UITestDarkMode")] {
+            let app = launch([flag])
+            try openTab("Live", in: app)
+            XCTAssertTrue(app.descendants(matching: .any)["glucoseChart"].firstMatch.waitForExistence(timeout: 10))
+            XCTAssertFalse(app.navigationBars["Live"].exists, "Live should have no title bar")
+            XCTAssertTrue(app.descendants(matching: .any)["demoStateMenu"].firstMatch.exists)
+            let threeHours = app.buttons["3 h"].firstMatch
+            XCTAssertTrue(threeHours.waitForExistence(timeout: 5))
+            threeHours.tap()
+            sleep(1)
+            attach(app, name: "\(appearance)-live-3h")
+            app.terminate()
+        }
+    }
+
     /// Treatment markers on the chart and the 24 h list (ADR 0006, PR B). Synthetic demo treatments.
     @MainActor
     func testTreatmentMarkersAndList() throws {

@@ -14,7 +14,7 @@ struct LiveView: View {
                 let freshness = store.freshnessPolicy.classify(sourceTimestamp: store.latest?.measuredAt, now: now)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
-                        DemoBadge()
+                        if store.isDemo { DemoRow() }
                         LiveNotes(freshness: freshness, now: now)
                         CurrentGlucoseHeader(freshness: freshness, now: now)
                         GlucoseChart(hours: hours, now: now)
@@ -33,21 +33,33 @@ struct LiveView: View {
                 .refreshable { await store.refresh() }
                 .groundBackground()
             }
+            // No title bar: Live is the expected state, so the screen says nothing about it. Only a
+            // problem (offline, failed refresh, stale reading) gets a note, at the top (ADR 0006).
+            // The title stays for the back button and VoiceOver.
             .navigationTitle("Live")
-            .toolbar {
-                if store.isDemo {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Picker("Demo state", selection: Bindable(store).scenario) {
-                            ForEach(DemoScenario.allCases) { Text($0.title).tag($0) }
-                        }
-                    } label: {
-                        Label("Demo state", systemImage: "testtube.2")
-                    }
-                    .accessibilityIdentifier("demoStateMenu")
+            .toolbar(.hidden, for: .navigationBar)
+        }
+    }
+}
+
+/// Demo marker and the demo state menu, in the content because Live has no title bar.
+private struct DemoRow: View {
+    @Environment(LiveData.self) private var store
+
+    var body: some View {
+        HStack {
+            DemoBadge()
+            Spacer(minLength: 8)
+            Menu {
+                Picker("Demo state", selection: Bindable(store).scenario) {
+                    ForEach(DemoScenario.allCases) { Text($0.title).tag($0) }
                 }
-                }
+            } label: {
+                Label("Demo state", systemImage: "testtube.2")
+                    .labelStyle(.iconOnly)
+                    .frame(minWidth: 44, minHeight: 44)
             }
+            .accessibilityIdentifier("demoStateMenu")
         }
     }
 }
@@ -422,7 +434,12 @@ private struct GlucoseChart: View {
         let unit = store.unit
         let samples = store.samples(lastHours: hours, now: now)
         let segments = Timeline.continuousSegments(samples)
-        let forecast = store.forecast
+        // The forecast gets at most a third of the plot width: half the window past now (ADR 0006).
+        // Loop's full forecast stays in Eventual below.
+        let fullForecast = store.forecast
+        let forecastLimit = now.addingTimeInterval(Double(hours) * 3600 / 2)
+        let forecast = fullForecast.filter { $0.date <= forecastLimit }
+        let forecastCut = forecast.count < fullForecast.count
         let start = now.addingTimeInterval(-Double(hours) * 3600)
         let end = max(now, forecast.last?.date ?? now)
         let inRange = ranges.inRange
@@ -440,7 +457,9 @@ private struct GlucoseChart: View {
         let scheduledSteps = BasalTimeline.scheduledSteps(store.profile, from: start, to: now)
         let suspensions = BasalTimeline.suspensions(treatments).filter { ($0.end ?? now) > start && $0.start < now }
         let hasBasal = !tempSteps.isEmpty || !scheduledSteps.isEmpty || !suspensions.isEmpty
-        let lanesBelow = (hasTreatments ? TreatmentLane.height : 0) + (hasBasal ? BasalLane.height : 0)
+        // Treatment markers sit right under the plot, between it and the hour labels.
+        let treatmentGap: CGFloat = hasTreatments ? TreatmentLane.height + 4 : 0
+        let lanesBelow = hasBasal ? BasalLane.height : 0
 
         VStack(alignment: .leading, spacing: 8) {
             if samples.isEmpty {
@@ -497,7 +516,8 @@ private struct GlucoseChart: View {
                         // `.aligned` keeps the first and last labels inside the plot instead of clipping them.
                         AxisMarks(preset: .aligned, values: .stride(by: .hour, count: hours >= 24 ? 4 : hours >= 12 ? 2 : 1)) { _ in
                             AxisTick().foregroundStyle(theme.hair)
-                            AxisValueLabel(format: .dateTime.hour(.twoDigits(amPM: .omitted)))
+                            AxisValueLabel(format: .dateTime.hour(.twoDigits(amPM: .omitted)),
+                                           verticalSpacing: hasTreatments ? treatmentGap : nil)
                                 .foregroundStyle(theme.ink2)
                         }
                     }
@@ -512,14 +532,23 @@ private struct GlucoseChart: View {
                     }
                     .chartOverlay { proxy in
                         ChartAnnotations(proxy: proxy, unit: unit, gaps: gaps,
-                                         latest: samples.last, forecastEnd: forecast.last, labelLane: labelLane,
+                                         latest: samples.last, forecastEnd: forecast.last, forecastCut: forecastCut,
+                                         labelLane: labelLane,
                                          showsGapLabels: !concise, lanesBelow: lanesBelow)
                     }
-                    .frame(height: plotHeight + 24)
+                    .frame(height: plotHeight + 24 + treatmentGap)
                     .accessibilityElement()
                     .accessibilityLabel("Glucose chart, last \(hours) hours")
                     .accessibilityValue(summary(samples: samples, gaps: gaps.count, inRange: inRange, tight: tight, unit: unit))
                     .accessibilityIdentifier("glucoseChart")
+                    // Treatment markers on the plot's time axis, directly under the plot (ADR 0006).
+                    .overlay(alignment: .topLeading) {
+                        if hasTreatments, let plotX {
+                            TreatmentLane(boluses: boluses, carbs: carbs, start: start, end: end,
+                                          plot: plotX, selection: $selection)
+                                .offset(y: plotX.maxY + 2)
+                        }
+                    }
                     // Basal panel on the plot's time axis (ADR 0006).
                     if hasBasal {
                         Color.clear
@@ -528,17 +557,6 @@ private struct GlucoseChart: View {
                                 if let plotX {
                                     BasalLane(temps: tempSteps, scheduled: scheduledSteps, suspensions: suspensions,
                                               start: start, end: end, now: now, plot: plotX, selection: $selection)
-                                }
-                            }
-                    }
-                    // Treatment markers on the plot's time axis (ADR 0006).
-                    if hasTreatments {
-                        Color.clear
-                            .frame(height: TreatmentLane.height)
-                            .overlay {
-                                if let plotX {
-                                    TreatmentLane(boluses: boluses, carbs: carbs, start: start, end: end,
-                                                  plot: plotX, selection: $selection)
                                 }
                             }
                     }
@@ -607,6 +625,8 @@ private struct ChartAnnotations: View {
     let gaps: [ChartGap]
     let latest: GlucoseSample?
     let forecastEnd: ForecastPoint?
+    /// True when the forecast runs past the drawn part; the label then names the time of its end.
+    let forecastCut: Bool
     let labelLane: CGFloat
     /// False in concise mode: the gaps stay hatched but carry no "No data" label.
     let showsGapLabels: Bool
@@ -663,7 +683,7 @@ private struct ChartAnnotations: View {
                     }
                 }
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
-                .preference(key: PlotXKey.self, value: PlotX(minX: plot.minX, width: plot.width))
+                .preference(key: PlotXKey.self, value: PlotX(minX: plot.minX, width: plot.width, maxY: plot.maxY))
             }
         }
         .accessibilityHidden(true)
@@ -686,7 +706,10 @@ private struct ChartAnnotations: View {
         let row1 = plot.minY - labelLane + 2
         let row2 = plot.minY - labelLane + 20
         if let f = forecastEnd, let p = point(f.date, f.glucose, in: plot) {
-            result.append(Leader(id: "forecast", text: "Loop forecast \(f.glucose.formatted(in: unit))",
+            let text = forecastCut
+                ? "Loop forecast \(f.glucose.formatted(in: unit)) at \(f.date.formatted(date: .omitted, time: .shortened))"
+                : "Loop forecast \(f.glucose.formatted(in: unit))"
+            result.append(Leader(id: "forecast", text: text,
                                  x: p.x, labelY: row1, lineFrom: row1 + 14, lineTo: p.y - 3))
         }
         if let s = latest, let p = point(s.measuredAt, s.glucose, in: plot) {
