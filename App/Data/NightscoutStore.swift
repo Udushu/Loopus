@@ -28,6 +28,8 @@ final class NightscoutStore: LiveDataSource {
     private(set) var lastError: String?
     private(set) var isOffline = false
     private(set) var isSyncing = false
+    /// The typed error of the last failed refresh, for the backoff (Retry-After). Nil after a success.
+    @ObservationIgnored private(set) var lastFailure: NightscoutError?
 
     @ObservationIgnored private var database: LoopusDatabase?
     @ObservationIgnored private var engine: SyncEngine?
@@ -110,6 +112,7 @@ final class NightscoutStore: LiveDataSource {
         deviceStatus = nil
         lastSuccessfulSync = nil
         lastError = nil
+        lastFailure = nil
         isOffline = false
     }
 
@@ -136,9 +139,13 @@ final class NightscoutStore: LiveDataSource {
         do {
             try await engine.sync()
             lastError = nil
+            lastFailure = nil
             isOffline = false
+        } catch where Self.isCancellation(error) {
+            // Leaving the foreground cancels the poll; that is not a failure to report.
         } catch {
             lastError = Self.describe(error)
+            lastFailure = error as? NightscoutError
             if case .transport? = error as? NightscoutError { isOffline = true } else { isOffline = false }
         }
         reload()
@@ -157,6 +164,12 @@ final class NightscoutStore: LiveDataSource {
         deviceStatus = DeviceStatusSummary(snapshot)
         let prediction = try? database.prediction(site: site, snapshotID: snapshot.sourceID)
         forecast = prediction?.points.map { ForecastPoint(date: $0.at, glucose: $0.glucose) } ?? []
+    }
+
+    static func isCancellation(_ error: Error) -> Bool {
+        if error is CancellationError { return true }
+        if case .cancelled? = error as? NightscoutError { return true }
+        return false
     }
 
     static func describe(_ error: Error) -> String {
