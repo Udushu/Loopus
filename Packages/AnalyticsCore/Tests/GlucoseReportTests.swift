@@ -237,7 +237,9 @@ struct ReportWindowTests {
         #expect(ReportWindow.last(1, now: spring, calendar: london).duration == 23 * 3600)
         #expect(ReportWindow.last(1, now: autumn, calendar: london).duration == 25 * 3600)
         let days = ReportWindow.localDays(in: interval(londonDate(2026, 3, 28), londonDate(2026, 3, 31)), calendar: london)
-        #expect(days.map(\.duration) == [24 * 3600, 23 * 3600, 24 * 3600])
+        let durations: [TimeInterval] = days.map(\.duration)
+        let expected: [TimeInterval] = [86_400, 82_800, 86_400]
+        #expect(durations == expected)
     }
 
     @Test func t01CoverageUsesElapsedTime() {
