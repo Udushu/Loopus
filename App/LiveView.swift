@@ -457,9 +457,8 @@ private struct GlucoseChart: View {
         let scheduledSteps = BasalTimeline.scheduledSteps(store.profile, from: start, to: now)
         let suspensions = BasalTimeline.suspensions(treatments).filter { ($0.end ?? now) > start && $0.start < now }
         let hasBasal = !tempSteps.isEmpty || !scheduledSteps.isEmpty || !suspensions.isEmpty
-        // Treatment markers sit right under the plot, between it and the hour labels.
-        let treatmentGap: CGFloat = hasTreatments ? TreatmentLane.height + 4 : 0
-        let lanesBelow = hasBasal ? BasalLane.height : 0
+        // Order under the plot: hour labels, treatment markers, basal panel (ADR 0006).
+        let lanesBelow = (hasTreatments ? TreatmentLane.height : 0) + (hasBasal ? BasalLane.height : 0)
 
         VStack(alignment: .leading, spacing: 8) {
             if samples.isEmpty {
@@ -516,8 +515,7 @@ private struct GlucoseChart: View {
                         // `.aligned` keeps the first and last labels inside the plot instead of clipping them.
                         AxisMarks(preset: .aligned, values: .stride(by: .hour, count: hours >= 24 ? 4 : hours >= 12 ? 2 : 1)) { _ in
                             AxisTick().foregroundStyle(theme.hair)
-                            AxisValueLabel(format: .dateTime.hour(.twoDigits(amPM: .omitted)),
-                                           verticalSpacing: hasTreatments ? treatmentGap : nil)
+                            AxisValueLabel(format: .dateTime.hour(.twoDigits(amPM: .omitted)))
                                 .foregroundStyle(theme.ink2)
                         }
                     }
@@ -536,18 +534,21 @@ private struct GlucoseChart: View {
                                          labelLane: labelLane,
                                          showsGapLabels: !concise, lanesBelow: lanesBelow)
                     }
-                    .frame(height: plotHeight + 24 + treatmentGap)
+                    .frame(height: plotHeight + 24)
                     .accessibilityElement()
                     .accessibilityLabel("Glucose chart, last \(hours) hours")
                     .accessibilityValue(summary(samples: samples, gaps: gaps.count, inRange: inRange, tight: tight, unit: unit))
                     .accessibilityIdentifier("glucoseChart")
-                    // Treatment markers on the plot's time axis, directly under the plot (ADR 0006).
-                    .overlay(alignment: .topLeading) {
-                        if hasTreatments, let plotX {
-                            TreatmentLane(boluses: boluses, carbs: carbs, start: start, end: end,
-                                          plot: plotX, selection: $selection)
-                                .offset(y: plotX.maxY + 2)
-                        }
+                    // Treatment markers on the plot's time axis, right under the hour labels (ADR 0006).
+                    if hasTreatments {
+                        Color.clear
+                            .frame(height: TreatmentLane.height)
+                            .overlay {
+                                if let plotX {
+                                    TreatmentLane(boluses: boluses, carbs: carbs, start: start, end: end,
+                                                  plot: plotX, selection: $selection)
+                                }
+                            }
                     }
                     // Basal panel on the plot's time axis (ADR 0006).
                     if hasBasal {
@@ -683,7 +684,7 @@ private struct ChartAnnotations: View {
                     }
                 }
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
-                .preference(key: PlotXKey.self, value: PlotX(minX: plot.minX, width: plot.width, maxY: plot.maxY))
+                .preference(key: PlotXKey.self, value: PlotX(minX: plot.minX, width: plot.width))
             }
         }
         .accessibilityHidden(true)

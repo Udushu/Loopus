@@ -10,8 +10,6 @@ import SwiftUI
 struct PlotX: Equatable {
     var minX: CGFloat
     var width: CGFloat
-    /// Bottom of the plot. The treatment lane is drawn from here.
-    var maxY: CGFloat = 0
 
     func x(_ date: Date, start: Date, end: Date) -> CGFloat {
         let span = end.timeIntervalSince(start)

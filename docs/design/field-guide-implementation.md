@@ -113,7 +113,7 @@ The mock omits it, but the app must keep it. Replace the yellow capsule with a q
 - Observed line: `ink`, 1.8 pt, solid, one series per `ContinuousSegment`, so gaps stay open.
 - Gaps: a hatched rectangle over the gap interval. Swift Charts has no pattern fill, so draw it in `chartOverlay` with `Canvas`, using `ChartProxy.position(forX:)` for the gap edges. Label it "NO DATA 35 MIN" with a leader into the marker lane.
 - Forecast: `ink`, 1.4 pt, dashed (3, 3), starting at the latest reading. Leader label "LOOP FORECAST 7.6" (the last forecast value). The forecast is drawn up to half the window past now, so it never takes more than a third of the plot width (ADR 0006). When it is cut, the label adds the time of the drawn end: "LOOP FORECAST 5.6 AT 17:40".
-- Treatment markers sit directly under the plot, between it and the hour labels. The basal panel comes after the hour labels.
+- Under the plot, in this order: hour labels, treatment markers, basal panel. The hour labels touch both the plot and the markers.
 - Live has no title bar. Problems (offline, failed refresh, stale reading) are notes at the top of the content; the normal state says nothing.
 - Latest reading: a filled `ink` dot, ringed in `ground`, with the leader label "LATEST 8.4 · DEXCOM 09:39" (source and time from the sample).
 - At most four leader labels on the chart. Labels use plate-label style with a 1 px `ink` leader line. Lay them out in fixed rows of the label lane so they never overlap: forecast label in row 1, latest label in row 2.
