@@ -192,9 +192,11 @@ final class DemoStore: LiveDataSource {
         let today = calendar.startOfDay(for: now)
         var boluses: [BolusRecord] = []
         var carbs: [CarbRecord] = []
+        // (minutes after midnight, grams, units)
+        let meals: [(Double, Double, Double)] = [(480, 45, 4.0), (750, 35, 3.0), (1110, 60, 5.5)]
         for day in 2...reportDays {
             guard let start = calendar.date(byAdding: .day, value: -day, to: today) else { continue }
-            for (i, meal) in [(8.0 * 60, 45.0, 4.0), (12.5 * 60, 35, 3.0), (18.5 * 60, 60, 5.5)].enumerated() {
+            for (i, meal) in meals.enumerated() {
                 let at = start.addingTimeInterval(meal.0 * 60)
                 carbs.append(CarbRecord(id: "demo-old-c\(day)-\(i)", at: at, grams: meal.1, absorptionMinutes: 180))
                 boluses.append(BolusRecord(id: "demo-old-b\(day)-\(i)", at: at.addingTimeInterval(-60), units: meal.2, kind: .manual))
