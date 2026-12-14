@@ -95,3 +95,48 @@ struct FreshnessTests {
         #expect(p.classify(sourceTimestamp: now - 15 * 60, now: now) == .stale)
     }
 }
+
+@Suite("User ranges (ADR 0003)")
+struct UserRangeTests {
+    @Test func defaults() {
+        #expect(UserRange.defaultInRange.lower.mgdL == 70)
+        #expect(UserRange.defaultInRange.upper.mgdL == 180)
+        #expect(UserRange.defaultTightRange.lower.mgdL == 70)
+        #expect(UserRange.defaultTightRange.upper.mgdL == 140)
+        #expect(UserRange.defaultTightRange.isInside(.defaultInRange))
+    }
+
+    @Test func limitsAreInclusive() {
+        let r = UserRange.defaultInRange
+        #expect(r.contains(.init(mgdL: 70)))
+        #expect(r.contains(.init(mgdL: 180)))
+        #expect(!r.contains(.init(mgdL: 69.999)))
+        #expect(!r.contains(.init(mgdL: 180.001)))
+    }
+
+    @Test func rejectsInvalidRanges() {
+        #expect(UserRange(lower: .init(mgdL: 180), upper: .init(mgdL: 70)) == nil)
+        #expect(UserRange(lower: .init(mgdL: 100), upper: .init(mgdL: 100)) == nil)
+        #expect(UserRange(lower: .init(mgdL: 30), upper: .init(mgdL: 100)) == nil)
+        #expect(UserRange(lower: .init(mgdL: 70), upper: .init(mgdL: 450)) == nil)
+        #expect(UserRange(lower: .init(mmolL: 4.0), upper: .init(mmolL: 8.0)) != nil)
+    }
+
+    @Test func insideCheck() throws {
+        let wide = try #require(UserRange(lower: .init(mgdL: 70), upper: .init(mgdL: 180)))
+        let tight = try #require(UserRange(lower: .init(mmolL: 4.0), upper: .init(mmolL: 8.0)))
+        let lowTight = try #require(UserRange(lower: .init(mgdL: 60), upper: .init(mgdL: 140)))
+        let highTight = try #require(UserRange(lower: .init(mgdL: 80), upper: .init(mgdL: 200)))
+        #expect(tight.isInside(wide))
+        #expect(wide.isInside(wide))
+        #expect(!lowTight.isInside(wide))
+        #expect(!highTight.isInside(wide))
+        #expect(!wide.isInside(tight))
+    }
+
+    @Test func labels() {
+        #expect(UserRange.defaultInRange.label(in: .mmolL) == "3.9–10.0")
+        #expect(UserRange.defaultTightRange.label(in: .mmolL) == "3.9–7.8")
+        #expect(UserRange.defaultInRange.label(in: .mgdL) == "70–180")
+    }
+}

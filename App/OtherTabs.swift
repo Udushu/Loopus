@@ -119,6 +119,7 @@ struct AnalysisView: View {
 
 struct SettingsView: View {
     @Environment(DemoStore.self) private var store
+    private var ranges = StoredRanges()
 
     var body: some View {
         @Bindable var store = store
@@ -130,6 +131,16 @@ struct SettingsView: View {
                     }
                     .accessibilityIdentifier("unitPicker")
                     LabeledContent("Time zone", value: TimeZone.current.identifier)
+                    NavigationLink {
+                        RangeEditorView(which: .inRange, unit: store.unit)
+                    } label: {
+                        LabeledContent("Your range", value: "\(ranges.inRange.label(in: store.unit)) \(store.unit.symbol)")
+                    }
+                    NavigationLink {
+                        RangeEditorView(which: .tight, unit: store.unit)
+                    } label: {
+                        LabeledContent("Your tight range", value: "\(ranges.tightRange.label(in: store.unit)) \(store.unit.symbol)")
+                    }
                 }
                 Section("Demo") {
                     Picker("Demo state", selection: $store.scenario) {
