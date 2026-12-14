@@ -1,0 +1,12 @@
+{
+  "synthetic": true,
+  "description": "Hand-made /api/v3/status response for a read-only token.",
+  "status": 200,
+  "result": {
+    "version": "0.0.0-synthetic",
+    "apiVersion": "3.0.0",
+    "srvDate": 1767225600000,
+    "storage": { "type": "mongodb", "version": "0.0.0" },
+    "apiPermissions": { "devicestatus": "r", "entries": "r", "food": "", "profile": "r", "treatments": "r" }
+  }
+}

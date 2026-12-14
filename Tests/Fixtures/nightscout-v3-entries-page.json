@@ -1,0 +1,17 @@
+{
+  "synthetic": true,
+  "description": "Hand-made API v3 SEARCH response for entries. Covers mg/dL, mmol/L, unknown trend, an _id-only record, a non-CGM type, invalid values and an unknown field.",
+  "status": 200,
+  "result": [
+    { "identifier": "syn-e-001", "date": 1767225600000, "type": "sgv", "sgv": 120, "direction": "Flat", "device": "synthetic-cgm", "srvModified": 1767225610000, "app": "synthetic", "customField": { "kept": true } },
+    { "identifier": "syn-e-002", "date": 1767225900000, "type": "sgv", "sgv": 7.2, "units": "mmol", "direction": "FortyFiveUp", "device": "synthetic-cgm" },
+    { "identifier": "syn-e-003", "date": 1767226200000, "type": "sgv", "sgv": 140, "direction": "NOT COMPUTABLE" },
+    { "_id": "syn-oid-004", "date": 1767226500000, "sgv": 150, "direction": "SingleUp" },
+    { "identifier": "syn-e-005", "date": 1767226800000, "type": "mbg", "mbg": 130 },
+    { "identifier": "syn-e-006", "date": 1767227100000, "type": "sgv", "sgv": 0 },
+    { "identifier": "syn-e-007", "date": 1767227400000, "type": "sgv" },
+    { "identifier": "syn-e-008", "type": "sgv", "sgv": 110 },
+    { "date": 1767227700000, "type": "sgv", "sgv": 100 },
+    "not-an-object"
+  ]
+}

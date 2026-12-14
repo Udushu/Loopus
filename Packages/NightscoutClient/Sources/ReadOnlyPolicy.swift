@@ -12,6 +12,12 @@ public enum AllowlistedEndpoint: String, CaseIterable, Sendable {
     case deviceStatus = "/api/v3/devicestatus"
     case profile = "/api/v3/profile"
     case status = "/api/v1/status"
+    /// Public version information (no authentication).
+    case v3Version = "/api/v3/version"
+    /// Version and the token's permissions per collection.
+    case v3Status = "/api/v3/status"
+    /// Last modification time per collection.
+    case lastModified = "/api/v3/lastModified"
 }
 
 public enum ReadOnlyPolicyError: Error, Equatable, Sendable, CustomStringConvertible {

@@ -1,0 +1,43 @@
+{
+  "synthetic": true,
+  "description": "Hand-made API v3 SEARCH response for devicestatus, shaped like LoopKit/NightscoutKit uploads. One full Loop record with negative IOB, one without pump, one without loop.",
+  "status": 200,
+  "result": [
+    {
+      "identifier": "syn-ds-001",
+      "created_at": "2026-01-01T00:05:00.000Z",
+      "device": "loop://synthetic-phone",
+      "loop": {
+        "name": "Loop",
+        "version": "0.0.0-synthetic",
+        "timestamp": "2026-01-01T00:04:30Z",
+        "iob": { "iob": -0.35, "basaliob": -0.5, "timestamp": "2026-01-01T00:04:30Z" },
+        "cob": { "cob": 12.5, "timestamp": "2026-01-01T00:04:30Z" },
+        "predicted": { "startDate": "2026-01-01T00:05:00Z", "values": [120, 118, 116, 115, 114, 112] },
+        "enacted": { "rate": 0.4, "duration": 30, "timestamp": "2026-01-01T00:04:31Z", "received": true, "bolusVolume": 0 },
+        "recommendedBolus": 0.5
+      },
+      "pump": {
+        "clock": "2026-01-01T00:04:00Z",
+        "reservoir": 85.5,
+        "battery": { "percent": 60 },
+        "suspended": false,
+        "bolusing": false,
+        "manufacturer": "Synthetic",
+        "model": "S1"
+      },
+      "uploader": { "battery": 80 }
+    },
+    {
+      "identifier": "syn-ds-002",
+      "created_at": "2026-01-01T00:10:00Z",
+      "loop": { "timestamp": "2026-01-01T00:09:30Z", "failureReason": "Synthetic failure" }
+    },
+    {
+      "identifier": "syn-ds-003",
+      "created_at": "2026-01-01T00:15:00Z",
+      "device": "synthetic-uploader",
+      "uploader": { "battery": 75 }
+    }
+  ]
+}
