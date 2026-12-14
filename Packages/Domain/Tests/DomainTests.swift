@@ -140,3 +140,31 @@ struct UserRangeTests {
         #expect(UserRange.defaultInRange.label(in: .mgdL) == "70–180")
     }
 }
+
+@Suite("Editable freshness thresholds and polling")
+struct FreshnessSettingsTests {
+    @Test func validPolicies() throws {
+        let p = try #require(FreshnessPolicy(warningMinutes: 10, staleMinutes: 15))
+        #expect(p == .default)
+        #expect(p.warningMinutes == 10 && p.staleMinutes == 15)
+        #expect(FreshnessPolicy(warningMinutes: 5, staleMinutes: 60) != nil)
+    }
+
+    @Test(arguments: [(4, 15), (10, 61), (15, 15), (20, 10), (0, 0)])
+    func invalidPolicies(warning: Int, stale: Int) {
+        #expect(FreshnessPolicy(warningMinutes: warning, staleMinutes: stale) == nil)
+    }
+
+    @Test func customThresholdsClassify() throws {
+        let p = try #require(FreshnessPolicy(warningMinutes: 6, staleMinutes: 8))
+        let t = Date(timeIntervalSince1970: 0)
+        #expect(p.classify(sourceTimestamp: t, now: t.addingTimeInterval(5 * 60)) == .current)
+        #expect(p.classify(sourceTimestamp: t, now: t.addingTimeInterval(6 * 60)) == .warning)
+        #expect(p.classify(sourceTimestamp: t, now: t.addingTimeInterval(8 * 60)) == .stale)
+    }
+
+    @Test func pollingDefaultsToOneMinute() {
+        #expect(PollingInterval.default.seconds == 60)
+        #expect(PollingInterval.allCases.map(\.rawValue) == [30, 60, 120, 300])
+    }
+}

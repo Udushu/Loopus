@@ -4,7 +4,7 @@ import Domain
 import SwiftUI
 
 struct LiveView: View {
-    @Environment(DemoStore.self) private var store
+    @Environment(LiveData.self) private var store
     @State private var hours = 6
 
     var body: some View {
@@ -27,10 +27,12 @@ struct LiveView: View {
                     .padding(.horizontal, 20)
                     .padding(.bottom, 24)
                 }
+                .refreshable { await store.refresh() }
                 .groundBackground()
             }
             .navigationTitle("Live")
             .toolbar {
+                if store.isDemo {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Picker("Demo state", selection: Bindable(store).scenario) {
@@ -41,6 +43,7 @@ struct LiveView: View {
                     }
                     .accessibilityIdentifier("demoStateMenu")
                 }
+                }
             }
         }
     }
@@ -50,12 +53,12 @@ struct LiveView: View {
 
 /// Offline and stale notes. Shown only in those states.
 private struct LiveNotes: View {
-    @Environment(DemoStore.self) private var store
+    @Environment(LiveData.self) private var store
     let freshness: Freshness
     let now: Date
 
     var body: some View {
-        if store.scenario == .offline {
+        if store.isOffline {
             NoteView(kind: .warning, systemImage: "wifi.slash",
                      title: "Offline, showing saved data",
                      detail: store.connectionDescription)
@@ -71,7 +74,7 @@ private struct LiveNotes: View {
 // MARK: - Header
 
 private struct CurrentGlucoseHeader: View {
-    @Environment(DemoStore.self) private var store
+    @Environment(LiveData.self) private var store
     @Environment(\.theme) private var theme
     let freshness: Freshness
     let now: Date
@@ -102,7 +105,7 @@ private struct CurrentGlucoseHeader: View {
                     .font(.subheadline)
                     .foregroundStyle(theme.ink2)
             }
-            FreshnessLabel(freshness: freshness)
+            FreshnessLabel(freshness: freshness, policy: store.freshnessPolicy)
         }
     }
 
@@ -110,7 +113,7 @@ private struct CurrentGlucoseHeader: View {
     private func trendLine(latest: GlucoseSample, stale: Bool, age: Int) -> some View {
         let ageText = age == 0 ? "less than 1 min ago" : "\(age) min ago"
         if stale {
-            // No trend words on a reading older than 15 minutes.
+            // No trend words on a stale reading (older than the stale threshold).
             Text("Measured \(latest.measuredAt.formatted(date: .omitted, time: .shortened)) · \(ageText)")
                 .font(.body)
                 .foregroundStyle(theme.ink2)
@@ -171,6 +174,7 @@ private struct Numeral: View {
 /// Freshness shown with icon and words, never colour alone. Display only, not an alarm.
 struct FreshnessLabel: View {
     let freshness: Freshness
+    let policy: FreshnessPolicy
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -187,8 +191,8 @@ struct FreshnessLabel: View {
     private var text: String {
         switch freshness {
         case .current: "Current · Display only, not an alarm"
-        case .warning: "Getting old: 10 min or more · Display only, not an alarm"
-        case .stale: "Older than 15 min — check the Dexcom app. Display only, not an alarm"
+        case .warning: "Getting old: \(policy.warningMinutes) min or more · Display only, not an alarm"
+        case .stale: "Older than \(policy.staleMinutes) min — check the Dexcom app. Display only, not an alarm"
         case .noData: "No data · Display only, not an alarm"
         }
     }
@@ -295,7 +299,7 @@ private struct TrendArrow: View {
 // MARK: - Plate chart
 
 private struct GlucoseChart: View {
-    @Environment(DemoStore.self) private var store
+    @Environment(LiveData.self) private var store
     @Environment(\.theme) private var theme
     private var ranges = StoredRanges()
     let hours: Int
@@ -611,7 +615,7 @@ private struct LineSwatch: View {
 // MARK: - Loop strips
 
 private struct LoopStrips: View {
-    @Environment(DemoStore.self) private var store
+    @Environment(LiveData.self) private var store
     @Environment(\.theme) private var theme
     let now: Date
 
@@ -620,7 +624,7 @@ private struct LoopStrips: View {
             if let status = store.deviceStatus {
                 RuledStrip(cells: loopCells(status))
                 RuledStrip(cells: pumpCells(status))
-                Text("Demo device status: synthetic values, not from a pump. \(store.connectionDescription)")
+                Text(statusFootnote(status))
                     .font(.footnote)
                     .foregroundStyle(theme.ink2)
             } else {
@@ -632,7 +636,15 @@ private struct LoopStrips: View {
         }
     }
 
-    private func loopCells(_ s: DemoDeviceStatus) -> [StripCell] {
+    private func statusFootnote(_ s: DeviceStatusSummary) -> String {
+        if s.isSynthetic {
+            return "Demo device status: synthetic values, not from a pump. \(store.connectionDescription)"
+        }
+        let at = s.reportedAt.map { "Device status uploaded \($0.formatted(date: .omitted, time: .shortened)). " } ?? ""
+        return at + store.connectionDescription
+    }
+
+    private func loopCells(_ s: DeviceStatusSummary) -> [StripCell] {
         let unit = store.unit
         let iob: StripCell = s.iobUnits.map { v in
             StripCell(label: "IOB", value: signed(v, digits: 2), unit: "U",
@@ -652,7 +664,7 @@ private struct LoopStrips: View {
         return [iob, cob, eventual, loop]
     }
 
-    private func pumpCells(_ s: DemoDeviceStatus) -> [StripCell] {
+    private func pumpCells(_ s: DeviceStatusSummary) -> [StripCell] {
         [
             s.tempBasalUnitsPerHour.map { StripCell(label: "Temp basal", value: String(format: "%.2f", $0), unit: "U/h") }
                 ?? notReported("Temp basal"),

@@ -5,7 +5,7 @@ import SwiftUI
 /// Phase 0 Reports: time in the standard bands and coverage over the last 24 hours of demo data.
 /// Your ranges, the statistics strip, the AGP and longer windows arrive in Phase 2.
 struct ReportsView: View {
-    @Environment(DemoStore.self) private var store
+    @Environment(LiveData.self) private var store
     @Environment(\.theme) private var theme
 
     var body: some View {

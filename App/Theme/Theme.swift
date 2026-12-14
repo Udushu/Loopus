@@ -100,4 +100,9 @@ enum SettingsKey {
     static let inRangeUpper = "inRangeUpperMgdL"
     static let tightLower = "tightRangeLowerMgdL"
     static let tightUpper = "tightRangeUpperMgdL"
+    /// The Nightscout site address (not a secret). The token is in the Keychain only.
+    static let nightscoutSite = "nightscoutSiteURL"
+    static let freshnessWarningMinutes = "freshnessWarningMinutes"
+    static let freshnessStaleMinutes = "freshnessStaleMinutes"
+    static let pollingSeconds = "pollingSeconds"
 }

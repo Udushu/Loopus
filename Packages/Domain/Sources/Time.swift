@@ -80,3 +80,40 @@ public struct FreshnessPolicy: Sendable, Equatable {
         return .current
     }
 }
+
+public extension FreshnessPolicy {
+    /// Allowed thresholds in whole minutes (owner decision: editable, display only).
+    static let minuteRange: ClosedRange<Int> = 5...60
+
+    /// A policy from whole minutes, or nil unless both are in `minuteRange` and stale is later than warning.
+    init?(warningMinutes: Int, staleMinutes: Int) {
+        guard Self.minuteRange.contains(warningMinutes),
+              Self.minuteRange.contains(staleMinutes),
+              staleMinutes > warningMinutes else { return nil }
+        self.init(warningAfter: Double(warningMinutes) * 60, staleAfter: Double(staleMinutes) * 60)
+    }
+
+    var warningMinutes: Int { Int((warningAfter / 60).rounded()) }
+    var staleMinutes: Int { Int((staleAfter / 60).rounded()) }
+}
+
+/// How often the app refreshes while it is in the foreground. Never in the background: not an alarm.
+public enum PollingInterval: Int, CaseIterable, Sendable, Codable {
+    case seconds30 = 30
+    case seconds60 = 60
+    case minutes2 = 120
+    case minutes5 = 300
+
+    public static let `default` = PollingInterval.seconds60
+
+    public var seconds: TimeInterval { TimeInterval(rawValue) }
+
+    public var title: String {
+        switch self {
+        case .seconds30: "30 s"
+        case .seconds60: "60 s"
+        case .minutes2: "2 min"
+        case .minutes5: "5 min"
+        }
+    }
+}
