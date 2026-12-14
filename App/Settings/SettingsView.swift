@@ -3,11 +3,12 @@ import Domain
 import SwiftUI
 
 struct SettingsView: View {
-    @Environment(DemoStore.self) private var store
+    @Environment(LiveData.self) private var store
     @Environment(\.theme) private var theme
     @AppStorage(SettingsKey.appearance) private var appearance = AppearanceSetting.system
     @AppStorage(SettingsKey.palette) private var palette = PaletteID.default
     private var ranges = StoredRanges()
+    @State private var confirmDisconnect = false
 
     var body: some View {
         @Bindable var store = store
@@ -29,8 +30,6 @@ struct SettingsView: View {
                     } label: {
                         LabeledContent("Your tight range", value: "\(ranges.tightRange.label(in: store.unit)) \(store.unit.symbol)")
                     }
-                    LabeledContent("Freshness labels", value: freshnessText)
-                        .accessibilityHint("Display only, not an alarm. Not editable yet.")
                     Picker("Appearance", selection: $appearance) {
                         ForEach(AppearanceSetting.allCases) { Text($0.title).tag($0) }
                     }
@@ -52,18 +51,37 @@ struct SettingsView: View {
                 }
                 .plateRows()
 
-                Section("Demo") {
-                    Picker("Demo state", selection: $store.scenario) {
-                        ForEach(DemoScenario.allCases) { Text($0.title).tag($0) }
+                Section {
+                    Picker("Refresh every", selection: $store.pollingInterval) {
+                        ForEach(PollingInterval.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
+                    .accessibilityIdentifier("pollingPicker")
+                    Stepper(value: warningMinutes, in: FreshnessPolicy.minuteRange.lowerBound...(FreshnessPolicy.minuteRange.upperBound - 1)) {
+                        LabeledContent("Getting old after", value: "\(store.freshnessPolicy.warningMinutes) min")
+                    }
+                    .accessibilityIdentifier("warningStepper")
+                    Stepper(value: staleMinutes, in: (store.freshnessPolicy.warningMinutes + 1)...FreshnessPolicy.minuteRange.upperBound) {
+                        LabeledContent("Stale after", value: "\(store.freshnessPolicy.staleMinutes) min")
+                    }
+                    .accessibilityIdentifier("staleStepper")
+                } header: {
+                    Text("Refresh and freshness")
+                } footer: {
+                    Text("Loopus refreshes only while it is open. It never monitors in the background. Freshness labels only change how a reading's age is described. They are not alarms.")
                 }
                 .plateRows()
 
-                Section("Nightscout") {
-                    Text("Connection settings arrive in Phase 1. This build makes no network requests.")
-                        .foregroundStyle(theme.ink2)
+                if store.isDemo {
+                    Section("Demo") {
+                        Picker("Demo state", selection: $store.scenario) {
+                            ForEach(DemoScenario.allCases) { Text($0.title).tag($0) }
+                        }
+                    }
+                    .plateRows()
                 }
-                .plateRows()
+
+                nightscoutSection
+                    .plateRows()
 
                 Section("Privacy and safety") {
                     Text("Read-only. Loopus never sends commands to Loop, changes pump settings or recommends doses. It is not a replacement for CGM or pump alarms.")
@@ -91,9 +109,59 @@ struct SettingsView: View {
         }
     }
 
-    private var freshnessText: String {
-        let p = store.freshnessPolicy
-        return "\(Int(p.warningAfter / 60)) / \(Int(p.staleAfter / 60)) min"
+    @ViewBuilder
+    private var nightscoutSection: some View {
+        let ns = store.nightscout
+        Section {
+            if let url = ns.siteURL {
+                LabeledContent("Site", value: url.host ?? "connected")
+                LabeledContent("Token", value: "Saved in Keychain")
+                LabeledContent("Last successful sync", value: ns.lastSuccessfulSync.map {
+                    $0.formatted(date: .abbreviated, time: .shortened)
+                } ?? "not yet")
+                if let error = ns.lastError {
+                    Text(error).foregroundStyle(theme.ink2)
+                }
+                Button(ns.isSyncing ? "Syncing…" : "Sync now") { Task { await store.refresh() } }
+                    .disabled(ns.isSyncing)
+                Button("Disconnect and delete local data", role: .destructive) { confirmDisconnect = true }
+                    .confirmationDialog("Disconnect Nightscout?", isPresented: $confirmDisconnect, titleVisibility: .visible) {
+                        Button("Disconnect and delete", role: .destructive) { ns.disconnect() }
+                    } message: {
+                        Text("This deletes the token from the Keychain and all data cached from this site on this iPhone. Nothing on Nightscout changes.")
+                    }
+            } else {
+                NavigationLink {
+                    ConnectionForm()
+                } label: {
+                    Text("Connect Nightscout")
+                }
+                .accessibilityIdentifier("connectRow")
+            }
+        } header: {
+            Text("Nightscout")
+        } footer: {
+            Text(ns.isConnected ? "Read-only. Data is cached on this iPhone and excluded from backups." : "Not connected. Live and Reports show synthetic demo data.")
+        }
+    }
+
+    private var warningMinutes: Binding<Int> {
+        Binding {
+            store.freshnessPolicy.warningMinutes
+        } set: { w in
+            let stale = max(store.freshnessPolicy.staleMinutes, w + 1)
+            if let p = FreshnessPolicy(warningMinutes: w, staleMinutes: stale) { store.freshnessPolicy = p }
+        }
+    }
+
+    private var staleMinutes: Binding<Int> {
+        Binding {
+            store.freshnessPolicy.staleMinutes
+        } set: { s in
+            if let p = FreshnessPolicy(warningMinutes: store.freshnessPolicy.warningMinutes, staleMinutes: s) {
+                store.freshnessPolicy = p
+            }
+        }
     }
 
     private var version: String {

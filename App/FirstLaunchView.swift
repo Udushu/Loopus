@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// Shown until a connection is set up or demo mode is chosen. Phase 0 can only explore synthetic data;
-/// connecting to Nightscout arrives in Phase 1, so that button is disabled and says so.
+/// Shown until a connection is set up or demo mode is chosen.
 struct FirstLaunchView: View {
     let onExplore: () -> Void
     @Environment(\.theme) private var theme
+    @State private var showConnect = false
 
     var body: some View {
         ScrollView {
@@ -27,11 +27,10 @@ struct FirstLaunchView: View {
                     Button("Explore with synthetic data", action: onExplore)
                         .buttonStyle(PrimaryButtonStyle())
                         .accessibilityIdentifier("exploreDemo")
-                    Button("Connect Nightscout") {}
+                    Button("Connect Nightscout") { showConnect = true }
                         .buttonStyle(SecondaryButtonStyle())
-                        .disabled(true)
-                        .accessibilityHint("Available in a later build")
-                    Text("Connect Nightscout is available in a later build.")
+                        .accessibilityIdentifier("connectNightscout")
+                    Text("You need your site address and a read-only access token.")
                         .font(.footnote)
                         .foregroundStyle(theme.ink2)
                 }
@@ -47,5 +46,15 @@ struct FirstLaunchView: View {
             .padding(.bottom, 24)
         }
         .groundBackground()
+        .sheet(isPresented: $showConnect) {
+            NavigationStack {
+                ConnectionForm()
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Cancel") { showConnect = false }
+                        }
+                    }
+            }
+        }
     }
 }

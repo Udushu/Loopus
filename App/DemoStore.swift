@@ -22,23 +22,11 @@ enum DemoScenario: String, CaseIterable, Identifiable {
     }
 }
 
-/// Synthetic Loop device status. Optional fields are "not reported" in the demo.
-struct DemoDeviceStatus {
-    let iobUnits: Double?
-    let cobGrams: Double?
-    let loopCompletedAt: Date?
-    let tempBasalUnitsPerHour: Double?
-    let reservoirUnits: Double?
-    let podExpiresAt: Date?
-}
-
-/// Holds synthetic demo data. Phase 0 has no network access and no persistence of health data.
+/// Holds synthetic demo data: no network access and no persistence of health data.
 @MainActor
 @Observable
-final class DemoStore {
-    var unit: GlucoseUnit = .mmolL
+final class DemoStore: LiveDataSource {
     var scenario: DemoScenario = .fresh
-    let freshnessPolicy = FreshnessPolicy.default
 
     private let generatedAt: Date
     private let baseSamples: [GlucoseSample]
@@ -63,13 +51,6 @@ final class DemoStore {
         }
     }
 
-    var latest: GlucoseSample? { samples.last }
-
-    func samples(lastHours hours: Int, now: Date) -> [GlucoseSample] {
-        let from = now.addingTimeInterval(-Double(hours) * 3600)
-        return samples.filter { $0.measuredAt >= from }
-    }
-
     var forecast: [ForecastPoint] {
         scenario == .fresh ? SyntheticForecast.generate(after: samples) : []
     }
@@ -81,31 +62,25 @@ final class DemoStore {
         }
     }
 
+    var isOffline: Bool { scenario == .offline }
+
     /// Synthetic Loop and pump status for the demo, or nil when no device status was received.
     /// Values the demo does not have stay nil and show as unavailable, never as zero.
-    var deviceStatus: DemoDeviceStatus? {
+    var deviceStatus: DeviceStatusSummary? {
         switch scenario {
         case .noData:
             nil
         case .fresh, .stale, .offline:
-            DemoDeviceStatus(
+            DeviceStatusSummary(
                 iobUnits: -0.15,
                 cobGrams: 12,
-                loopCompletedAt: latest?.measuredAt,
+                loopCompletedAt: samples.last?.measuredAt,
                 tempBasalUnitsPerHour: nil,
                 reservoirUnits: nil,
-                podExpiresAt: nil
+                podExpiresAt: nil,
+                reportedAt: samples.last?.measuredAt,
+                isSynthetic: true
             )
         }
-    }
-
-    /// Measured slope over the last two readings, mg/dL per minute, if both exist and are close.
-    var measuredSlope: Double? {
-        let s = samples
-        guard s.count >= 2 else { return nil }
-        let a = s[s.count - 2], b = s[s.count - 1]
-        let dt = b.measuredAt.timeIntervalSince(a.measuredAt)
-        guard dt > 0, dt <= 10 * 60 else { return nil }
-        return (b.glucose.mgdL - a.glucose.mgdL) / (dt / 60)
     }
 }

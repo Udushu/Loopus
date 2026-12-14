@@ -83,10 +83,13 @@ struct MissingHatch: View {
 // MARK: - Demo marker
 
 /// Quiet marker that the data is synthetic. Required on every screen that shows data.
+/// Shows only in demo mode.
 struct DemoBadge: View {
     @Environment(\.theme) private var theme
+    @Environment(LiveData.self) private var store
 
     var body: some View {
+        if store.isDemo {
         Text("Demo · synthetic data, not a real person")
             .plateLabel()
             .padding(.horizontal, 7)
@@ -94,6 +97,7 @@ struct DemoBadge: View {
             .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(theme.hair, lineWidth: 1))
             .accessibilityLabel("Demo. Synthetic data, not a real person.")
             .accessibilityIdentifier("demoBadge")
+        }
     }
 }
 

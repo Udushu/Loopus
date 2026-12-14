@@ -5,7 +5,7 @@ import SwiftUI
 /// Settings › Palette. A palette changes the neutrals, the accent and the range tints. Low and high stay fixed.
 struct PaletteView: View {
     @AppStorage(SettingsKey.palette) private var palette = PaletteID.default
-    @Environment(DemoStore.self) private var store
+    @Environment(LiveData.self) private var store
     @Environment(\.theme) private var theme
 
     var body: some View {

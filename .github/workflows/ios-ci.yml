@@ -71,6 +71,8 @@ jobs:
           ')
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
 
+      # Slow hosted simulators sometimes fail to launch or terminate the app (seen on #12 and #13).
+      # A failed test runs once more; a test that fails twice still fails the job.
       - name: Build and test (unsigned, simulator)
         run: |
           set -o pipefail
@@ -80,6 +82,8 @@ jobs:
             -scheme Loopus \
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -resultBundlePath build/Loopus.xcresult \
+            -retry-tests-on-failure \
+            -test-iterations 2 \
             CODE_SIGNING_ALLOWED=NO \
             2>&1 | tee build-log.txt
 

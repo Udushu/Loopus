@@ -1,0 +1,185 @@
+import AnalyticsCore
+import Domain
+import Foundation
+import NightscoutClient
+import Observation
+import Persistence
+
+/// Result of "Test connection". Holds no credential.
+struct ConnectionCheck: Equatable {
+    var serverVersion: String?
+    var readable: [NightscoutCollection: Bool]
+    var newestEntryAt: Date?
+
+    var canReadGlucose: Bool { readable[.entries] == true }
+}
+
+/// Live data from the owner's Nightscout site, read from the local cache (Persistence).
+/// The site URL is kept in UserDefaults (not a secret); the token only in the Keychain.
+@MainActor
+@Observable
+final class NightscoutStore: LiveDataSource {
+    private(set) var siteURL: URL?
+    private(set) var samples: [GlucoseSample] = []
+    private(set) var forecast: [ForecastPoint] = []
+    private(set) var deviceStatus: DeviceStatusSummary?
+    private(set) var lastSuccessfulSync: Date?
+    /// Redacted, user-facing text of the last failed refresh.
+    private(set) var lastError: String?
+    private(set) var isOffline = false
+    private(set) var isSyncing = false
+
+    @ObservationIgnored private var database: LoopusDatabase?
+    @ObservationIgnored private var engine: SyncEngine?
+
+    /// How much recent glucose Live keeps in memory (the chart shows up to 24 h).
+    private let memoryWindow: TimeInterval = 25 * 3600
+
+    var isConnected: Bool { siteURL != nil }
+    var site: SiteID? { siteURL.map(SiteID.init(baseURL:)) }
+
+    var connectionDescription: String {
+        guard let siteURL else { return "Not connected to Nightscout." }
+        let host = siteURL.host ?? "your site"
+        if isOffline { return "Offline. Showing saved data from \(host)." }
+        if lastError != nil { return "Last refresh failed. Showing saved data from \(host)." }
+        return "From \(host)."
+    }
+
+    /// `loadSaved: false` keeps UI tests in demo mode whatever the simulator has stored.
+    init(loadSaved: Bool = true) {
+        if loadSaved, let text = UserDefaults.standard.string(forKey: SettingsKey.nightscoutSite),
+           let url = URL(string: text), KeychainTokenStore.hasToken {
+            configure(url)
+        }
+    }
+
+    // MARK: Connection
+
+    /// Normalises what the user typed: adds `https://` when no scheme is given, drops query and fragment,
+    /// keeps a base path. Returns nil for anything that is not an HTTPS address with a host.
+    static func normalizedSiteURL(_ text: String) -> URL? {
+        var t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return nil }
+        if !t.contains("://") { t = "https://" + t }
+        guard var comps = URLComponents(string: t),
+              comps.scheme?.lowercased() == "https",
+              let host = comps.host, !host.isEmpty,
+              comps.user == nil, comps.password == nil else { return nil }
+        comps.scheme = "https"
+        comps.query = nil
+        comps.fragment = nil
+        while comps.path.hasSuffix("/") { comps.path.removeLast() }
+        guard let url = comps.url, (try? ReadOnlyRequestPolicy(baseURL: url)) != nil else { return nil }
+        return url
+    }
+
+    /// Checks the address and token without saving anything: public version, the token's permissions,
+    /// and the newest glucose entry.
+    static func check(url: URL, token: String) async throws -> ConnectionCheck {
+        let api = try NightscoutAPI(baseURL: url, accessToken: FixedAccessToken(token), transport: URLSessionTransport())
+        let version = try? await api.version()
+        let status = try await api.status()
+        var readable: [NightscoutCollection: Bool] = [:]
+        for c in NightscoutCollection.allCases { readable[c] = status.canRead(c) }
+        var newest: Date?
+        if status.canRead(.entries) {
+            let latest = try await api.search(.entries, SearchQuery(limit: 1, sort: .descending("date")))
+            newest = latest.first?.eventAt
+        }
+        return ConnectionCheck(serverVersion: status.version ?? version?.version, readable: readable, newestEntryAt: newest)
+    }
+
+    /// Saves the token in the Keychain and the address in settings, then runs the first sync.
+    func connect(url: URL, token: String) async throws {
+        try KeychainTokenStore.save(token)
+        UserDefaults.standard.set(url.absoluteString, forKey: SettingsKey.nightscoutSite)
+        configure(url)
+        await refresh()
+    }
+
+    /// Deletes this site's cached data, the token and the address. Demo mode takes over.
+    func disconnect() {
+        if let site { try? database?.deleteAll(site: site) }
+        KeychainTokenStore.delete()
+        UserDefaults.standard.removeObject(forKey: SettingsKey.nightscoutSite)
+        engine = nil
+        siteURL = nil
+        samples = []
+        forecast = []
+        deviceStatus = nil
+        lastSuccessfulSync = nil
+        lastError = nil
+        isOffline = false
+    }
+
+    private func configure(_ url: URL) {
+        siteURL = url
+        do {
+            let db = try database ?? LoopusDatabase.openDefault()
+            database = db
+            let api = try NightscoutAPI(baseURL: url, accessToken: KeychainTokenStore(), transport: URLSessionTransport())
+            engine = SyncEngine(site: SiteID(baseURL: url), source: api, database: db)
+            reload()
+        } catch {
+            lastError = Self.describe(error)
+        }
+    }
+
+    // MARK: Refresh
+
+    /// One sync pass, then reloads Live from the cache. Cached data stays on failure.
+    func refresh() async {
+        guard let engine, !isSyncing else { return }
+        isSyncing = true
+        defer { isSyncing = false }
+        do {
+            try await engine.sync()
+            lastError = nil
+            isOffline = false
+        } catch {
+            lastError = Self.describe(error)
+            if case .transport? = error as? NightscoutError { isOffline = true } else { isOffline = false }
+        }
+        reload()
+    }
+
+    private func reload() {
+        guard let database, let site else { return }
+        let now = Date()
+        samples = (try? database.glucoseSamples(site: site, from: now.addingTimeInterval(-memoryWindow), to: now.addingTimeInterval(3600))) ?? []
+        lastSuccessfulSync = (try? database.syncState(site: site, collection: .entries))?.lastSuccessAt
+        guard let snapshot = try? database.latestDeviceSnapshot(site: site) else {
+            deviceStatus = nil
+            forecast = []
+            return
+        }
+        deviceStatus = DeviceStatusSummary(snapshot)
+        let prediction = try? database.prediction(site: site, snapshotID: snapshot.sourceID)
+        forecast = prediction?.points.map { ForecastPoint(date: $0.at, glucose: $0.glucose) } ?? []
+    }
+
+    static func describe(_ error: Error) -> String {
+        switch error {
+        case let e as NightscoutError: e.description
+        case let e as KeychainTokenStore.KeychainError: e.description
+        default: "Something went wrong. Saved data is kept."
+        }
+    }
+}
+
+extension DeviceStatusSummary {
+    /// Maps a cached Nightscout device status. Absent values stay nil and show as "not reported".
+    init(_ s: DeviceSnapshot) {
+        self.init(
+            iobUnits: s.iob,
+            cobGrams: s.cob,
+            loopCompletedAt: s.loopAt,
+            tempBasalUnitsPerHour: s.enactedRate,
+            reservoirUnits: s.reservoir,
+            podExpiresAt: nil,
+            reportedAt: s.createdAt,
+            isSynthetic: false
+        )
+    }
+}

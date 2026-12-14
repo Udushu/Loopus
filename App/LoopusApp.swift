@@ -3,7 +3,7 @@ import SwiftUI
 
 @main
 struct LoopusApp: App {
-    @State private var store = DemoStore()
+    @State private var store = LiveData()
     @AppStorage(SettingsKey.appearance) private var appearance = AppearanceSetting.system
     @AppStorage(SettingsKey.palette) private var palette = PaletteID.default
     @AppStorage(SettingsKey.demoChosen) private var demoChosen = false
@@ -12,7 +12,7 @@ struct LoopusApp: App {
         WindowGroup {
             let theme = Theme(palette: LaunchOptions.forcedPalette ?? palette)
             Group {
-                if LaunchOptions.showsFirstLaunch(demoChosen: demoChosen) {
+                if LaunchOptions.showsFirstLaunch(demoChosen: demoChosen || !store.isDemo) {
                     FirstLaunchView { demoChosen = true }
                 } else {
                     RootTabView()
@@ -33,6 +33,12 @@ enum LaunchOptions {
         if args.contains("-UITestDarkMode") { return .dark }
         if args.contains("-UITestLightMode") { return .light }
         return nil
+    }
+
+    /// UI tests always run in demo mode, whatever the simulator has stored.
+    static var demoOnly: Bool {
+        let args = ProcessInfo.processInfo.arguments
+        return args.contains("-UITestDemoOnly") || args.contains("-UITestSkipFirstLaunch") || args.contains("-UITestFirstLaunch")
     }
 
     /// `-UITestScenario <rawValue>` starts the demo in a given state (e.g. `noData`).

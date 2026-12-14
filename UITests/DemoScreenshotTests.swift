@@ -79,6 +79,27 @@ final class DemoScreenshotTests: XCTestCase {
         attach(app, name: "live-stale")
     }
 
+    /// Settings in demo mode: the refresh and freshness editors and the Connect row (no data, no network).
+    @MainActor
+    func testSettingsRefreshAndConnect() throws {
+        let app = launch(["-UITestLightMode"])
+        try openTab("Settings", in: app)
+        let picker = app.descendants(matching: .any)["pollingPicker"].firstMatch
+        XCTAssertTrue(picker.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.descendants(matching: .any)["warningStepper"].firstMatch.exists)
+        attach(app, name: "settings-refresh")
+        let connect = app.descendants(matching: .any)["connectRow"].firstMatch
+        var swipes = 0
+        while !(connect.exists && connect.isHittable) && swipes < 6 {
+            app.swipeUp()
+            swipes += 1
+        }
+        attach(app, name: "settings-nightscout")
+        connect.tap()
+        XCTAssertTrue(app.textFields["siteURL"].firstMatch.waitForExistence(timeout: 20))
+        attach(app, name: "settings-connect-form")
+    }
+
     @MainActor
     func testPalettesLight() throws {
         try paletteTour(appearance: "light", argument: "-UITestLightMode")
@@ -94,8 +115,14 @@ final class DemoScreenshotTests: XCTestCase {
         for (appearance, flag) in [("light", "-UITestLightMode"), ("dark", "-UITestDarkMode")] {
             let app = launch([flag, "-UITestFirstLaunch"], skipFirstLaunch: false)
             XCTAssertTrue(app.buttons["exploreDemo"].waitForExistence(timeout: 10))
-            XCTAssertFalse(app.buttons["Connect Nightscout"].isEnabled, "Connecting arrives in Phase 1")
+            let connect = app.buttons["connectNightscout"].firstMatch
+            XCTAssertTrue(connect.isEnabled)
             attach(app, name: "\(appearance)-first-launch")
+            // The empty connection form. Nothing is typed, so no request is made.
+            connect.tap()
+            XCTAssertTrue(app.textFields["siteURL"].firstMatch.waitForExistence(timeout: 20))
+            XCTAssertFalse(app.buttons["testConnection"].firstMatch.isEnabled)
+            attach(app, name: "\(appearance)-connect-form")
             app.terminate()
         }
     }
