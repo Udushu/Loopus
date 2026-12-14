@@ -24,6 +24,7 @@ final class NightscoutStore: LiveDataSource {
     private(set) var forecast: [ForecastPoint] = []
     private(set) var deviceStatus: DeviceStatusSummary?
     private(set) var treatments: TreatmentLog = .empty
+    private(set) var profile: TherapyProfile?
     private(set) var lastSuccessfulSync: Date?
     /// Redacted, user-facing text of the last failed refresh.
     private(set) var lastError: String?
@@ -114,6 +115,7 @@ final class NightscoutStore: LiveDataSource {
         forecast = []
         deviceStatus = nil
         treatments = .empty
+        profile = nil
         lastSuccessfulSync = nil
         lastError = nil
         lastFailure = nil
@@ -165,6 +167,8 @@ final class NightscoutStore: LiveDataSource {
         let treatmentRecords = (try? database.records(site: site, collection: .treatments,
                                                       from: now.addingTimeInterval(-treatmentWindow), to: now.addingTimeInterval(3600))) ?? []
         treatments = TreatmentDecoding.log(treatmentRecords)
+        // A few recent profile records cover one that starts later than it was uploaded.
+        profile = ProfileDecoding.active((try? database.latestRecords(site: site, collection: .profile, limit: 5)) ?? [], now: now)
         guard let snapshot = try? database.latestDeviceSnapshot(site: site) else {
             deviceStatus = nil
             forecast = []

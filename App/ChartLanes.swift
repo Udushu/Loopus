@@ -1,3 +1,4 @@
+import AnalyticsCore
 import Domain
 import SwiftUI
 
@@ -30,16 +31,21 @@ struct PlotXKey: PreferenceKey {
 enum ChartSelection: Equatable {
     case bolus(BolusRecord)
     case carbs(CarbRecord)
+    case basal(BasalTimeline.Step, scheduled: Double?)
+    case scheduledBasal(BasalTimeline.Step)
+    case suspended(BasalTimeline.Suspension)
 
     var isCarbs: Bool {
         if case .carbs = self { return true }
         return false
     }
 
-    var at: Date {
+    /// Time of a treatment marker; nil for basal selections, which the basal lane draws itself.
+    var markerTime: Date? {
         switch self {
         case .bolus(let b): b.at
         case .carbs(let c): c.at
+        case .basal, .scheduledBasal, .suspended: nil
         }
     }
 }
@@ -50,6 +56,8 @@ enum LiveFormat {
     }
 
     static func grams(_ v: Double) -> String { String(format: "%.0f", v) }
+
+    static func rate(_ v: Double) -> String { String(format: "%.2f", v) }
 
     static func time(_ d: Date) -> String { d.formatted(date: .omitted, time: .shortened) }
 
@@ -88,6 +96,9 @@ struct TreatmentLane: View {
                 let w = text.measure(in: size).width
                 let x0 = x + 7
                 guard x0 > lastEnd[row] + 4, x0 + w <= size.width else { return }
+                // A ground backing keeps automatic-bolus ticks from running through the label.
+                let h = text.measure(in: size).height
+                context.fill(Path(CGRect(x: x0 - 2, y: y - h / 2, width: w + 4, height: h)), with: .color(theme.ground))
                 context.draw(text, at: CGPoint(x: x0, y: y), anchor: .leading)
                 lastEnd[row] = x0 + w
             }
@@ -128,8 +139,8 @@ struct TreatmentLane: View {
                 }
                 label("\(LiveFormat.units(b.units)) U", x: x, row: 1, y: bolusRow)
             }
-            if let selection {
-                let x = plot.x(selection.at, start: start, end: end)
+            if let selection, let at = selection.markerTime {
+                let x = plot.x(at, start: start, end: end)
                 let y = selection.isCarbs ? carbRow : bolusRow
                 let ring = Path(ellipseIn: CGRect(x: x - 9, y: y - 9, width: 18, height: 18))
                 context.stroke(ring, with: .color(theme.accent), lineWidth: 1.5)
@@ -204,6 +215,9 @@ struct ChartSelectionDetail: View {
         switch selection {
         case .bolus(let b): "Bolus \(LiveFormat.units(b.units)) U · \(b.kind.title.lowercased())"
         case .carbs(let c): "Carbs \(LiveFormat.grams(c.grams)) g"
+        case .basal(let step, _): "Temp basal \(LiveFormat.rate(step.rate)) U/h · set by Loop"
+        case .scheduledBasal(let step): "Scheduled basal \(LiveFormat.rate(step.rate)) U/h"
+        case .suspended: "Pump suspended"
         }
     }
 
@@ -213,6 +227,148 @@ struct ChartSelectionDetail: View {
             "\(LiveFormat.time(b.at)) · uploaded by Loop"
         case .carbs(let c):
             "\(LiveFormat.time(c.at))\(c.absorptionMinutes.map { " · absorption \(LiveFormat.duration(minutes: $0))" } ?? "") · uploaded by Loop"
+        case .basal(let step, let scheduled):
+            "\(LiveFormat.time(step.start))–\(LiveFormat.time(step.end))\(scheduled.map { " · scheduled \(LiveFormat.rate($0)) U/h" } ?? "")"
+        case .scheduledBasal(let step):
+            "\(LiveFormat.time(step.start))–\(LiveFormat.time(step.end)) · from the profile, no temp basal reported"
+        case .suspended(let s):
+            "From \(LiveFormat.time(s.start))\(s.end.map { " to \(LiveFormat.time($0))" } ?? ", not resumed yet") · as reported by Loop"
         }
+    }
+}
+
+// MARK: - Basal panel (PR C)
+
+/// Basal on the plot's time axis: temp basals set by Loop as a stepped area, the profile's
+/// scheduled basal as a dashed step line, suspensions hatched. Own 0 / 1 / 2 U/h labels.
+/// Rates are as set or scheduled, not delivered. Tap a step for its rate and time.
+struct BasalLane: View {
+    static let height: CGFloat = 50
+
+    let temps: [BasalTimeline.Step]
+    let scheduled: [BasalTimeline.Step]
+    let suspensions: [BasalTimeline.Suspension]
+    let start: Date
+    let end: Date
+    let now: Date
+    let plot: PlotX
+    @Binding var selection: ChartSelection?
+    @Environment(\.theme) private var theme
+
+    private let top: CGFloat = 14
+    private let bottom: CGFloat = 48
+    private var maxRate: Double {
+        let highest = (temps.map(\.rate) + scheduled.map(\.rate)).max() ?? 0
+        return max(2, highest.rounded(.up))
+    }
+
+    var body: some View {
+        Canvas { context, size in
+            let rMax = maxRate
+            func y(_ rate: Double) -> CGFloat { bottom - CGFloat(min(rate, rMax) / rMax) * (bottom - top) }
+            func x(_ d: Date) -> CGFloat { min(max(plot.x(d, start: start, end: end), plot.minX), plot.minX + plot.width) }
+
+            // Own scale: baseline and labels on the trailing side, like the glucose axis.
+            for r in [0.0, rMax / 2, rMax] {
+                var line = Path()
+                line.move(to: CGPoint(x: plot.minX, y: y(r)))
+                line.addLine(to: CGPoint(x: plot.minX + plot.width, y: y(r)))
+                context.stroke(line, with: .color(theme.hair), lineWidth: r == 0 ? 1 : 0.5)
+                let label = context.resolve(Text(String(format: r == r.rounded() ? "%.0f" : "%.1f", r))
+                    .font(.system(size: 10)).foregroundStyle(theme.ink2))
+                context.draw(label, at: CGPoint(x: plot.minX + plot.width + 5, y: y(r)), anchor: .leading)
+            }
+            let title = context.resolve(Text("BASAL U/H · SET BY LOOP").font(.system(size: 9, weight: .semibold)).foregroundStyle(theme.ink2))
+            context.draw(title, at: CGPoint(x: plot.minX, y: 5), anchor: .leading)
+            if !scheduled.isEmpty {
+                let w = title.measure(in: size).width
+                var dash = Path()
+                dash.move(to: CGPoint(x: plot.minX + w + 10, y: 5))
+                dash.addLine(to: CGPoint(x: plot.minX + w + 24, y: 5))
+                context.stroke(dash, with: .color(theme.ink2), style: StrokeStyle(lineWidth: 1.2, dash: [2, 2.5]))
+                let sched = context.resolve(Text("SCHEDULED").font(.system(size: 9, weight: .semibold)).foregroundStyle(theme.ink2))
+                context.draw(sched, at: CGPoint(x: plot.minX + w + 28, y: 5), anchor: .leading)
+            }
+
+            // Temp basals: area and top edge, one shape per contiguous run.
+            for step in temps {
+                let x0 = x(step.start), x1 = x(step.end)
+                guard x1 > x0 else { continue }
+                let rect = CGRect(x: x0, y: y(step.rate), width: x1 - x0, height: bottom - y(step.rate))
+                context.fill(Path(rect), with: .color(theme.ink.opacity(0.13)))
+                var edge = Path()
+                edge.move(to: CGPoint(x: x0, y: y(step.rate)))
+                edge.addLine(to: CGPoint(x: x1, y: y(step.rate)))
+                context.stroke(edge, with: .color(theme.ink), lineWidth: 1.2)
+            }
+            // Scheduled basal: dashed step line.
+            var sched = Path()
+            for (i, step) in scheduled.enumerated() {
+                let p0 = CGPoint(x: x(step.start), y: y(step.rate))
+                if i == 0 || scheduled[i - 1].end != step.start { sched.move(to: p0) } else { sched.addLine(to: p0) }
+                sched.addLine(to: CGPoint(x: x(step.end), y: y(step.rate)))
+            }
+            context.stroke(sched, with: .color(theme.ink2), style: StrokeStyle(lineWidth: 1.2, dash: [2, 2.5]))
+            // Suspensions: hatched across the lane.
+            for s in suspensions {
+                let x0 = x(s.start), x1 = x(s.end ?? now)
+                guard x1 > x0 else { continue }
+                let rect = CGRect(x: x0, y: top, width: x1 - x0, height: bottom - top)
+                context.drawLayer { layer in
+                    layer.clip(to: Path(rect))
+                    var hatch = Path()
+                    var hx = x0 - (bottom - top)
+                    while hx < x1 {
+                        hatch.move(to: CGPoint(x: hx, y: bottom))
+                        hatch.addLine(to: CGPoint(x: hx + (bottom - top), y: top))
+                        hx += 5
+                    }
+                    layer.stroke(hatch, with: .color(theme.ink2.opacity(0.45)), lineWidth: 1)
+                }
+            }
+            if case .basal(let step, _)? = selection {
+                let x0 = x(step.start), x1 = x(step.end)
+                let rect = CGRect(x: x0 - 1, y: y(step.rate) - 3, width: max(2, x1 - x0) + 2, height: bottom - y(step.rate) + 3)
+                context.stroke(Path(roundedRect: rect, cornerRadius: 2), with: .color(theme.accent), lineWidth: 1.5)
+            }
+        }
+        .frame(height: Self.height)
+        .contentShape(Rectangle())
+        .onTapGesture { location in select(at: location) }
+        .accessibilityElement()
+        .accessibilityLabel("Basal, units per hour")
+        .accessibilityValue(summary)
+        .accessibilityIdentifier("basalPanel")
+    }
+
+    private func select(at location: CGPoint) {
+        guard plot.contains(location.x), plot.width > 0 else { selection = nil; return }
+        let t = start.addingTimeInterval(Double((location.x - plot.minX) / plot.width) * end.timeIntervalSince(start))
+        let scheduledRate = scheduled.first { $0.start <= t && t < $0.end }?.rate
+        let picked: ChartSelection? = if let step = temps.first(where: { $0.start <= t && t < $0.end }) {
+            .basal(step, scheduled: scheduledRate)
+        } else if let s = suspensions.first(where: { $0.start <= t && t < ($0.end ?? now) }) {
+            .suspended(s)
+        } else if let step = scheduled.first(where: { $0.start <= t && t < $0.end }) {
+            .scheduledBasal(step)
+        } else {
+            nil
+        }
+        selection = (picked == selection) ? nil : picked
+    }
+
+    private var summary: String {
+        var parts: [String] = []
+        if let last = temps.last {
+            parts.append("latest temp basal set by Loop \(String(format: "%.2f", last.rate)) units per hour from \(LiveFormat.time(last.start))")
+        } else {
+            parts.append("no temp basal in this window")
+        }
+        if !scheduled.isEmpty {
+            let rates = Set(scheduled.map(\.rate)).sorted().map { String(format: "%.2f", $0) }
+            parts.append("scheduled \(rates.joined(separator: ", ")) units per hour")
+        }
+        if !suspensions.isEmpty { parts.append("\(suspensions.count) suspension\(suspensions.count == 1 ? "" : "s")") }
+        return parts.joined(separator: ", ") + ". Rates are as set, not delivered."
     }
 }
