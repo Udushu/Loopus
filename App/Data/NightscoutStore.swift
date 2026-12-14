@@ -23,6 +23,8 @@ final class NightscoutStore: LiveDataSource {
     private(set) var samples: [GlucoseSample] = []
     private(set) var forecast: [ForecastPoint] = []
     private(set) var deviceStatus: DeviceStatusSummary?
+    private(set) var treatments: TreatmentLog = .empty
+    private(set) var profile: TherapyProfile?
     private(set) var lastSuccessfulSync: Date?
     /// Redacted, user-facing text of the last failed refresh.
     private(set) var lastError: String?
@@ -36,6 +38,8 @@ final class NightscoutStore: LiveDataSource {
 
     /// How much recent glucose Live keeps in memory (the chart shows up to 24 h).
     private let memoryWindow: TimeInterval = 25 * 3600
+    /// How far back treatments are decoded for Live (the chart, the 24 h list, a running override).
+    private let treatmentWindow: TimeInterval = 49 * 3600
 
     var isConnected: Bool { siteURL != nil }
     var site: SiteID? { siteURL.map(SiteID.init(baseURL:)) }
@@ -110,6 +114,8 @@ final class NightscoutStore: LiveDataSource {
         samples = []
         forecast = []
         deviceStatus = nil
+        treatments = .empty
+        profile = nil
         lastSuccessfulSync = nil
         lastError = nil
         lastFailure = nil
@@ -156,6 +162,13 @@ final class NightscoutStore: LiveDataSource {
         let now = Date()
         samples = (try? database.glucoseSamples(site: site, from: now.addingTimeInterval(-memoryWindow), to: now.addingTimeInterval(3600))) ?? []
         lastSuccessfulSync = (try? database.syncState(site: site, collection: .entries))?.lastSuccessAt
+        // Treatments are cached raw; decode the recent ones. A wider window than the chart keeps
+        // long overrides and the 24 h list complete.
+        let treatmentRecords = (try? database.records(site: site, collection: .treatments,
+                                                      from: now.addingTimeInterval(-treatmentWindow), to: now.addingTimeInterval(3600))) ?? []
+        treatments = TreatmentDecoding.log(treatmentRecords)
+        // A few recent profile records cover one that starts later than it was uploaded.
+        profile = ProfileDecoding.active((try? database.latestRecords(site: site, collection: .profile, limit: 5)) ?? [], now: now)
         guard let snapshot = try? database.latestDeviceSnapshot(site: site) else {
             deviceStatus = nil
             forecast = []

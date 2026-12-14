@@ -23,6 +23,7 @@ struct LiveView: View {
                         }
                         .pickerStyle(.segmented)
                         LoopStrips(now: now)
+                        TreatmentsRow(now: now)
                     }
                     .padding(.horizontal, 20)
                     .padding(.bottom, 24)
@@ -401,6 +402,10 @@ private struct GlucoseChart: View {
     /// The gap hatching and the chart summary for VoiceOver stay.
     @AppStorage(SettingsKey.conciseChart) private var conciseSetting = false
     private var concise: Bool { conciseSetting || LaunchOptions.conciseChart }
+    /// The plot's horizontal frame, reported by the overlay, so the lanes below share its time axis.
+    @State private var plotX: PlotX?
+    /// The tapped marker, shown in one detail line under the lanes.
+    @State private var selection: ChartSelection?
     let hours: Int
     let now: Date
 
@@ -427,6 +432,15 @@ private struct GlucoseChart: View {
         let yTicks = [inRange.lower, tight.upper, inRange.upper, GlucoseValue(mgdL: 250)]
             .map { $0.value(in: unit) }
             .filter { yDomain.contains($0) }
+        let boluses = store.treatments.boluses(from: start, to: now.addingTimeInterval(60))
+        let carbs = store.treatments.carbs(from: start, to: now.addingTimeInterval(60))
+        let hasTreatments = !boluses.isEmpty || !carbs.isEmpty
+        let treatments = store.treatments
+        let tempSteps = BasalTimeline.tempSteps(treatments, from: start, to: now)
+        let scheduledSteps = BasalTimeline.scheduledSteps(store.profile, from: start, to: now)
+        let suspensions = BasalTimeline.suspensions(treatments).filter { ($0.end ?? now) > start && $0.start < now }
+        let hasBasal = !tempSteps.isEmpty || !scheduledSteps.isEmpty || !suspensions.isEmpty
+        let lanesBelow = (hasTreatments ? TreatmentLane.height : 0) + (hasBasal ? BasalLane.height : 0)
 
         VStack(alignment: .leading, spacing: 8) {
             if samples.isEmpty {
@@ -499,23 +513,51 @@ private struct GlucoseChart: View {
                     .chartOverlay { proxy in
                         ChartAnnotations(proxy: proxy, unit: unit, gaps: gaps,
                                          latest: samples.last, forecastEnd: forecast.last, labelLane: labelLane,
-                                         showsGapLabels: !concise)
+                                         showsGapLabels: !concise, lanesBelow: lanesBelow)
                     }
                     .frame(height: plotHeight + 24)
                     .accessibilityElement()
                     .accessibilityLabel("Glucose chart, last \(hours) hours")
                     .accessibilityValue(summary(samples: samples, gaps: gaps.count, inRange: inRange, tight: tight, unit: unit))
                     .accessibilityIdentifier("glucoseChart")
-                    // Marker lane for gap labels.
+                    // Basal panel on the plot's time axis (ADR 0006).
+                    if hasBasal {
+                        Color.clear
+                            .frame(height: BasalLane.height)
+                            .overlay {
+                                if let plotX {
+                                    BasalLane(temps: tempSteps, scheduled: scheduledSteps, suspensions: suspensions,
+                                              start: start, end: end, now: now, plot: plotX, selection: $selection)
+                                }
+                            }
+                    }
+                    // Treatment markers on the plot's time axis (ADR 0006).
+                    if hasTreatments {
+                        Color.clear
+                            .frame(height: TreatmentLane.height)
+                            .overlay {
+                                if let plotX {
+                                    TreatmentLane(boluses: boluses, carbs: carbs, start: start, end: end,
+                                                  plot: plotX, selection: $selection)
+                                }
+                            }
+                    }
+                    // Lane for gap labels.
                     Color.clear.frame(height: gaps.isEmpty || concise ? 0 : 22)
+                }
+                .onPreferenceChange(PlotXKey.self) { value in plotX = value }
+
+                if let selection {
+                    ChartSelectionDetail(selection: selection) { self.selection = nil }
                 }
 
                 if !concise {
-                    ChartLegend(hasForecast: !forecast.isEmpty, hasGaps: !gaps.isEmpty,
+                    ChartLegend(hasForecast: !forecast.isEmpty, hasGaps: !gaps.isEmpty, hasTreatments: hasTreatments,
                                 rangeLabel: inRange.label(in: unit), tightLabel: tight.label(in: unit))
                 }
             }
         }
+        .onChange(of: hours) { selection = nil }
     }
 
     private func makeYDomain(samples: [GlucoseSample], forecast: [ForecastPoint], inRange: UserRange, unit: GlucoseUnit) -> ClosedRange<Double> {
@@ -568,6 +610,8 @@ private struct ChartAnnotations: View {
     let labelLane: CGFloat
     /// False in concise mode: the gaps stay hatched but carry no "No data" label.
     let showsGapLabels: Bool
+    /// Height of the lanes between the chart and the gap labels (treatment markers, basal panel).
+    let lanesBelow: CGFloat
     @Environment(\.theme) private var theme
     @Environment(\.displayScale) private var displayScale
 
@@ -619,6 +663,7 @@ private struct ChartAnnotations: View {
                     }
                 }
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+                .preference(key: PlotXKey.self, value: PlotX(minX: plot.minX, width: plot.width))
             }
         }
         .accessibilityHidden(true)
@@ -652,7 +697,7 @@ private struct ChartAnnotations: View {
         // Gap labels sit in the marker lane below the axis. Newest two at most.
         for gap in gaps.suffix(showsGapLabels ? 2 : 0) {
             guard let r = rect(for: gap, in: plot) else { continue }
-            let labelY = height + 6
+            let labelY = height + lanesBelow + 6
             result.append(Leader(id: "gap-\(gap.start.timeIntervalSince1970)", text: "No data \(gap.minutes) min",
                                  x: r.midX, labelY: labelY, lineFrom: plot.maxY, lineTo: labelY))
         }
@@ -663,6 +708,7 @@ private struct ChartAnnotations: View {
 private struct ChartLegend: View {
     let hasForecast: Bool
     let hasGaps: Bool
+    let hasTreatments: Bool
     let rangeLabel: String
     let tightLabel: String
     @Environment(\.theme) private var theme
@@ -678,14 +724,23 @@ private struct ChartLegend: View {
             item("Range \(rangeLabel)") { theme.range.overlay(Rectangle().strokeBorder(theme.hair)) }
             item("Tight \(tightLabel)") { theme.tight }
         }
+        let markers = Group {
+            if hasTreatments {
+                item("Carbs") { MarkerSwatch(kind: .carbs) }
+                item("Bolus") { MarkerSwatch(kind: .bolus) }
+                item("Automatic bolus") { MarkerSwatch(kind: .automatic) }
+            }
+        }
         ViewThatFits(in: .horizontal) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 14) { lines }
                 HStack(spacing: 14) { areas }
+                HStack(spacing: 14) { markers }
             }
             VStack(alignment: .leading, spacing: 6) {
                 lines
                 areas
+                markers
             }
         }
         .font(.caption)
@@ -698,6 +753,31 @@ private struct ChartLegend: View {
         HStack(spacing: 5) {
             swatch().frame(width: 16, height: 10)
             Text(text).lineLimit(1).fixedSize()
+        }
+    }
+}
+
+/// Legend swatch for a treatment marker, drawn like the lane draws it.
+private struct MarkerSwatch: View {
+    enum Kind { case carbs, bolus, automatic }
+    let kind: Kind
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Canvas { context, size in
+            let x = size.width / 2, y = size.height / 2
+            var p = Path()
+            switch kind {
+            case .carbs:
+                p.move(to: CGPoint(x: x, y: y - 4)); p.addLine(to: CGPoint(x: x + 4, y: y + 3)); p.addLine(to: CGPoint(x: x - 4, y: y + 3)); p.closeSubpath()
+                context.stroke(p, with: .color(theme.ink), lineWidth: 1.2)
+            case .bolus:
+                p.move(to: CGPoint(x: x, y: y + 4)); p.addLine(to: CGPoint(x: x + 4, y: y - 3)); p.addLine(to: CGPoint(x: x - 4, y: y - 3)); p.closeSubpath()
+                context.fill(p, with: .color(theme.ink))
+            case .automatic:
+                p.move(to: CGPoint(x: x, y: y - 4)); p.addLine(to: CGPoint(x: x, y: y + 3))
+                context.stroke(p, with: .color(theme.ink2), style: StrokeStyle(lineWidth: 1.4, lineCap: .round))
+            }
         }
     }
 }
@@ -733,11 +813,13 @@ private struct LoopStrips: View {
                         .accessibilityIdentifier("deviceStatusStale")
                 }
                 RuledStrip(cells: loopCells(status))
+                LoopKeyRows(now: now)
                 RuledStrip(cells: pumpCells(status))
                 Text(statusFootnote(status))
                     .font(.footnote)
                     .foregroundStyle(theme.ink2)
             } else {
+                LoopKeyRows(now: now)
                 Hairline()
                 Text("No device status received. \(store.connectionDescription)")
                     .font(.footnote)
@@ -790,8 +872,6 @@ private struct LoopStrips: View {
 
     private func pumpCells(_ s: DeviceStatusSummary) -> [StripCell] {
         [
-            s.tempBasalUnitsPerHour.map { StripCell(label: "Temp basal", value: String(format: "%.2f", $0), unit: "U/h") }
-                ?? notReported("Temp basal"),
             s.reservoirUnits.map { StripCell(label: "Reservoir", value: String(format: "%.0f", $0), unit: "U") }
                 ?? notReported("Reservoir"),
             s.podExpiresAt.map { StripCell(label: "Pod", value: $0.formatted(date: .omitted, time: .shortened), note: "expires") }
@@ -810,6 +890,86 @@ private struct LoopStrips: View {
     private func signed(_ v: Double, digits: Int) -> String {
         let text = String(format: "%.\(digits)f", abs(v))
         return v < 0 ? "−\(text)" : text
+    }
+}
+
+/// Basal, Loop target and Profile as key rows (ADR 0006, PR C): a 92 pt label column, the value,
+/// and a plain-words detail. Rates are as set by Loop or scheduled, never "delivered".
+private struct LoopKeyRows: View {
+    @Environment(LiveData.self) private var store
+    @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let now: Date
+
+    var body: some View {
+        VStack(spacing: 0) {
+            row("Basal", basal, id: "basalRow")
+            row("Loop target", target, id: "loopTargetRow")
+            row("Profile", profile, id: "profileRow")
+        }
+        .overlay(alignment: .top) { Hairline() }
+    }
+
+    private typealias Line = (value: String, detail: String)
+
+    private var basal: Line {
+        switch BasalTimeline.state(at: now, log: store.treatments, profile: store.profile) {
+        case .suspended(let since):
+            return ("Suspended", "since \(LiveFormat.time(since)), as reported by Loop")
+        case .temp(let rate, _, let endsAt, let scheduled):
+            var detail = "temp, set by Loop · until \(LiveFormat.time(endsAt))"
+            if let scheduled { detail += " · scheduled \(LiveFormat.rate(scheduled))" }
+            return ("\(LiveFormat.rate(rate)) U/h", detail)
+        case .scheduled(let rate, _):
+            return ("\(LiveFormat.rate(rate)) U/h", "scheduled · no temp basal running")
+        case .unknown:
+            if let rate = store.deviceStatus?.tempBasalUnitsPerHour {
+                return ("\(LiveFormat.rate(rate)) U/h", "temp, from Loop status · schedule not reported")
+            }
+            return ("—", "not reported")
+        }
+    }
+
+    private var target: Line {
+        let unit = store.unit
+        switch LoopTarget.at(now, log: store.treatments, profile: store.profile) {
+        case .override(let name, let range, let endsAt, let scheduled):
+            var detail = "override\(name.map { " \($0)" } ?? "") · \(endsAt.map { "until \(LiveFormat.time($0))" } ?? "no end set")"
+            if let scheduled { detail += " · profile \(scheduled.label(in: unit))" }
+            return (range.map { "\($0.label(in: unit)) \(unit.symbol)" } ?? "range not reported", detail)
+        case .profile(let range, _):
+            return ("\(range.label(in: unit)) \(unit.symbol)", "from the profile · not your range")
+        case .unknown:
+            return ("—", "not reported")
+        }
+    }
+
+    private var profile: Line {
+        guard let p = store.profile else { return ("—", "not reported") }
+        let since = p.startAt.map { "active since \($0.formatted(date: .abbreviated, time: .omitted))" } ?? "start not reported"
+        return (p.name, since + " · as uploaded by Loop")
+    }
+
+    @ViewBuilder
+    private func row(_ label: String, _ line: Line, id: String) -> some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 3))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10))
+        layout {
+            Text(label).plateLabel()
+                .frame(minWidth: dynamicTypeSize.isAccessibilitySize ? nil : 92, alignment: .leading)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(line.value).font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(theme.ink)
+                Text(line.detail).font(.footnote).foregroundStyle(theme.ink2)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 8)
+        .overlay(alignment: .bottom) { Hairline() }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue("\(line.value), \(line.detail)")
+        .accessibilityIdentifier(id)
     }
 }
 

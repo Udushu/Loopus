@@ -329,6 +329,37 @@ public final class LoopusDatabase: Sendable {
         }
     }
 
+    /// Raw records of a collection with an event time in `[start, end)`, oldest first, without
+    /// deleted ones. Treatments and profiles are kept only raw; callers decode them.
+    public func records(site: SiteID, collection: NightscoutCollection, from start: Date, to end: Date) throws -> [NightscoutRecord] {
+        try writer.read { db in
+            try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT payload FROM rawRecord
+                    WHERE site = ? AND collection = ? AND isDeleted = 0 AND eventAt >= ? AND eventAt < ?
+                    ORDER BY eventAt, sourceID
+                    """,
+                arguments: [site.rawValue, collection.rawValue, start.timeIntervalSince1970, end.timeIntervalSince1970]
+            ).compactMap { Self.record($0, collection) }
+        }
+    }
+
+    /// The newest raw records of a collection by event time, newest first, without deleted ones.
+    public func latestRecords(site: SiteID, collection: NightscoutCollection, limit: Int) throws -> [NightscoutRecord] {
+        try writer.read { db in
+            try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT payload FROM rawRecord
+                    WHERE site = ? AND collection = ? AND isDeleted = 0 AND eventAt IS NOT NULL
+                    ORDER BY eventAt DESC, sourceID DESC LIMIT ?
+                    """,
+                arguments: [site.rawValue, collection.rawValue, limit]
+            ).compactMap { Self.record($0, collection) }
+        }
+    }
+
     /// Number of raw records kept for a collection (including deleted and unusable ones).
     public func rawRecordCount(site: SiteID, collection: NightscoutCollection) throws -> Int {
         try writer.read { db in
@@ -365,6 +396,12 @@ public final class LoopusDatabase: Sendable {
 
     private static func date(_ value: Double?) -> Date? {
         value.map(Date.init(timeIntervalSince1970:))
+    }
+
+    private static func record(_ row: Row, _ collection: NightscoutCollection) -> NightscoutRecord? {
+        let payload: Data = row["payload"]
+        guard let json = try? JSONValue.parse(payload) else { return nil }
+        return NightscoutRecord(collection: collection, json: json)
     }
 
     private static func sample(_ row: Row) -> GlucoseSample {

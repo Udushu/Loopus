@@ -79,6 +79,66 @@ final class DemoScreenshotTests: XCTestCase {
         attach(app, name: "settings-concise-chart")
     }
 
+    /// Basal panel and the Basal, Loop target and Profile rows (ADR 0006, PR C). Synthetic profile.
+    /// The low demo state runs a synthetic "Exercise" override.
+    @MainActor
+    func testBasalTargetAndProfile() throws {
+        for (scenario, flag, appearance) in [("fresh", "-UITestLightMode", "light"), ("low", "-UITestDarkMode", "dark")] {
+            let app = launch([flag, "-UITestScenario", scenario])
+            try openTab("Live", in: app)
+            XCTAssertTrue(app.descendants(matching: .any)["basalPanel"].firstMatch.waitForExistence(timeout: 10))
+            let basal = app.descendants(matching: .any)["basalRow"].firstMatch
+            var swipes = 0
+            while !(basal.exists && basal.isHittable) && swipes < 6 {
+                app.swipeUp()
+                swipes += 1
+            }
+            let basalValue = (basal.value as? String) ?? ""
+            XCTAssertTrue(basalValue.contains("U/h"), basalValue)
+            XCTAssertFalse(basalValue.lowercased().contains("delivered"), basalValue)
+            let target = (app.descendants(matching: .any)["loopTargetRow"].firstMatch.value as? String) ?? ""
+            if scenario == "low" {
+                XCTAssertTrue(target.contains("override Exercise"), target)
+            } else {
+                XCTAssertTrue(target.contains("from the profile"), target)
+            }
+            let profile = (app.descendants(matching: .any)["profileRow"].firstMatch.value as? String) ?? ""
+            XCTAssertTrue(profile.contains("Synthetic"), profile)
+            attach(app, name: "\(appearance)-live-basal-target-\(scenario)")
+            app.terminate()
+        }
+        let app = launch(["-UITestLightMode", "-UITestScenario", "noData"])
+        try openTab("Live", in: app)
+        let basal = app.descendants(matching: .any)["basalRow"].firstMatch
+        XCTAssertTrue(basal.waitForExistence(timeout: 10))
+        XCTAssertTrue(((basal.value as? String) ?? "").contains("not reported"))
+    }
+
+    /// Treatment markers on the chart and the 24 h list (ADR 0006, PR B). Synthetic demo treatments.
+    @MainActor
+    func testTreatmentMarkersAndList() throws {
+        for (appearance, flag) in [("light", "-UITestLightMode"), ("dark", "-UITestDarkMode")] {
+            let app = launch([flag])
+            try openTab("Live", in: app)
+            let lane = app.descendants(matching: .any)["treatmentLane"].firstMatch
+            XCTAssertTrue(lane.waitForExistence(timeout: 10))
+            XCTAssertTrue((lane.value as? String)?.contains("Uploaded by Loop") ?? false, "\(String(describing: lane.value))")
+            let row = app.descendants(matching: .any)["bolusListRow"].firstMatch
+            var swipes = 0
+            while !(row.exists && row.isHittable) && swipes < 6 {
+                app.swipeUp()
+                swipes += 1
+            }
+            attach(app, name: "\(appearance)-live-loop-section")
+            row.tap()
+            XCTAssertTrue(app.navigationBars["Boluses and carbs"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Bolus 4.0 U")).firstMatch.waitForExistence(timeout: 5))
+            XCTAssertTrue(app.descendants(matching: .any)["automaticBolusGroup"].firstMatch.exists)
+            attach(app, name: "\(appearance)-boluses-and-carbs")
+            app.terminate()
+        }
+    }
+
     /// One Live screenshot per demo state, in light and dark (mock screens 1–3).
     @MainActor
     func testLiveScenarios() throws {
