@@ -42,6 +42,10 @@ jobs:
       - name: Package tests (macOS)
         run: swift test --package-path Packages
 
+      # GRDB cache (ADR 0005): Apple platforms only, so it is tested here and not in core-test.
+      - name: Persistence tests (macOS)
+        run: swift test --package-path Persistence
+
       - name: Generate project
         run: |
           xcodegen --version

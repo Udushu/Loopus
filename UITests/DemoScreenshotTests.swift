@@ -120,11 +120,12 @@ final class DemoScreenshotTests: XCTestCase {
         let app = launch([argument], palette: nil)
         try openTab("Settings", in: app)
         let row = app.descendants(matching: .any)["paletteRow"].firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        XCTAssertTrue(row.waitForExistence(timeout: 20))
         row.tap()
         for id in palettes {
             let button = app.buttons["palette-\(id)"].firstMatch
-            XCTAssertTrue(button.waitForExistence(timeout: 5), "Palette \(id) not found")
+            // Slow CI simulators can take well over 5 s to push the Palette screen.
+            XCTAssertTrue(button.waitForExistence(timeout: 20), "Palette \(id) not found")
             button.tap()
             XCTAssertTrue(button.isSelected, "Palette \(id) not selected")
             attach(app, name: "\(appearance)-palette-\(id)")
