@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased: Phase 0
+## Unreleased: Phase 1
+
+- Phase 1 handover for the coding agent: `docs/phase-1-handover.md` (scope, exit gate, unverified API questions, suggested PR sequence, owner actions, known gaps). `AGENTS.md` now names Phase 1 as the current phase.
+
+## Phase 0 (complete: TestFlight 0.1.0 build 5 installed by the owner)
 
 - Repository structure, `AGENTS.md`, `SPECIFICATION.md` (moved from `requirements.md`).
 - Swift package with `Domain` (units, bands, trends, half-open intervals, freshness), `AnalyticsCore` (deterministic synthetic CGM, gap segmentation, demo band summary, coverage) and `NightscoutClient` (GET-only allowlist policy and enforcing transport; no network calls yet).
