@@ -125,7 +125,7 @@ public final class LoopusDatabase: Sendable {
         }
         if warning != nil { summary.warnings += 1 }
 
-        let eventAt = Self.eventTime(record.json, collection: collection)
+        let eventAt = record.eventAt
         try db.execute(
             sql: """
                 INSERT INTO rawRecord
@@ -186,14 +186,6 @@ public final class LoopusDatabase: Sendable {
         guard var object = json.objectValue else { return json }
         object["identifier"] = .string(id)
         return .object(object)
-    }
-
-    private static func eventTime(_ json: JSONValue, collection: NightscoutCollection) -> Date? {
-        switch collection {
-        case .entries: json["date"]?.dateValue ?? json["dateString"]?.dateValue
-        case .treatments, .devicestatus, .profile:
-            json["created_at"]?.dateValue ?? json["date"]?.dateValue ?? json["startDate"]?.dateValue
-        }
     }
 
     private static func upsert(_ e: EntryDTO, site: SiteID, db: Database) throws {
