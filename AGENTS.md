@@ -4,7 +4,7 @@
 
 ## Current phase
 
-**Phase 0 (infrastructure).** Do not start Phase 1 (real Nightscout connection) until the owner confirms they have installed a TestFlight build on their iPhone. Build one phase at a time, in small PRs.
+**Phase 1 (read-only Nightscout connection, local cache, Live).** Phase 0 is complete: the owner installed TestFlight build 0.1.0 (5) on their iPhone. Start from `docs/phase-1-handover.md`. Do not start Phase 2 until the owner has verified live values from their own Nightscout site on a TestFlight build. Build one phase at a time, in small PRs.
 
 ## Invariants (never break these)
 
