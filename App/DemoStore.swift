@@ -108,8 +108,39 @@ final class DemoStore: LiveDataSource {
                 CarbRecord(id: "demo-c1", at: t(151), grams: 45, absorptionMinutes: 180),
                 CarbRecord(id: "demo-c2", at: t(901), grams: 60, absorptionMinutes: 240),
                 CarbRecord(id: "demo-c3", at: t(1_261), grams: 35, absorptionMinutes: 150),
-            ]
+            ],
+            tempBasals: demoTempBasals,
+            overrides: demoOverrides
         )
+    }
+
+    /// A synthetic profile: five basal rates and one correction range, in the device's time zone.
+    var profile: TherapyProfile? {
+        guard scenario != .noData else { return nil }
+        return TherapyProfile(
+            name: "Synthetic",
+            startAt: generatedAt.addingTimeInterval(-9 * 86_400),
+            timeZone: .current,
+            basal: [(0, 0.8), (6, 1.05), (12, 0.9), (18, 1.1), (22, 0.85)]
+                .map { ScheduleEntry(startSeconds: $0.0 * 3600, value: $0.1) },
+            targets: [ScheduleEntry(startSeconds: 0, value: TargetRange(low: GlucoseValue(mgdL: 100), high: GlucoseValue(mgdL: 110)))]
+        )
+    }
+
+    /// Synthetic temp basals every 5 min for 25 h (a few at zero), and an override in the low state.
+    private var demoTempBasals: [TempBasalRecord] {
+        (0..<300).map { i in
+            let minutesAgo = Double(i * 5 + 2)
+            let wave = 0.95 + 0.75 * sin(Double(i) / 4.3) + 0.35 * sin(Double(i) / 1.7)
+            let rate = i % 37 < 3 ? 0 : (max(0, min(2.6, wave)) * 20).rounded() / 20
+            return TempBasalRecord(id: "demo-t\(i)", start: generatedAt.addingTimeInterval(-minutesAgo * 60), rate: rate, durationMinutes: 30)
+        }
+    }
+
+    private var demoOverrides: [OverrideRecord] {
+        guard scenario == .low else { return [] }
+        return [OverrideRecord(id: "demo-o1", start: generatedAt.addingTimeInterval(-40 * 60), durationMinutes: 90,
+                               name: "Exercise", targetLow: GlucoseValue(mgdL: 140), targetHigh: GlucoseValue(mgdL: 150))]
     }
 
     /// Synthetic Loop and pump status for the demo, or nil when no device status was received.

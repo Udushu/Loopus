@@ -79,6 +79,41 @@ final class DemoScreenshotTests: XCTestCase {
         attach(app, name: "settings-concise-chart")
     }
 
+    /// Basal panel and the Basal, Loop target and Profile rows (ADR 0006, PR C). Synthetic profile.
+    /// The low demo state runs a synthetic "Exercise" override.
+    @MainActor
+    func testBasalTargetAndProfile() throws {
+        for (scenario, flag, appearance) in [("fresh", "-UITestLightMode", "light"), ("low", "-UITestDarkMode", "dark")] {
+            let app = launch([flag, "-UITestScenario", scenario])
+            try openTab("Live", in: app)
+            XCTAssertTrue(app.descendants(matching: .any)["basalPanel"].firstMatch.waitForExistence(timeout: 10))
+            let basal = app.descendants(matching: .any)["basalRow"].firstMatch
+            var swipes = 0
+            while !(basal.exists && basal.isHittable) && swipes < 6 {
+                app.swipeUp()
+                swipes += 1
+            }
+            let basalValue = (basal.value as? String) ?? ""
+            XCTAssertTrue(basalValue.contains("U/h"), basalValue)
+            XCTAssertFalse(basalValue.lowercased().contains("delivered"), basalValue)
+            let target = (app.descendants(matching: .any)["loopTargetRow"].firstMatch.value as? String) ?? ""
+            if scenario == "low" {
+                XCTAssertTrue(target.contains("override Exercise"), target)
+            } else {
+                XCTAssertTrue(target.contains("from the profile"), target)
+            }
+            let profile = (app.descendants(matching: .any)["profileRow"].firstMatch.value as? String) ?? ""
+            XCTAssertTrue(profile.contains("Synthetic"), profile)
+            attach(app, name: "\(appearance)-live-basal-target-\(scenario)")
+            app.terminate()
+        }
+        let app = launch(["-UITestLightMode", "-UITestScenario", "noData"])
+        try openTab("Live", in: app)
+        let basal = app.descendants(matching: .any)["basalRow"].firstMatch
+        XCTAssertTrue(basal.waitForExistence(timeout: 10))
+        XCTAssertTrue(((basal.value as? String) ?? "").contains("not reported"))
+    }
+
     /// Treatment markers on the chart and the 24 h list (ADR 0006, PR B). Synthetic demo treatments.
     @MainActor
     func testTreatmentMarkersAndList() throws {
