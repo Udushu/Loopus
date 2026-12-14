@@ -1,0 +1,204 @@
+import Domain
+import Foundation
+import GRDB
+import NightscoutClient
+import Testing
+@testable import Persistence
+
+/// Synthetic fixtures from `Tests/Fixtures` at the repository root.
+private enum Fixture {
+    static func records(_ name: String, _ collection: NightscoutCollection) throws -> [NightscoutRecord] {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent() // Tests
+            .deletingLastPathComponent() // Persistence
+            .deletingLastPathComponent() // repository
+        let data = try Data(contentsOf: root.appendingPathComponent("Tests/Fixtures/\(name).json"))
+        let json = try JSONValue.parse(data)
+        let array = try #require(json["result"]?.arrayValue)
+        return array.map { NightscoutRecord(collection: collection, json: $0) }
+    }
+}
+
+private let siteA = SiteID(baseURL: URL(string: "https://example.test/ns")!)
+private let siteB = SiteID(baseURL: URL(string: "https://other.example.test")!)
+private let received = Date(timeIntervalSince1970: 1_767_300_000)
+private let dayStart = Date(timeIntervalSince1970: 1_767_225_600) // 2026-01-01T00:00:00Z
+
+private func entry(_ id: String, minute: Int, sgv: Double, modified: Double? = nil, valid: Bool? = nil) -> NightscoutRecord {
+    var o: [String: JSONValue] = [
+        "identifier": .string(id),
+        "date": .number((dayStart.timeIntervalSince1970 + Double(minute) * 60) * 1000),
+        "type": .string("sgv"),
+        "sgv": .number(sgv),
+    ]
+    if let modified { o["srvModified"] = .number(modified) }
+    if let valid { o["isValid"] = .bool(valid) }
+    return NightscoutRecord(collection: .entries, json: .object(o))
+}
+
+@Suite("Local cache (GRDB)")
+struct LoopusDatabaseTests {
+    @Test func ingestsEntriesPage() throws {
+        let db = try LoopusDatabase.inMemory()
+        let summary = try db.ingest(
+            site: siteA, collection: .entries,
+            records: Fixture.records("nightscout-v3-entries-page", .entries), receivedAt: received
+        )
+        #expect(summary.stored == 10)
+        // The record without identifier or _id is keyed by a fingerprint and still usable.
+        #expect(summary.warnings == 5)
+        #expect(summary.fingerprinted == 2)
+        #expect(try db.rawRecordCount(site: siteA, collection: .entries) == 10)
+
+        let samples = try db.glucoseSamples(site: siteA, from: dayStart, to: dayStart.addingTimeInterval(86_400))
+        #expect(samples.count == 5)
+        #expect(samples.prefix(4).map(\.id) == ["syn-e-001", "syn-e-002", "syn-e-003", "syn-oid-004"])
+        #expect(samples[4].id.hasPrefix("fp:"))
+        #expect(samples[0].glucose.mgdL == 120)
+        #expect(samples[0].trend == .flat)
+        #expect(samples[2].trend == .unknown)
+        #expect(try db.latestGlucoseSample(site: siteA)?.id.hasPrefix("fp:") == true)
+    }
+
+    @Test func replayIsIdempotent() throws {
+        let db = try LoopusDatabase.inMemory()
+        let page = try Fixture.records("nightscout-v3-entries-page", .entries)
+        try db.ingest(site: siteA, collection: .entries, records: page, receivedAt: received)
+        let first = try db.glucoseSamples(site: siteA, from: .distantPast, to: .distantFuture)
+        try db.ingest(site: siteA, collection: .entries, records: page, receivedAt: received.addingTimeInterval(60))
+        try db.ingest(site: siteA, collection: .entries, records: Array(page.reversed()), receivedAt: received.addingTimeInterval(120))
+        #expect(try db.glucoseSamples(site: siteA, from: .distantPast, to: .distantFuture) == first)
+        #expect(try db.rawRecordCount(site: siteA, collection: .entries) == 10)
+    }
+
+    @Test func newerEditReplacesOlderEditIsIgnored() throws {
+        let db = try LoopusDatabase.inMemory()
+        try db.ingest(site: siteA, collection: .entries, records: [entry("e1", minute: 0, sgv: 100, modified: 2000)], receivedAt: received)
+        let older = try db.ingest(site: siteA, collection: .entries, records: [entry("e1", minute: 0, sgv: 90, modified: 1000)], receivedAt: received)
+        #expect(older.skippedOlder == 1)
+        #expect(try db.latestGlucoseSample(site: siteA)?.glucose.mgdL == 100)
+
+        try db.ingest(site: siteA, collection: .entries, records: [entry("e1", minute: 0, sgv: 110, modified: 3000)], receivedAt: received)
+        #expect(try db.latestGlucoseSample(site: siteA)?.glucose.mgdL == 110)
+    }
+
+    @Test func editToInvalidRemovesDerivedRow() throws {
+        let db = try LoopusDatabase.inMemory()
+        try db.ingest(site: siteA, collection: .entries, records: [entry("e1", minute: 0, sgv: 100)], receivedAt: received)
+        try db.ingest(site: siteA, collection: .entries, records: [entry("e1", minute: 0, sgv: 0)], receivedAt: received)
+        #expect(try db.latestGlucoseSample(site: siteA) == nil)
+        #expect(try db.rawRecordCount(site: siteA, collection: .entries) == 1)
+    }
+
+    @Test func onlyExplicitDeletionRemovesData() throws {
+        let db = try LoopusDatabase.inMemory()
+        try db.ingest(site: siteA, collection: .entries, records: [entry("e1", minute: 0, sgv: 100), entry("e2", minute: 5, sgv: 105)], receivedAt: received)
+        // A short or empty page is not evidence of deletion.
+        try db.ingest(site: siteA, collection: .entries, records: [], receivedAt: received)
+        #expect(try db.glucoseSamples(site: siteA, from: .distantPast, to: .distantFuture).count == 2)
+
+        let summary = try db.ingest(site: siteA, collection: .entries, records: [entry("e1", minute: 0, sgv: 100, modified: 5000, valid: false)], receivedAt: received)
+        #expect(summary.deleted == 1)
+        #expect(try db.glucoseSamples(site: siteA, from: .distantPast, to: .distantFuture).map(\.id) == ["e2"])
+        #expect(try db.rawRecordCount(site: siteA, collection: .entries) == 2)
+    }
+
+    @Test func queriesAreHalfOpen() throws {
+        let db = try LoopusDatabase.inMemory()
+        try db.ingest(site: siteA, collection: .entries, records: [entry("a", minute: 0, sgv: 100), entry("b", minute: 5, sgv: 100)], receivedAt: received)
+        let s = try db.glucoseSamples(site: siteA, from: dayStart, to: dayStart.addingTimeInterval(300))
+        #expect(s.map(\.id) == ["a"])
+    }
+
+    @Test func deviceStatusKeepsMissingAsNil() throws {
+        let db = try LoopusDatabase.inMemory()
+        try db.ingest(site: siteA, collection: .devicestatus, records: Fixture.records("nightscout-v3-devicestatus-page", .devicestatus), receivedAt: received)
+
+        let latest = try #require(try db.latestDeviceSnapshot(site: siteA))
+        #expect(latest.sourceID == "syn-ds-003")
+        #expect(!latest.hasLoop)
+        #expect(!latest.hasPump)
+        #expect(latest.iob == nil)
+        #expect(latest.device == "synthetic-uploader")
+
+        let prediction = try #require(try db.prediction(site: siteA, snapshotID: "syn-ds-001"))
+        #expect(prediction.valuesMgdL == [120, 118, 116, 115, 114, 112])
+        #expect(prediction.interval == 300)
+        #expect(prediction.points.last?.at == prediction.startAt.addingTimeInterval(25 * 60))
+        #expect(try db.prediction(site: siteA, snapshotID: "syn-ds-002") == nil)
+    }
+
+    @Test func deviceSnapshotRoundTrip() throws {
+        let db = try LoopusDatabase.inMemory()
+        let records = try Fixture.records("nightscout-v3-devicestatus-page", .devicestatus)
+        try db.ingest(site: siteA, collection: .devicestatus, records: [records[0]], receivedAt: received)
+        let s = try #require(try db.latestDeviceSnapshot(site: siteA))
+        #expect(s.hasLoop && s.hasPump)
+        #expect(s.iob == -0.35)
+        #expect(s.cob == 12.5)
+        #expect(s.eventualGlucose == GlucoseValue(mgdL: 112))
+        #expect(s.enactedRate == 0.4)
+        #expect(s.enactedReceived == true)
+        #expect(s.reservoir == 85.5)
+        #expect(s.batteryPercent == 60)
+        #expect(s.batteryVoltage == nil)
+        #expect(s.suspended == false)
+        #expect(s.pumpModel == "S1")
+
+        try db.ingest(site: siteA, collection: .devicestatus, records: [records[1]], receivedAt: received)
+        let failed = try #require(try db.latestDeviceSnapshot(site: siteA))
+        #expect(failed.hasLoop && !failed.hasPump)
+        #expect(failed.iob == nil && failed.cob == nil && failed.eventualGlucose == nil)
+        #expect(failed.failureReason == "Synthetic failure")
+    }
+
+    @Test func sitesAreIsolated() throws {
+        let db = try LoopusDatabase.inMemory()
+        try db.ingest(site: siteA, collection: .entries, records: [entry("same-id", minute: 0, sgv: 100)], receivedAt: received)
+        try db.ingest(site: siteB, collection: .entries, records: [entry("same-id", minute: 0, sgv: 200)], receivedAt: received)
+        #expect(try db.latestGlucoseSample(site: siteA)?.glucose.mgdL == 100)
+        #expect(try db.latestGlucoseSample(site: siteB)?.glucose.mgdL == 200)
+
+        try db.save(SyncState(site: siteA, collection: .entries))
+        try db.deleteAll(site: siteA)
+        #expect(try db.latestGlucoseSample(site: siteA) == nil)
+        #expect(try db.rawRecordCount(site: siteA, collection: .entries) == 0)
+        #expect(try db.syncState(site: siteA, collection: .entries) == nil)
+        #expect(try db.latestGlucoseSample(site: siteB)?.glucose.mgdL == 200)
+    }
+
+    @Test func checkpointIsSavedWithThePage() throws {
+        let db = try LoopusDatabase.inMemory()
+        var state = SyncState(site: siteA, collection: .entries)
+        state.newestEventAt = dayStart
+        state.backfillCursor = dayStart.addingTimeInterval(-86_400)
+        state.lastSuccessAt = received
+        state.lastError = nil
+        try db.ingest(site: siteA, collection: .entries, records: [entry("e1", minute: 0, sgv: 100)], receivedAt: received, checkpoint: state)
+        let loaded = try #require(try db.syncState(site: siteA, collection: .entries))
+        #expect(loaded == state)
+        #expect(try db.syncState(site: siteA, collection: .devicestatus) == nil)
+    }
+
+    @Test func siteIDNormalisesTheBaseURL() {
+        let a = SiteID(baseURL: URL(string: "https://Example.test/ns/")!)
+        #expect(a == siteA)
+        #expect(a != SiteID(baseURL: URL(string: "https://example.test/other")!))
+        #expect(a != SiteID(baseURL: URL(string: "https://example.test:8443/ns")!))
+        #expect(!a.rawValue.contains("example"))
+    }
+
+    @Test func onDiskCacheIsExcludedFromBackupAndCanBeEmptied() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("loopus-test-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let db = try LoopusDatabase.open(directory: dir)
+        try db.ingest(site: siteA, collection: .entries, records: [entry("e1", minute: 0, sgv: 100)], receivedAt: received)
+        #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent("cache.sqlite").path))
+        let values = try dir.resourceValues(forKeys: [.isExcludedFromBackupKey])
+        #expect(values.isExcludedFromBackup == true)
+
+        try db.deleteEverything()
+        #expect(try db.latestGlucoseSample(site: siteA) == nil)
+        #expect(try db.rawRecordCount(site: siteA, collection: .entries) == 0)
+    }
+}

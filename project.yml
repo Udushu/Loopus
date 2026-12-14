@@ -14,6 +14,8 @@ settings:
 packages:
   LoopusPackages:
     path: Packages
+  Persistence:
+    path: Persistence
 targets:
   Loopus:
     type: application
@@ -30,6 +32,10 @@ targets:
         product: AnalyticsCore
       - package: LoopusPackages
         product: DesignSystem
+      - package: LoopusPackages
+        product: NightscoutClient
+      - package: Persistence
+        product: Persistence
     info:
       path: App/Info.plist
       properties:
