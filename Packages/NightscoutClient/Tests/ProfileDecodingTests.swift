@@ -20,7 +20,7 @@ struct ProfileDecodingTests {
     @Test func activeProfileIsNewestNotInTheFuture() throws {
         let p = try #require(ProfileDecoding.active(try records(), now: dayStart))
         #expect(p.name == "Synthetic school")
-        #expect(p.timeZone?.identifier == "UTC")
+        #expect(p.timeZone?.secondsFromGMT() == 0) // Linux reports "UTC" as "GMT"
         let older = try #require(ProfileDecoding.active(try records(), now: Date(timeIntervalSince1970: 1_766_664_000))) // 2025-12-25
         #expect(older.name == "Default")
         #expect(older.target(at: dayStart)?.low.mgdL == 100)
