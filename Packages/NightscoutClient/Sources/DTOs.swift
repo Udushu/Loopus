@@ -68,6 +68,17 @@ public struct NightscoutRecord: Sendable, Hashable {
         self.serverModified = json["srvModified"]?.dateValue
         self.isDeleted = json["isValid"]?.boolValue == false
     }
+
+    /// Event time used for date windows: `date` for entries, `created_at` for the other collections
+    /// (docs/nightscout-api-mapping.md §3), with the documented fallbacks.
+    public var eventAt: Date? {
+        switch collection {
+        case .entries:
+            json["date"]?.dateValue ?? json["dateString"]?.dateValue
+        case .treatments, .devicestatus, .profile:
+            json["created_at"]?.dateValue ?? json["date"]?.dateValue ?? json["startDate"]?.dateValue
+        }
+    }
 }
 
 // MARK: - Entries

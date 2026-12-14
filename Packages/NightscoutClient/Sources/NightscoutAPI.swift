@@ -71,6 +71,13 @@ public struct SearchQuery: Sendable, Hashable {
     }
 }
 
+/// Anything that can serve v3 SEARCH pages: `NightscoutAPI`, or a fake server in tests.
+public protocol NightscoutReading: Sendable {
+    func search(_ collection: NightscoutCollection, _ query: SearchQuery) async throws -> [NightscoutRecord]
+}
+
+extension NightscoutAPI: NightscoutReading {}
+
 /// Read-only Nightscout API v3 client. Every request goes through `PolicyEnforcingTransport`;
 /// authenticated requests carry the bearer from the token exchange, with one retry after a 401.
 /// All thrown errors are `NightscoutError`.

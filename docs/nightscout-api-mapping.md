@@ -46,7 +46,11 @@ The decoder also accepts a bare JSON array. That way a server that drops the env
 | `<field>$<op>=<v>` | `eq ne gt gte lt lte in nin re` | [swagger] `filterParams` |
 | Date filters | `date`, `created_at`, `srvModified`, `srvCreated` accept epoch ms, epoch s or ISO 8601 | [swagger] `filterParams` |
 
-Paging plan (PR 4): use `date$gte` / `date$lt` windows with `sort=date` and `limit`. Inside a window, page with `skip` until a page is shorter than `limit`. Timestamps alone are not unique, so upserts key on `identifier`. A short page only ends the window; it is never evidence of a deletion.
+Paging (`Persistence/Sources/SyncEngine.swift`):
+- **Windows:** each window is `date$gte` / `date$lt` (or `created_at` for the other collections) with `sort=<date field>` and `limit`.
+- **Next page:** it starts at the newest time of the previous page, inclusive. Equal timestamps across a page boundary are therefore fetched again, not lost; upserts key on `identifier`, so the repeats are harmless.
+- **Full page of ties:** only when a whole page shares one timestamp does `skip` move past it. That case relies on the server keeping a stable order among equal times (**to verify on device**). v3 has no secondary sort key.
+- **Short pages:** a short page only ends the window. It is never evidence of a deletion.
 
 ## 4. Record identity and modification time
 
@@ -65,7 +69,7 @@ Whether every document on a given site has `identifier` is **to verify on device
 
 - `GET /api/v3/{collection}/history/{lastModified}` (epoch ms, exclusive "greater than") returns every insertion, update and deletion since that time. Deletions come back as `isValid: false`. [swagger]
 - For documents not written through v3, `srvModified` is taken from `date` (entries) or `created_at` (other collections). [swagger]
-- Loopus has not allowlisted HISTORY yet. PR 4 (sync) decides whether to use it. Each path is a new allowlist entry with its own matcher and tests.
+- **Decision (PR 4): HISTORY is not used in Phase 1.** Incremental sync re-reads an overlap window (24 h for entries, 48 h for the others), which picks up late arrivals and edits. Deletions are therefore not mirrored: a record deleted on the server stays in the cache until the user deletes local data. HISTORY can be added later as its own allowlist entry, with its own matcher and tests.
 
 ## 6. Entries (glucose)
 
@@ -117,4 +121,4 @@ The swagger mentions `API3_AUTOPRUNE_<COLLECTION>`, which is off unless set and 
 | `/api/v1/status` | yes | Phase 0 |
 | `/api/v2/authorization/request/{token}` | yes (own matcher) | Phase 1 PR 1 |
 | `/api/v3/version`, `/api/v3/status`, `/api/v3/lastModified` | yes | Phase 1 PR 2 |
-| `/api/v3/{collection}/history/{ms}` | no (decided in PR 4) | — |
+| `/api/v3/{collection}/history/{ms}` | no (not used in Phase 1) | — |
