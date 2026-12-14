@@ -51,6 +51,23 @@ final class DemoScreenshotTests: XCTestCase {
     }
 
     @MainActor
+    func testStaleReadingHasNoTrend() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-UITestLightMode", "-UITestScenario", "stale"]
+        app.launch()
+        try openTab("Live", in: app)
+        let header = app.descendants(matching: .any)["currentGlucose"].firstMatch
+        XCTAssertTrue(header.waitForExistence(timeout: 10))
+        for word in ["Rising", "Falling", "Steady", "Trend unknown"] {
+            XCTAssertFalse(header.label.contains(word), "Stale header must not state a trend: \(header.label)")
+        }
+        let freshness = app.descendants(matching: .any)["freshness"].firstMatch
+        XCTAssertTrue(freshness.exists)
+        XCTAssertTrue(freshness.label.contains("Older than 15 min"), freshness.label)
+        attach(app, name: "live-stale")
+    }
+
+    @MainActor
     private func runTour(appearance: String, extraArguments: [String]) throws {
         let app = XCUIApplication()
         app.launchArguments += extraArguments
