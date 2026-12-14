@@ -33,7 +33,8 @@ struct ConnectionForm: View {
     var body: some View {
         Form {
             Section {
-                TextField("https://your-site.example", text: $siteText)
+                // Verbatim: a string literal is a LocalizedStringKey, whose Markdown turns the URL into a blue link.
+                TextField("Nightscout address", text: $siteText, prompt: Text(verbatim: "https://your-site.example"))
                     .keyboardType(.URL)
                     .textContentType(.URL)
                     .textInputAutocapitalization(.never)
