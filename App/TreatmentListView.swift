@@ -81,6 +81,8 @@ struct TreatmentListView: View {
         }
         .plateList()
         .navigationTitle("Boluses and carbs")
+        // Live hides its title bar; this pushed screen shows one for the back button.
+        .toolbar(.visible, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("treatmentList")
     }

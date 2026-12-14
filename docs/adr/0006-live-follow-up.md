@@ -31,6 +31,11 @@ The owner installed the Phase 1 TestFlight build and connected their own Nightsc
 - **Loop target row**: the correction range now, with its source (the profile schedule, or an override by name with its end time). It is not drawn on the chart, so it is never mixed up with your range or the standard bands.
 - **Profile row**: the active profile's name and start time, or "No active profile found on the site".
 
+### Owner feedback on the first build (2026-12-14)
+- **Hour labels sit directly under the glucose plot, and the treatment markers directly under the hour labels**, so both the curve and a marker are next to the time scale. The basal panel follows the markers. (The first try put the markers between the plot and the hour labels; the owner found the times too far from the curve.) A marker's label is drawn only where it clears the next marker in its row; in a cluster the last marker carries the label, and a tap shows any marker's amount.
+- **The forecast takes at most a third of the plot width**: the chart shows the forecast up to half the window past now (1.5 h in the 3 h view, 3 h in the 6 h view). When the forecast is cut, its label names the time of the drawn end ("Loop forecast 5.6 at 17:40"). Loop's last forecast value stays in the Eventual cell.
+- **No title bar on Live.** Live is the expected state, so the screen does not say "Live". Only a problem gets a note at the top: offline, a failed refresh, or a stale reading. The demo marker and the demo state menu move into the content in demo mode.
+
 ## Consequences
 - SPECIFICATION.md §2 gains L04 (range status), L05 (Loop target and profile) and L06 (concise chart), and L02/L03 name the basal panel and the treatment list.
 - Field guide §6 and §7.1 describe the status line, the concise chart, the basal panel, and the toolbar without a refresh button.

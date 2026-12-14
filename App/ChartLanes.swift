@@ -86,16 +86,22 @@ struct TreatmentLane: View {
 
     private let carbRow: CGFloat = 9
     private let bolusRow: CGFloat = 25
-    private let labelFont = Font.system(size: 10, weight: .semibold)
+    private let labelFont = Font.system(size: 11, weight: .semibold)
 
     var body: some View {
         Canvas { context, size in
             var lastEnd: [CGFloat] = [-.infinity, -.infinity]
+            // Marker positions per row. A label is drawn only where it clears the next marker, so in a
+            // cluster the last marker carries the label. Tap a marker for its amount.
+            let carbXs = carbs.map { plot.x($0.at, start: start, end: end) }.filter(plot.contains).sorted()
+            let bolusXs = boluses.filter { $0.kind != .automatic }
+                .map { plot.x($0.at, start: start, end: end) }.filter(plot.contains).sorted()
             func label(_ s: String, x: CGFloat, row: Int, y: CGFloat) {
                 let text = context.resolve(Text(s).font(labelFont).foregroundStyle(theme.ink))
                 let w = text.measure(in: size).width
                 let x0 = x + 7
-                guard x0 > lastEnd[row] + 4, x0 + w <= size.width else { return }
+                let next = (row == 0 ? carbXs : bolusXs).first { $0 > x + 0.5 }
+                guard x0 > lastEnd[row] + 4, x0 + w <= size.width, x0 + w + 8 < (next ?? .infinity) else { return }
                 // A ground backing keeps automatic-bolus ticks from running through the label.
                 let h = text.measure(in: size).height
                 context.fill(Path(CGRect(x: x0 - 2, y: y - h / 2, width: w + 4, height: h)), with: .color(theme.ground))
