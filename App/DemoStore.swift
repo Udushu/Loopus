@@ -89,6 +89,29 @@ final class DemoStore: LiveDataSource {
 
     var isOffline: Bool { scenario == .offline }
 
+    /// Synthetic treatments, shaped like Loop's uploads: a breakfast with carbs and a manual bolus,
+    /// a later manual bolus, one bolus of unknown type, and automatic boluses. No data, no treatments.
+    var treatments: TreatmentLog {
+        guard scenario != .noData else { return .empty }
+        let t = { (minutesAgo: Double) in self.generatedAt.addingTimeInterval(-minutesAgo * 60) }
+        let auto = [140.0, 128, 118, 95, 80, 62, 48, 33, 12, 7, 300, 290, 276, 262, 600, 610, 1_000, 1_200]
+            .enumerated()
+            .map { BolusRecord(id: "demo-auto-\($0.offset)", at: t($0.element), units: [0.1, 0.15, 0.2, 0.35][$0.offset % 4], kind: .automatic) }
+        return TreatmentLog(
+            boluses: [
+                BolusRecord(id: "demo-b1", at: t(153), units: 4.0, kind: .manual),
+                BolusRecord(id: "demo-b2", at: t(21), units: 1.0, kind: .manual),
+                BolusRecord(id: "demo-b3", at: t(446), units: 0.6, kind: .unknown),
+                BolusRecord(id: "demo-b4", at: t(905), units: 5.5, kind: .manual),
+            ] + auto,
+            carbs: [
+                CarbRecord(id: "demo-c1", at: t(151), grams: 45, absorptionMinutes: 180),
+                CarbRecord(id: "demo-c2", at: t(901), grams: 60, absorptionMinutes: 240),
+                CarbRecord(id: "demo-c3", at: t(1_261), grams: 35, absorptionMinutes: 150),
+            ]
+        )
+    }
+
     /// Synthetic Loop and pump status for the demo, or nil when no device status was received.
     /// Values the demo does not have stay nil and show as unavailable, never as zero.
     var deviceStatus: DeviceStatusSummary? {

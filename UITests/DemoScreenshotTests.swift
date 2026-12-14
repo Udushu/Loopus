@@ -79,6 +79,31 @@ final class DemoScreenshotTests: XCTestCase {
         attach(app, name: "settings-concise-chart")
     }
 
+    /// Treatment markers on the chart and the 24 h list (ADR 0006, PR B). Synthetic demo treatments.
+    @MainActor
+    func testTreatmentMarkersAndList() throws {
+        for (appearance, flag) in [("light", "-UITestLightMode"), ("dark", "-UITestDarkMode")] {
+            let app = launch([flag])
+            try openTab("Live", in: app)
+            let lane = app.descendants(matching: .any)["treatmentLane"].firstMatch
+            XCTAssertTrue(lane.waitForExistence(timeout: 10))
+            XCTAssertTrue((lane.value as? String)?.contains("Uploaded by Loop") ?? false, "\(String(describing: lane.value))")
+            let row = app.descendants(matching: .any)["bolusListRow"].firstMatch
+            var swipes = 0
+            while !(row.exists && row.isHittable) && swipes < 6 {
+                app.swipeUp()
+                swipes += 1
+            }
+            attach(app, name: "\(appearance)-live-loop-section")
+            row.tap()
+            XCTAssertTrue(app.navigationBars["Boluses and carbs"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Bolus 4.0 U")).firstMatch.waitForExistence(timeout: 5))
+            XCTAssertTrue(app.descendants(matching: .any)["automaticBolusGroup"].firstMatch.exists)
+            attach(app, name: "\(appearance)-boluses-and-carbs")
+            app.terminate()
+        }
+    }
+
     /// One Live screenshot per demo state, in light and dark (mock screens 1–3).
     @MainActor
     func testLiveScenarios() throws {

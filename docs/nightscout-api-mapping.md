@@ -107,7 +107,17 @@ Eventual glucose is the last value of `loop.predicted.values`. Loop does not upl
 
 ## 8. Treatments and profile
 
-In Phase 1 these are fetched and stored raw, with no interpretation. Their mapping is Phase 3 work and goes into the capability matrix first.
+Both are cached raw (`rawRecord`). Since the Phase 1 follow-up (ADR 0006) Live decodes recent treatments (`TreatmentDecoding`, NightscoutClient) and the newest profile (`ProfileDecoding`, PR C) when it reloads from the cache. The shapes below come from Loop's Nightscout uploader. All of them are **expected, to verify on device**: the owner describes in words what their site sends (`docs/capability-matrix.md`). Fixtures: `nightscout-v3-treatments-page.json`, `nightscout-v3-profile-page.json` (synthetic).
+
+| `eventType` | Fields read | Becomes |
+|---|---|---|
+| "Correction Bolus", "Meal Bolus", "Bolus" and any other type with `insulin` | `insulin` (U; `amount` only for types containing "bolus"), `automatic` (true → automatic, false → manual, absent → type not reported) | Bolus, "uploaded by Loop" |
+| "Carb Correction", "Meal Bolus" and any type with `carbs` | `carbs` (g), `absorptionTime` (min) | Carbs |
+| "Temp Basal" | `rate`, else `absolute` (U/h); `duration` (min; 0 cancels) | Temp basal, "set by Loop" |
+| "Suspend Pump" / "Resume Pump" | time only | Pump suspended / resumed |
+| "Temporary Override" | `reason` (name), `duration` (min) or `durationType: "indefinite"`, `correctionRange` [low, high] with `units` | Override and its Loop target |
+
+Rules: the time is `created_at`, else `date`, else `timestamp`. Amounts must be numbers (strings are not coerced). Zero or missing insulin or carbs give no event, never a zero. A zero temp basal is a real value and is kept. Unknown types stay raw and are ignored. Units for overrides and profiles: "mg/dl" or "mmol"; when absent, values up to 30 are read as mmol/L.
 
 ## 9. Retention
 

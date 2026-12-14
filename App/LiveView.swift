@@ -23,6 +23,7 @@ struct LiveView: View {
                         }
                         .pickerStyle(.segmented)
                         LoopStrips(now: now)
+                        TreatmentsRow(now: now)
                     }
                     .padding(.horizontal, 20)
                     .padding(.bottom, 24)
@@ -401,6 +402,10 @@ private struct GlucoseChart: View {
     /// The gap hatching and the chart summary for VoiceOver stay.
     @AppStorage(SettingsKey.conciseChart) private var conciseSetting = false
     private var concise: Bool { conciseSetting || LaunchOptions.conciseChart }
+    /// The plot's horizontal frame, reported by the overlay, so the lanes below share its time axis.
+    @State private var plotX: PlotX?
+    /// The tapped marker, shown in one detail line under the lanes.
+    @State private var selection: ChartSelection?
     let hours: Int
     let now: Date
 
@@ -427,6 +432,10 @@ private struct GlucoseChart: View {
         let yTicks = [inRange.lower, tight.upper, inRange.upper, GlucoseValue(mgdL: 250)]
             .map { $0.value(in: unit) }
             .filter { yDomain.contains($0) }
+        let boluses = store.treatments.boluses(from: start, to: now.addingTimeInterval(60))
+        let carbs = store.treatments.carbs(from: start, to: now.addingTimeInterval(60))
+        let hasTreatments = !boluses.isEmpty || !carbs.isEmpty
+        let lanesBelow = hasTreatments ? TreatmentLane.height : 0
 
         VStack(alignment: .leading, spacing: 8) {
             if samples.isEmpty {
@@ -499,23 +508,40 @@ private struct GlucoseChart: View {
                     .chartOverlay { proxy in
                         ChartAnnotations(proxy: proxy, unit: unit, gaps: gaps,
                                          latest: samples.last, forecastEnd: forecast.last, labelLane: labelLane,
-                                         showsGapLabels: !concise)
+                                         showsGapLabels: !concise, lanesBelow: lanesBelow)
                     }
                     .frame(height: plotHeight + 24)
                     .accessibilityElement()
                     .accessibilityLabel("Glucose chart, last \(hours) hours")
                     .accessibilityValue(summary(samples: samples, gaps: gaps.count, inRange: inRange, tight: tight, unit: unit))
                     .accessibilityIdentifier("glucoseChart")
-                    // Marker lane for gap labels.
+                    // Treatment markers on the plot's time axis (ADR 0006).
+                    if hasTreatments {
+                        Color.clear
+                            .frame(height: TreatmentLane.height)
+                            .overlay {
+                                if let plotX {
+                                    TreatmentLane(boluses: boluses, carbs: carbs, start: start, end: end,
+                                                  plot: plotX, selection: $selection)
+                                }
+                            }
+                    }
+                    // Lane for gap labels.
                     Color.clear.frame(height: gaps.isEmpty || concise ? 0 : 22)
+                }
+                .onPreferenceChange(PlotXKey.self) { value in plotX = value }
+
+                if let selection {
+                    ChartSelectionDetail(selection: selection) { self.selection = nil }
                 }
 
                 if !concise {
-                    ChartLegend(hasForecast: !forecast.isEmpty, hasGaps: !gaps.isEmpty,
+                    ChartLegend(hasForecast: !forecast.isEmpty, hasGaps: !gaps.isEmpty, hasTreatments: hasTreatments,
                                 rangeLabel: inRange.label(in: unit), tightLabel: tight.label(in: unit))
                 }
             }
         }
+        .onChange(of: hours) { selection = nil }
     }
 
     private func makeYDomain(samples: [GlucoseSample], forecast: [ForecastPoint], inRange: UserRange, unit: GlucoseUnit) -> ClosedRange<Double> {
@@ -568,6 +594,8 @@ private struct ChartAnnotations: View {
     let labelLane: CGFloat
     /// False in concise mode: the gaps stay hatched but carry no "No data" label.
     let showsGapLabels: Bool
+    /// Height of the lanes between the chart and the gap labels (treatment markers, basal panel).
+    let lanesBelow: CGFloat
     @Environment(\.theme) private var theme
     @Environment(\.displayScale) private var displayScale
 
@@ -619,6 +647,7 @@ private struct ChartAnnotations: View {
                     }
                 }
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+                .preference(key: PlotXKey.self, value: PlotX(minX: plot.minX, width: plot.width))
             }
         }
         .accessibilityHidden(true)
@@ -652,7 +681,7 @@ private struct ChartAnnotations: View {
         // Gap labels sit in the marker lane below the axis. Newest two at most.
         for gap in gaps.suffix(showsGapLabels ? 2 : 0) {
             guard let r = rect(for: gap, in: plot) else { continue }
-            let labelY = height + 6
+            let labelY = height + lanesBelow + 6
             result.append(Leader(id: "gap-\(gap.start.timeIntervalSince1970)", text: "No data \(gap.minutes) min",
                                  x: r.midX, labelY: labelY, lineFrom: plot.maxY, lineTo: labelY))
         }
@@ -663,6 +692,7 @@ private struct ChartAnnotations: View {
 private struct ChartLegend: View {
     let hasForecast: Bool
     let hasGaps: Bool
+    let hasTreatments: Bool
     let rangeLabel: String
     let tightLabel: String
     @Environment(\.theme) private var theme
@@ -678,14 +708,23 @@ private struct ChartLegend: View {
             item("Range \(rangeLabel)") { theme.range.overlay(Rectangle().strokeBorder(theme.hair)) }
             item("Tight \(tightLabel)") { theme.tight }
         }
+        let markers = Group {
+            if hasTreatments {
+                item("Carbs") { MarkerSwatch(kind: .carbs) }
+                item("Bolus") { MarkerSwatch(kind: .bolus) }
+                item("Automatic bolus") { MarkerSwatch(kind: .automatic) }
+            }
+        }
         ViewThatFits(in: .horizontal) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 14) { lines }
                 HStack(spacing: 14) { areas }
+                HStack(spacing: 14) { markers }
             }
             VStack(alignment: .leading, spacing: 6) {
                 lines
                 areas
+                markers
             }
         }
         .font(.caption)
@@ -698,6 +737,31 @@ private struct ChartLegend: View {
         HStack(spacing: 5) {
             swatch().frame(width: 16, height: 10)
             Text(text).lineLimit(1).fixedSize()
+        }
+    }
+}
+
+/// Legend swatch for a treatment marker, drawn like the lane draws it.
+private struct MarkerSwatch: View {
+    enum Kind { case carbs, bolus, automatic }
+    let kind: Kind
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Canvas { context, size in
+            let x = size.width / 2, y = size.height / 2
+            var p = Path()
+            switch kind {
+            case .carbs:
+                p.move(to: CGPoint(x: x, y: y - 4)); p.addLine(to: CGPoint(x: x + 4, y: y + 3)); p.addLine(to: CGPoint(x: x - 4, y: y + 3)); p.closeSubpath()
+                context.stroke(p, with: .color(theme.ink), lineWidth: 1.2)
+            case .bolus:
+                p.move(to: CGPoint(x: x, y: y + 4)); p.addLine(to: CGPoint(x: x + 4, y: y - 3)); p.addLine(to: CGPoint(x: x - 4, y: y - 3)); p.closeSubpath()
+                context.fill(p, with: .color(theme.ink))
+            case .automatic:
+                p.move(to: CGPoint(x: x, y: y - 4)); p.addLine(to: CGPoint(x: x, y: y + 3))
+                context.stroke(p, with: .color(theme.ink2), style: StrokeStyle(lineWidth: 1.4, lineCap: .round))
+            }
         }
     }
 }

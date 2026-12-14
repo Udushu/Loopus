@@ -59,12 +59,18 @@ What the owner's Nightscout site actually sends, field by field. `docs/nightscou
 
 The Pod cell (expiry) has no documented Loop field yet; it shows "not reported".
 
-## treatments and profile (fetched and stored raw in Phase 1)
+## treatments and profile (decoded for Live since ADR 0006)
 
 | Collection | What to note | Availability | Checked | Notes |
 |---|---|---|---|---|
-| treatments | Event types seen (in words, e.g. "Temp Basal, Correction Bolus, Carb Correction") | unknown | | Used in Phase 3 |
-| profile | Present or absent; one store or several | unknown | | Used in Phase 3 |
+| treatments | Event types seen (in words, e.g. "Temp Basal, Correction Bolus, Carb Correction") | unknown | | Live markers, 24 h list, basal panel |
+| treatments: bolus | Does each bolus have `insulin` and `automatic`? | to verify on device | | Absent `automatic` shows "type not reported" |
+| treatments: carbs | `carbs` and `absorptionTime` present? | to verify on device | | |
+| treatments: temp basal | `rate` or `absolute`, `duration` in minutes? | to verify on device | | Basal row and panel |
+| treatments: suspend / resume | "Suspend Pump" and "Resume Pump" seen? | to verify on device | | |
+| treatments: override | "Temporary Override" with `reason`, `duration`, `correctionRange`? | to verify on device | | Loop target row |
+| profile | Present or absent; one store or several; `defaultProfile`, `startDate` | to verify on device | | Profile row |
+| profile: schedules | `basal`, `target_low`, `target_high` with `timeAsSeconds`; `units`; `timezone` | to verify on device | | Scheduled basal, Loop target |
 
 ## Server behaviour
 

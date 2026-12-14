@@ -110,6 +110,20 @@ struct LoopusDatabaseTests {
         #expect(s.map(\.id) == ["a"])
     }
 
+    @Test func treatmentRecordsReadBackRawAndHalfOpen() throws {
+        let db = try LoopusDatabase.inMemory()
+        let records = try Fixture.records("nightscout-v3-treatments-page", .treatments)
+        try db.ingest(site: siteA, collection: .treatments, records: records, receivedAt: received)
+        let morning = try db.records(site: siteA, collection: .treatments,
+                                     from: dayStart.addingTimeInterval(7 * 3600), to: dayStart.addingTimeInterval(7 * 3600 + 10 * 60))
+        // 07:05 and 07:08 are inside; 07:10 is the excluded end.
+        #expect(morning.map(\.sourceID) == ["syn-tx-006", "syn-tx-001"])
+        #expect(morning[1].json["insulin"]?.doubleValue == 4.0)
+        let newest = try db.latestRecords(site: siteA, collection: .treatments, limit: 2)
+        #expect(newest.map(\.sourceID) == ["syn-tx-017", "syn-tx-015"])
+        #expect(try db.records(site: siteB, collection: .treatments, from: .distantPast, to: .distantFuture).isEmpty)
+    }
+
     @Test func deviceStatusKeepsMissingAsNil() throws {
         let db = try LoopusDatabase.inMemory()
         try db.ingest(site: siteA, collection: .devicestatus, records: Fixture.records("nightscout-v3-devicestatus-page", .devicestatus), receivedAt: received)

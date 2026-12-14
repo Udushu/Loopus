@@ -12,6 +12,8 @@ protocol LiveDataSource: AnyObject {
     var samples: [GlucoseSample] { get }
     var forecast: [ForecastPoint] { get }
     var deviceStatus: DeviceStatusSummary? { get }
+    /// Treatments as uploaded by Loop (boluses, carbs, temp basals, pump events, overrides). Empty when none.
+    var treatments: TreatmentLog { get }
     var connectionDescription: String { get }
     var isOffline: Bool { get }
 }
@@ -77,6 +79,7 @@ final class LiveData {
     var latest: GlucoseSample? { samples.last }
     var forecast: [ForecastPoint] { source.forecast }
     var deviceStatus: DeviceStatusSummary? { source.deviceStatus }
+    var treatments: TreatmentLog { source.treatments }
     var connectionDescription: String { source.connectionDescription }
     var isOffline: Bool { source.isOffline }
     var lastSuccessfulSync: Date? { isDemo ? nil : nightscout.lastSuccessfulSync }
