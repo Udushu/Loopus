@@ -120,7 +120,7 @@ struct LoopusDatabaseTests {
         #expect(morning.map(\.sourceID) == ["syn-tx-006", "syn-tx-001"])
         #expect(morning[1].json["insulin"]?.doubleValue == 4.0)
         let newest = try db.latestRecords(site: siteA, collection: .treatments, limit: 2)
-        #expect(newest.map(\.sourceID) == ["syn-tx-017", "syn-tx-015"])
+        #expect(newest.map(\.sourceID) == ["syn-tx-005", "syn-tx-017"]) // 12:40, then 11:20
         #expect(try db.records(site: siteB, collection: .treatments, from: .distantPast, to: .distantFuture).isEmpty)
     }
 
