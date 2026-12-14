@@ -88,5 +88,7 @@ struct SummaryTests {
         #expect(c.percent == 50)
         #expect(c.isLowConfidence)
         #expect(SampleCoverage(observed: 288, window: 24 * 3600).isLowConfidence == false)
+        #expect(c.missing == 144)
+        #expect(SampleCoverage(observed: 300, window: 24 * 3600).missing == 0)
     }
 }
