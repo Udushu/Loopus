@@ -33,10 +33,11 @@
 ```
 App/                   SwiftUI app (composition, views, demo store)
 Config/                xcconfig; Overrides.xcconfig is git-ignored
-Packages/              One SwiftPM package, three libraries:
+Packages/              One SwiftPM package, four libraries:
   Domain/              units, glucose types, bands, time intervals, clocks
   AnalyticsCore/       pure deterministic calculations (depends only on Domain)
   NightscoutClient/    read-only request policy and transport (depends only on Domain)
+  DesignSystem/        colour tokens, palettes, contrast maths (Foundation only, ADR 0004)
 Persistence/           GRDB cache (Phase 1)
 Tests/Fixtures/        synthetic JSON
 Tests/Integration/     mocked-transport tests (Phase 1)
