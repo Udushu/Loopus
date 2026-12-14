@@ -232,8 +232,10 @@ struct ReportWindowTests {
     @Test func t01DSTDaysAre23And25Hours() {
         let spring = londonDate(2026, 3, 29, 12)
         let autumn = londonDate(2026, 10, 25, 12)
-        #expect(ReportWindow.days(from: spring, through: spring, now: .distantFuture, calendar: london)?.duration == 23 * 3600)
-        #expect(ReportWindow.days(from: autumn, through: autumn, now: .distantFuture, calendar: london)?.duration == 25 * 3600)
+        let springDay: TimeInterval = ReportWindow.days(from: spring, through: spring, now: .distantFuture, calendar: london)?.duration ?? -1
+        let autumnDay: TimeInterval = ReportWindow.days(from: autumn, through: autumn, now: .distantFuture, calendar: london)?.duration ?? -1
+        #expect(springDay == TimeInterval(23 * 3600))
+        #expect(autumnDay == TimeInterval(25 * 3600))
         #expect(ReportWindow.last(1, now: spring, calendar: london).duration == 23 * 3600)
         #expect(ReportWindow.last(1, now: autumn, calendar: london).duration == 25 * 3600)
         let days = ReportWindow.localDays(in: interval(londonDate(2026, 3, 28), londonDate(2026, 3, 31)), calendar: london)
