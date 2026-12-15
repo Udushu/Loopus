@@ -233,7 +233,7 @@ struct MealEntryTests {
 
     @Test func linksOnlyByTheTimeOfEntry() {
         // No entry time: close together is not enough.
-        #expect(pairs(TreatmentLog(boluses: [bolus("b", 300)], carbs: [carb("c", 300)])) == ["b -", "- c"])
+        #expect(pairs(TreatmentLog(boluses: [bolus("b", 300)], carbs: [carb("c", 300)])) == ["- c", "b -"])
         // Two minutes is the limit, and carbs saved after the bolus do not belong to it.
         #expect(pairs(TreatmentLog(boluses: [bolus("b", 302)], carbs: [carb("c", 300, entered: 300)])) == ["b c"])
         #expect(pairs(TreatmentLog(boluses: [bolus("b", 302.1)], carbs: [carb("c", 300, entered: 300)])) == ["- c", "b -"])
