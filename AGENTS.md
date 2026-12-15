@@ -4,7 +4,7 @@
 
 ## Current phase
 
-**Phase 2 (glucose reports, export, AGP).** The owner started Phase 2 on 2026-12-14 and asked for it in one PR (ADR 0007). The Phase 1 follow-up (PRs #18–#22) is merged. The exit gate is green golden tests plus the owner's comparison with Nightscout and Glooko (`docs/validation/external-comparison.md`). Do not start Phase 3 (insulin reporting) until the owner confirms.
+**Phase 3 (insulin reporting, partial).** The owner asked for Phase 3 in one PR on 2026-12-14 (ADR 0008). Phase 2 (PR #23) is merged. The exit gate is the owner's: the Data check and `docs/capability-matrix.md`, then the insulin comparison in `docs/validation/external-comparison.md`. Until then insulin reporting stays labelled partial. Do not start Phase 4 until the owner confirms.
 
 ## Invariants (never break these)
 

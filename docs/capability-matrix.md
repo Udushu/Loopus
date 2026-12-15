@@ -12,6 +12,7 @@ What the owner's Nightscout site actually sends, field by field. `docs/nightscou
 
 1. Connect Loopus to your site with a read-only token (Settings › Nightscout). "Test connection" shows which collections the token can read and the server version.
 2. For each row below, check whether Loopus shows the value on Live (glucose, the strips, the dashed forecast) or "not reported".
+   For treatments and profile, open Insulin › Data check. It counts how many records have each field, on the phone only. Write the answers in words, not the counts.
 3. Write **present**, **sometimes**, **absent** or **unknown** in Availability, the date in Checked, and anything surprising in Notes, in words.
 
 ## Setup
@@ -59,17 +60,22 @@ What the owner's Nightscout site actually sends, field by field. `docs/nightscou
 
 The Pod cell (expiry) has no documented Loop field yet; it shows "not reported".
 
-## treatments and profile (decoded for Live since ADR 0006)
+## treatments and profile (Live since ADR 0006, Insulin since ADR 0008)
 
 | Collection | What to note | Availability | Checked | Notes |
 |---|---|---|---|---|
 | treatments | Event types seen (in words, e.g. "Temp Basal, Correction Bolus, Carb Correction") | unknown | | Live markers, 24 h list, basal panel |
 | treatments: bolus | Does each bolus have `insulin` and `automatic`? | to verify on device | | Absent `automatic` shows "type not reported" |
+| treatments: bolus | `programmed` present? Sometimes above `insulin`? | to verify on device | | Boluses stopped early |
+| treatments: bolus, temp basal | `syncIdentifier` on every record? Repeated uploads? | to verify on device | | Counting each dose once |
+| treatments: temp basal | `amount` present on all, some or none? | to verify on device | | Better than rate × time |
+| treatments: temp basal | `reason` "suspend" seen after a real suspension? | to verify on device | | Suspended time |
 | treatments: carbs | `carbs` and `absorptionTime` present? | to verify on device | | |
 | treatments: temp basal | `rate` or `absolute`, `duration` in minutes? | to verify on device | | Basal row and panel |
 | treatments: suspend / resume | "Suspend Pump" and "Resume Pump" seen? | to verify on device | | |
 | treatments: override | "Temporary Override" with `reason`, `duration`, `correctionRange`? | to verify on device | | Loop target row |
 | profile | Present or absent; one store or several; `defaultProfile`, `startDate` | to verify on device | | Profile row |
+| profile: history | More than one profile? Start date and time zone understood? | to verify on device | | Estimated basal uses the profile in effect then |
 | profile: schedules | `basal`, `target_low`, `target_high` with `timeAsSeconds`; `units`; `timezone` | to verify on device | | Scheduled basal, Loop target |
 
 ## Server behaviour

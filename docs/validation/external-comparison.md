@@ -1,4 +1,8 @@
-# Phase 2 exit gate: external comparison
+# Exit gates: external comparison
+
+Phase 2 (glucose) comes first, Phase 3 (insulin) is at the end.
+
+# Phase 2: glucose
 
 Spec §9 Phase 2 exit gate: "golden tests pass; documented external comparison". The golden tests run in `core-test`. This page is the procedure and the record for the comparison. The owner does it on the phone.
 
@@ -33,6 +37,39 @@ Spec §9 Phase 2 exit gate: "golden tests pass; documented external comparison".
 | CV | | | | | |
 | GMI (14 d only) | — | — | | | |
 | AGP median shape | | | | | |
+
+Checked by: ______ on ______ (date). Loopus build: ______.
+
+Result: ☐ within expected differences ☐ differences explained above ☐ needs investigation (open an issue without real values).
+
+# Phase 3: insulin
+
+Spec §9 Phase 3 exit gate: "actual schema mapping and reconciliation complete; uncertainty visible". Same privacy rule: write differences and reasons, never amounts, dates or screenshots.
+
+## Procedure
+1. Open Insulin › Data check and fill in the treatment and profile rows of `docs/capability-matrix.md`, in words.
+2. Pick 7 whole days that have ended, and then 14, with **Custom**. Use the same days in Glooko or in the pump history.
+3. Compare only days that Loopus shows as complete. For an incomplete day, check that the reason is true.
+4. Write the difference as Loopus minus the other tool, in percent.
+
+## Expected differences
+- **Scheduled basal.** Loop does not upload it. Loopus estimates it from the profile; the pump history has the real amount.
+- **Unknown time.** A complete day can have up to 5% of its basal unknown. That part is not added, so Loopus can be slightly low.
+- **Rounding.** Pumps give basal in small steps. Rate × time does not.
+- **Automatic and manual.** Other tools can split boluses in another way, or count automatic boluses as basal. Compare the total first.
+- **Unfinished doses.** A dose uploaded while it was running can have its programmed amount.
+- **Day limits.** Loopus uses local days in the phone's time zone.
+
+## Record
+
+| Metric | 7 d diff | 14 d diff | Reason, if more than expected |
+|---|---|---|---|
+| Total per day | | | |
+| Basal per day | | | |
+| Bolus per day | | | |
+| Number of boluses | | | |
+| Suspended time | | | |
+| Carbs logged | | | |
 
 Checked by: ______ on ______ (date). Loopus build: ______.
 

@@ -179,7 +179,12 @@ struct BasalReconstructionTests {
     }
 
     @Test func segmentsTouchAndCoverTheWindow() {
-        let temps = (0..<40).map { temp("t\($0)", Double($0 * 7), rate: Double($0 % 3), minutes: 30, suspend: $0 % 11 == 5) }
+        var temps: [TempBasalRecord] = []
+        for i in 0..<40 {
+            let rate = Double(i % 3)
+            let isSuspend = i % 11 == 5
+            temps.append(temp("t\(i)", Double(i * 7), rate: rate, minutes: 30, suspend: isSuspend))
+        }
         let window = span(at(3), at(400))
         let b = BasalReconstruction(inputs: inputs(TreatmentLog(tempBasals: temps), window), interval: window)
         #expect(b.segments.first?.start == window.start)

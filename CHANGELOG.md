@@ -1,6 +1,18 @@
 # Changelog
 
-## Unreleased: Phase 2
+## Unreleased: Phase 3 (partial insulin reporting)
+
+- Insulin reports in one PR (owner request, ADR 0008; spec I01, I02, §6.2). Partial reporting: the owner's schema check and comparison are still to do.
+  - Insulin tab: daily average over complete days, basal and bolus split, a tile per day, boluses by kind, and how much of the basal is known. An incomplete day shows its known part and the reason, never a total.
+  - Detail screens: scheduled vs reconstructed basal, hourly insulin, units per kg with weights you enter, definitions, and a Data check that counts which fields your records have.
+  - `AnalyticsCore`: `BasalReconstruction` (`insulin.basal` v1) and `InsulinReport` (`insulin.report` v1). Golden tests I01–I05, T01 and T02.
+  - `NightscoutClient`: reads Loop's suspensions, `amount`, `programmed` and `syncIdentifier`; counts repeated uploads once; keeps boluses without an amount as unknown; reads profile history and `ETC/GMT±N` time zones.
+  - `Persistence`: Loop activity query, and one extra GET for the newest profile older than the sync window.
+  - Weights stay on the phone in a protected file, outside backups and exports.
+- Fixed: Live now shows a suspension uploaded by Loop as a suspension, not as a zero temp basal.
+- Fixed: the next scheduled basal change was an hour off on a clock-change day.
+
+## Phase 2 (merged, PR #23)
 
 - Glucose reports, AGP and CSV export in one PR (owner decision, ADR 0007; spec R01, R02, §6.1).
   - `AnalyticsCore`: `GlucoseTimeline` (readings up to 10 min apart joined by straight lines, cut at the window edges, never extrapolated; equal timestamps counted once). `GlucoseReport` (`glucose.report` v1: coverage, five standard bands with exact crossing times, your range and your tight range, duration-weighted mean, SD and CV, and GMI only for 14+ days with 70%+ coverage). `GlucoseReportComparison`. `ReportWindow` (1/3/7/14/30/90 days and custom whole days; DST days are 23 or 25 h). `AGP` (`glucose.agp` v1: 5-minute local slots, type 7 percentiles, at least 5 days per slot, DST rules). `HourlyDistribution`, `WeekdayWeekendSplit`, `DailyTrace`. `CSVExport` (RFC 4180, formula guard, no "delivered", no totals, no site address). The Phase 0 `SampleBandSummary` and `SampleCoverage` are removed.
