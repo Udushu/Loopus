@@ -162,6 +162,44 @@ struct LoopusDatabaseTests {
         #expect(try db.prediction(site: siteA, snapshotID: "syn-ds-002") == nil)
     }
 
+    @Test func forecastsUseTheLoopTimeAndTheWindow() throws {
+        let db = try LoopusDatabase.inMemory()
+        let iso = ISO8601DateFormatter()
+        func status(_ id: String, _ minute: Double, loopMinute: Double?, values: [Double]?) -> NightscoutRecord {
+            let at = dayStart.addingTimeInterval(minute * 60)
+            var loop: [String: JSONValue] = ["iob": .object(["iob": .number(1)])]
+            if let loopMinute { loop["timestamp"] = .string(iso.string(from: dayStart.addingTimeInterval(loopMinute * 60))) }
+            if let values {
+                loop["predicted"] = .object(["startDate": .string(iso.string(from: at)), "values": .array(values.map { .number($0) })])
+            }
+            return NightscoutRecord(collection: .devicestatus, json: .object([
+                "identifier": .string(id), "created_at": .string(iso.string(from: at)), "loop": .object(loop),
+            ]))
+        }
+        try db.ingest(site: siteA, collection: .devicestatus, records: [
+            status("b", 5, loopMinute: 4, values: (0..<72).map { 100 + Double($0) }),
+            status("a", 0, loopMinute: nil, values: [120, 118.5]),
+            status("none", 10, loopMinute: 10, values: nil),
+            status("end", 15, loopMinute: 15, values: [120]),
+        ], receivedAt: received)
+        let f = try db.forecasts(site: siteA, from: dayStart, to: dayStart.addingTimeInterval(900))
+        #expect(f.map(\.id) == ["a", "b"])
+        #expect(f[0].issuedAt == dayStart)
+        #expect(f[0].valuesMgdL == [120, 118.5])
+        #expect(f[1].issuedAt == dayStart.addingTimeInterval(240))
+        #expect(f[1].startAt == dayStart.addingTimeInterval(300))
+        #expect(f[1].interval == 300)
+        #expect(f[1].valuesMgdL == (0..<30).map { 100 + Double($0) })
+        #expect(try db.forecasts(site: siteB, from: dayStart, to: .distantFuture).isEmpty)
+    }
+
+    @Test func leadingValuesReadsOnlyNumbers() {
+        #expect(LoopusDatabase.leadingValues("[1,2.5,-3]", 30) == [1, 2.5, -3])
+        #expect(LoopusDatabase.leadingValues("[1,2.5,-3]", 2) == [1, 2.5])
+        #expect(LoopusDatabase.leadingValues("[]", 30).isEmpty)
+        #expect(LoopusDatabase.leadingValues("[1,null]", 30).isEmpty)
+    }
+
     @Test func deviceSnapshotRoundTrip() throws {
         let db = try LoopusDatabase.inMemory()
         let records = try Fixture.records("nightscout-v3-devicestatus-page", .devicestatus)

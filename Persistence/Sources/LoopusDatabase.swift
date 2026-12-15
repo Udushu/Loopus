@@ -348,6 +348,45 @@ public final class LoopusDatabase: Sendable {
         }
     }
 
+    /// Loop's forecasts uploaded in `[start, end)`, oldest first. Only the first `maxValues` values are read
+    /// (30 values are 145 minutes), because 90 days hold about 26,000 forecasts.
+    public func forecasts(site: SiteID, from start: Date, to end: Date, maxValues: Int = 30) throws -> [LoopForecast] {
+        try writer.read { db in
+            var result: [LoopForecast] = []
+            let rows = try Row.fetchCursor(
+                db,
+                sql: """
+                    SELECT s.sourceID, s.createdAt, s.loopAt, p.startAt, p.intervalSeconds, p.valuesJSON
+                    FROM deviceSnapshot s JOIN prediction p ON p.site = s.site AND p.snapshotID = s.sourceID
+                    WHERE s.site = ? AND s.createdAt >= ? AND s.createdAt < ?
+                    ORDER BY s.createdAt, s.sourceID
+                    """,
+                arguments: [site.rawValue, start.timeIntervalSince1970, end.timeIntervalSince1970]
+            )
+            while let row = try rows.next() {
+                let values = Self.leadingValues(row["valuesJSON"], maxValues)
+                guard !values.isEmpty else { continue }
+                let createdAt: Double = row["createdAt"]
+                let loopAt: Double? = row["loopAt"]
+                result.append(LoopForecast(
+                    id: row["sourceID"],
+                    issuedAt: Date(timeIntervalSince1970: loopAt ?? createdAt),
+                    startAt: Date(timeIntervalSince1970: row["startAt"]),
+                    interval: row["intervalSeconds"],
+                    valuesMgdL: values
+                ))
+            }
+            return result
+        }
+    }
+
+    /// The first numbers of a JSON array of numbers, as written by this class. Empty when one cannot be read.
+    static func leadingValues(_ json: String, _ count: Int) -> [Double] {
+        let parts = json.drop { $0 == "[" }.split(separator: ",", maxSplits: count).prefix(count)
+        let values = parts.compactMap { Double($0.prefix { $0 != "]" }.trimmingCharacters(in: .whitespaces)) }
+        return values.count == parts.count ? values : []
+    }
+
     /// Raw records of a collection with an event time in `[start, end)`, oldest first, without
     /// deleted ones. Treatments and profiles are kept only raw; callers decode them.
     public func records(site: SiteID, collection: NightscoutCollection, from start: Date, to end: Date) throws -> [NightscoutRecord] {
