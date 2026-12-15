@@ -3,7 +3,7 @@ import Foundation
 
 /// Decodes a Nightscout profile record into the active therapy profile (docs/nightscout-api-mapping.md §8).
 /// Expected shape, to verify on device:
-/// `{ defaultProfile, startDate, units, store: { name: { basal, target_low, target_high, timezone, units } } }`,
+/// `{ defaultProfile, startDate, units, store: { name: { basal, target_low, target_high, sens, carbratio, timezone, units } } }`,
 /// schedule entries `{ time: "HH:MM", timeAsSeconds, value }`.
 /// Returns nil when the record has no usable store. A schedule that does not parse stays empty,
 /// so its value shows as not reported, never as zero.
@@ -33,8 +33,16 @@ public enum ProfileDecoding {
                                          value: TargetRange(low: .from(low.value, unit), high: .from(high.value, unit))))
         }
 
+        let sens = schedule(body["sens"]).filter { $0.value > 0 }
+        // A sensitivity in mmol/L can be higher than a target, so the text unit or the targets decide.
+        let sensUnit = lows.isEmpty && highs.isEmpty ? GlucoseUnitParsing.unit(unitText, sample: sens.map(\.value).max() ?? 0) : unit
+        let sensitivities = sens.map { ScheduleEntry(startSeconds: $0.seconds, value: GlucoseValue.from($0.value, sensUnit)) }
+        let carbRatios = schedule(body["carbratio"]).filter { $0.value > 0 && $0.value < 1000 }
+            .map { ScheduleEntry(startSeconds: $0.seconds, value: $0.value) }
+
         let startAt = json["startDate"]?.dateValue ?? record.eventAt
-        return TherapyProfile(name: String(name.prefix(40)), startAt: startAt, timeZone: timeZone, basal: basal, targets: targets)
+        return TherapyProfile(name: String(name.prefix(40)), startAt: startAt, timeZone: timeZone, basal: basal, targets: targets,
+                              sensitivities: sensitivities, carbRatios: carbRatios)
     }
 
     /// The profile in effect at `now`: the newest record whose start is not in the future.

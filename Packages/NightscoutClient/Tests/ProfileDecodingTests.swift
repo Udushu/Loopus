@@ -61,6 +61,17 @@ struct ProfileDecodingTests {
         #expect(ProfileDecoding.timeZone("America/New_York") != nil)
     }
 
+    @Test func sensitivityAndCarbRatioKeepTheirUnits() throws {
+        let p = try #require(ProfileDecoding.active(try records(), now: dayStart))
+        #expect(p.sensitivities.count == 1)
+        #expect(abs((p.sensitivities.first?.value.mmolL ?? 0) - 3.0) < 1e-9)
+        #expect(p.carbRatios.map(\.value) == [12, 14])
+        #expect(p.carbRatios.map(\.startSeconds) == [0, 39_600])
+        // Not uploaded: empty, never zero.
+        let older = try #require(ProfileDecoding.active(try records(), now: Date(timeIntervalSince1970: 1_766_664_000)))
+        #expect(older.sensitivities.isEmpty && older.carbRatios.isEmpty)
+    }
+
     @Test func recordWithoutStoreGivesNothing() throws {
         let missing = try records().first { $0.sourceID == "syn-p-004" }
         #expect(ProfileDecoding.profile(try #require(missing)) == nil)

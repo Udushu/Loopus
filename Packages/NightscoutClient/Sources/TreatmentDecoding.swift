@@ -15,6 +15,7 @@ public enum TreatmentDecoding {
         case pump(PumpEvent)
         case override(OverrideRecord)
         case bolusWithoutAmount(UnquantifiedBolus)
+        case logged(LoggedEvent)
     }
 
     public static func events(_ record: NightscoutRecord) -> [Event] {
@@ -63,7 +64,21 @@ public enum TreatmentDecoding {
         if let grams = positive(json["carbs"]) {
             result.append(.carbs(CarbRecord(id: id, at: at, grams: grams, absorptionMinutes: positive(json["absorptionTime"]))))
         }
+        if result.isEmpty, let kind = loggedKind(type) {
+            result.append(.logged(LoggedEvent(id: id, at: at, kind: kind)))
+        }
         return result
+    }
+
+    /// Nightscout's care-portal types that can explain a pattern. The type only: note text is never read.
+    static func loggedKind(_ type: String) -> LoggedEvent.Kind? {
+        switch type {
+        case "sensor change", "sensor start", "sensor stop": .sensorChange
+        case "site change", "insulin change": .siteChange
+        case "exercise": .exercise
+        case "note", "announcement", "question": .note
+        default: nil
+        }
     }
 
     /// Loop's `syncIdentifier`, or nil.
@@ -92,6 +107,7 @@ public enum TreatmentDecoding {
     public static func log(_ records: [NightscoutRecord]) -> TreatmentLog {
         var boluses: [BolusRecord] = [], carbs: [CarbRecord] = [], temps: [TempBasalRecord] = []
         var pump: [PumpEvent] = [], overrides: [OverrideRecord] = [], unquantified: [UnquantifiedBolus] = []
+        var logged: [LoggedEvent] = []
         for record in deduplicated(records) {
             for event in events(record) {
                 switch event {
@@ -101,11 +117,12 @@ public enum TreatmentDecoding {
                 case .pump(let p): pump.append(p)
                 case .override(let o): overrides.append(o)
                 case .bolusWithoutAmount(let b): unquantified.append(b)
+                case .logged(let e): logged.append(e)
                 }
             }
         }
         return TreatmentLog(boluses: boluses, carbs: carbs, tempBasals: temps, pumpEvents: pump, overrides: overrides,
-                            unquantifiedBoluses: unquantified)
+                            unquantifiedBoluses: unquantified, events: logged)
     }
 
     private static func override(_ json: JSONValue, id: String, at: Date) -> OverrideRecord {

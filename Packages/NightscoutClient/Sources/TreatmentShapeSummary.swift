@@ -72,6 +72,9 @@ public struct TreatmentShapeSummary: Sendable, Hashable {
             group("Profiles", usable, [
                 ("readable", { ProfileDecoding.profile($0) != nil }),
                 ("basal schedule", { ProfileDecoding.profile($0)?.basal.isEmpty == false }),
+                ("correction range", { ProfileDecoding.profile($0)?.targets.isEmpty == false }),
+                ("sensitivity (sens)", { ProfileDecoding.profile($0)?.sensitivities.isEmpty == false }),
+                ("carb ratio (carbratio)", { ProfileDecoding.profile($0)?.carbRatios.isEmpty == false }),
                 ("time zone understood", { ProfileDecoding.profile($0)?.timeZone != nil }),
                 ("start date", text("startDate")),
             ]),

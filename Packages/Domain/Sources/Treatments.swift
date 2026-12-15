@@ -146,15 +146,19 @@ public struct TreatmentLog: Sendable, Hashable {
     public var overrides: [OverrideRecord]
     /// Bolus records whose amount is unknown. Never counted as zero units.
     public var unquantifiedBoluses: [UnquantifiedBolus]
+    /// Sensor and site changes, exercise and notes: context only.
+    public var events: [LoggedEvent]
 
     public init(boluses: [BolusRecord] = [], carbs: [CarbRecord] = [], tempBasals: [TempBasalRecord] = [],
-                pumpEvents: [PumpEvent] = [], overrides: [OverrideRecord] = [], unquantifiedBoluses: [UnquantifiedBolus] = []) {
+                pumpEvents: [PumpEvent] = [], overrides: [OverrideRecord] = [], unquantifiedBoluses: [UnquantifiedBolus] = [],
+                events: [LoggedEvent] = []) {
         self.boluses = boluses.sorted { ($0.at, $0.id) < ($1.at, $1.id) }
         self.carbs = carbs.sorted { ($0.at, $0.id) < ($1.at, $1.id) }
         self.tempBasals = tempBasals.sorted { ($0.start, $0.id) < ($1.start, $1.id) }
         self.pumpEvents = pumpEvents.sorted { ($0.at, $0.id) < ($1.at, $1.id) }
         self.overrides = overrides.sorted { ($0.start, $0.id) < ($1.start, $1.id) }
         self.unquantifiedBoluses = unquantifiedBoluses.sorted { ($0.at, $0.id) < ($1.at, $1.id) }
+        self.events = events.sorted { ($0.at, $0.id) < ($1.at, $1.id) }
     }
 
     public static let empty = TreatmentLog()
@@ -206,13 +210,20 @@ public struct TherapyProfile: Sendable, Hashable {
     public let timeZone: TimeZone?
     public let basal: [ScheduleEntry<Double>]
     public let targets: [ScheduleEntry<TargetRange>]
+    /// Glucose change per unit of insulin, as uploaded. Shown only when settings are compared.
+    public let sensitivities: [ScheduleEntry<GlucoseValue>]
+    /// Grams of carbohydrate per unit of insulin, as uploaded.
+    public let carbRatios: [ScheduleEntry<Double>]
 
-    public init(name: String, startAt: Date?, timeZone: TimeZone?, basal: [ScheduleEntry<Double>], targets: [ScheduleEntry<TargetRange>]) {
+    public init(name: String, startAt: Date?, timeZone: TimeZone?, basal: [ScheduleEntry<Double>], targets: [ScheduleEntry<TargetRange>],
+                sensitivities: [ScheduleEntry<GlucoseValue>] = [], carbRatios: [ScheduleEntry<Double>] = []) {
         self.name = name
         self.startAt = startAt
         self.timeZone = timeZone
         self.basal = basal.sorted { $0.startSeconds < $1.startSeconds }
         self.targets = targets.sorted { $0.startSeconds < $1.startSeconds }
+        self.sensitivities = sensitivities.sorted { $0.startSeconds < $1.startSeconds }
+        self.carbRatios = carbRatios.sorted { $0.startSeconds < $1.startSeconds }
     }
 
     /// Scheduled basal rate (U/h) at `date`, or nil when the profile has no basal schedule.

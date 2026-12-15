@@ -110,7 +110,24 @@ struct TreatmentDecodingTests {
 
     /// Golden I05 (spec §7): IOB is a device status value and never becomes a dose.
     @Test func iobIsNeverADose() {
-        #expect(TreatmentDecoding.events(record("i", "Note", ["iob": .number(-0.4)])).isEmpty)
+        let l = TreatmentDecoding.log([record("i", "Note", ["iob": .number(-0.4)])])
+        #expect(l.boluses.isEmpty && l.unquantifiedBoluses.isEmpty && l.tempBasals.isEmpty)
+    }
+
+    @Test func loggedEventsKeepTheKindButNeverTheText() {
+        let secret = JSONValue.string("private words")
+        let l = TreatmentDecoding.log([
+            record("a", "Sensor Start", ["notes": secret]),
+            record("b", "Site Change", ["notes": secret]),
+            record("c", "Exercise", ["notes": secret, "duration": .number(30)]),
+            record("d", "Note", ["notes": secret]),
+            record("e", "Something else", ["notes": secret]),
+            // A note with carbs is a carb entry.
+            record("f", "Note", ["carbs": .number(10)]),
+        ])
+        #expect(l.events.map(\.kind) == [.sensorChange, .siteChange, .exercise, .note])
+        #expect(l.carbs.map(\.id) == ["f"])
+        #expect(!String(describing: l).contains("private words"))
     }
 
     @Test func shapeSummaryHoldsCountsOnly() throws {
