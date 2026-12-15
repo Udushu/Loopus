@@ -261,6 +261,19 @@ final class DemoScreenshotTests: XCTestCase {
         }
     }
 
+    /// The parts below the fold at the largest text size, one screenshot per swipe.
+    @MainActor
+    func testInsulinLargestText() throws {
+        let app = launch(["-UITestLightMode", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        try openTab("Insulin", in: app)
+        XCTAssertTrue(app.descendants(matching: .any)["insulinAverage"].firstMatch.waitForExistence(timeout: 30))
+        for page in 1...8 {
+            app.swipeUp()
+            sleep(1)
+            attach(app, name: "a11y-xxxl-insulin-\(page)")
+        }
+    }
+
     /// Each Insulin detail screen opens. A weight typed in demo mode gives units per kg and is not stored.
     @MainActor
     func testInsulinDetails() throws {

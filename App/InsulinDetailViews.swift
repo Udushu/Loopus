@@ -45,7 +45,7 @@ struct BasalCompareView: View {
                 StripCell(label: "Rebuilt", value: known ? InsulinFormat.units(p.matchedReconstructed) : "—", unit: "U", note: "estimate"),
                 StripCell(label: "Net", value: signed(p.netBasalDeviation), unit: "U", note: "difference"),
             ])
-            Text("Both over the same \(ReportFormat.duration(p.matchedTime)) in which both are known. The schedule is only a comparison: it is never added to the reconstruction.")
+            Text("Both over the same \(ReportFormat.duration(p.matchedTime)) in which both are known. Where Loop reported no temp basal, the rebuilt basal uses the schedule as an estimate, so there the two are equal.")
                 .font(.footnote)
                 .foregroundStyle(theme.ink2)
 
@@ -254,6 +254,9 @@ struct WeightView: View {
 
     var body: some View {
         Form {
+            if store.isDemo {
+                Section { DemoBadge() }.listRowBackground(Color.clear)
+            }
             Section {
                 LabeledContent("Average", value: InsulinFormat.perKilogram(result.report.averageUnitsPerKilogram))
             } footer: {
@@ -345,7 +348,7 @@ struct DataCheckView: View {
 
     private func block(_ title: String, _ total: Int?, _ rows: [TreatmentShapeSummary.Row]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            SectionTitle(title: title, caption: total.map { "\($0) records" }).padding(.bottom, 6)
+            SectionTitle(title: title, caption: total.map { $0 == 1 ? "1 record" : "\($0) records" }).padding(.bottom, 6)
             Hairline()
             if rows.isEmpty { Text("None").font(.subheadline).foregroundStyle(theme.ink2).padding(.vertical, 7) }
             ForEach(rows) { row in

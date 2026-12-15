@@ -335,8 +335,8 @@ private struct DayTile: View {
 
     private var caption: String {
         if day.isComplete { return " " }
-        if isToday { return "so far" }
-        return day.knownSubtotal == nil ? "unknown" : "known"
+        if day.knownSubtotal == nil { return "unknown" }
+        return isToday ? "so far" : "known"
     }
 
     private var background: Color {
