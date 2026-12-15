@@ -254,22 +254,22 @@ private struct InsulinDays: View {
     private var days: [InsulinReport.Day] { result.report.days }
 
     var body: some View {
-        let count = dynamicTypeSize.isAccessibilitySize ? 2 : 7
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 0, alignment: .top), count: count)
+        let columns = dynamicTypeSize.isAccessibilitySize ? 2 : 7
+        let rows = Array(stride(from: 0, to: days.count, by: columns))
         let highest = max(1, days.compactMap(\.knownSubtotal).max() ?? 1)
         VStack(alignment: .leading, spacing: 8) {
-            LazyVGrid(columns: columns, spacing: 0) {
-                ForEach(days) { day in
-                    Button {
-                        selected = selected == day.id ? nil : day.id
-                    } label: {
-                        DayTile(day: day, highest: highest, isSelected: selected == day.id, isToday: isToday(day),
-                                timeZone: result.timeZone)
+            // Not a lazy grid: at the largest text its changing height made the screen jump back.
+            VStack(spacing: 0) {
+                ForEach(rows, id: \.self) { row in
+                    HStack(alignment: .top, spacing: 0) {
+                        ForEach(0..<columns, id: \.self) { column in
+                            if row + column < days.count {
+                                tile(days[row + column], highest: highest)
+                            } else {
+                                Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
+                            }
+                        }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(InsulinFormat.day(day.interval.start, result.timeZone))
-                    .accessibilityValue(InsulinFormat.spoken(day, isToday: isToday(day)))
-                    .accessibilityAddTraits(selected == day.id ? .isSelected : [])
                 }
             }
             .overlay(alignment: .top) { Hairline() }
@@ -287,27 +287,54 @@ private struct InsulinDays: View {
         }
     }
 
+    private func tile(_ day: InsulinReport.Day, highest: Double) -> some View {
+        Button {
+            selected = selected == day.id ? nil : day.id
+        } label: {
+            DayTile(day: day, highest: highest, isSelected: selected == day.id, isToday: isToday(day), timeZone: result.timeZone)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(InsulinFormat.day(day.interval.start, result.timeZone))
+        .accessibilityValue(InsulinFormat.spoken(day, isToday: isToday(day)))
+        .accessibilityAddTraits(selected == day.id ? .isSelected : [])
+    }
+
     private func isToday(_ day: InsulinReport.Day) -> Bool {
         ReportModel.calendar(result.timeZone).isDateInToday(day.interval.start)
     }
 
     private var legend: some View {
-        let width: CGFloat = dynamicTypeSize.isAccessibilitySize ? 300 : 150
-        return LazyVGrid(columns: [GridItem(.adaptive(minimum: width), alignment: .leading)], alignment: .leading, spacing: 4) {
-            ForEach(InsulinPart.allCases, id: \.self) { part in
-                HStack(spacing: 6) {
-                    InsulinFill(part: part).frame(width: 14, height: 14).border(theme.ink2, width: 1)
-                    Text(part.title)
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(InsulinPart.allCases, id: \.self) { legendItem($0) }
+                    knownPartItem
                 }
-            }
-            HStack(spacing: 6) {
-                Rectangle().strokeBorder(theme.ink2, style: StrokeStyle(lineWidth: 1, dash: [3, 2])).frame(width: 14, height: 14)
-                Text("Known part only")
+            } else {
+                Grid(alignment: .leading, horizontalSpacing: 20, verticalSpacing: 4) {
+                    GridRow { legendItem(.basal); legendItem(.automatic) }
+                    GridRow { legendItem(.manual); legendItem(.unknown) }
+                    GridRow { knownPartItem }
+                }
             }
         }
         .font(.footnote)
         .foregroundStyle(theme.ink2)
         .accessibilityHidden(true)
+    }
+
+    private func legendItem(_ part: InsulinPart) -> some View {
+        HStack(spacing: 6) {
+            InsulinFill(part: part).frame(width: 14, height: 14).border(theme.ink2, width: 1)
+            Text(part.title)
+        }
+    }
+
+    private var knownPartItem: some View {
+        HStack(spacing: 6) {
+            Rectangle().strokeBorder(theme.ink2, style: StrokeStyle(lineWidth: 1, dash: [3, 2])).frame(width: 14, height: 14)
+            Text("Known part only")
+        }
     }
 
     /// The newest incomplete days except today, with the reason.

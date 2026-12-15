@@ -261,17 +261,21 @@ final class DemoScreenshotTests: XCTestCase {
         }
     }
 
-    /// The parts below the fold at the largest text size, one screenshot per swipe.
+    /// The whole screen can be scrolled to its last row at the largest text size, one screenshot per swipe.
     @MainActor
     func testInsulinLargestText() throws {
         let app = launch(["-UITestLightMode", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         try openTab("Insulin", in: app)
         XCTAssertTrue(app.descendants(matching: .any)["insulinAverage"].firstMatch.waitForExistence(timeout: 30))
-        for page in 1...8 {
+        let last = app.descendants(matching: .any)["insulinDefinitionsRow"].firstMatch
+        var page = 0
+        while !(last.exists && last.isHittable) && page < 20 {
+            page += 1
             app.swipeUp()
             sleep(1)
             attach(app, name: "a11y-xxxl-insulin-\(page)")
         }
+        XCTAssertTrue(last.exists && last.isHittable, "The last row must be reachable")
     }
 
     /// Each Insulin detail screen opens. A weight typed in demo mode gives units per kg and is not stored.

@@ -152,14 +152,21 @@ private struct StripCellView: View {
     let cell: StripCell
     let leading: CGFloat
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 3))
         VStack(alignment: .leading, spacing: 3) {
             Text(cell.label).plateLabel()
-            HStack(alignment: .firstTextBaseline, spacing: 3) {
+            layout {
                 Text(cell.value)
                     .font(.title2)
                     .monospacedDigit()
+                    // A number never breaks over two lines. Values with words may.
+                    .lineLimit(cell.value.contains(" ") ? nil : 1)
+                    .minimumScaleFactor(0.5)
                     .foregroundStyle(theme.ink)
                 if let unit = cell.unit {
                     Text(unit).font(.footnote).foregroundStyle(theme.ink2)
@@ -190,14 +197,26 @@ struct SectionTitle: View {
     let title: String
     var caption: String? = nil
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(title).font(.title3.weight(.semibold)).foregroundStyle(theme.ink)
-                .accessibilityAddTraits(.isHeader)
-            Spacer()
-            if let caption { Text(caption).plateLabel() }
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 2) {
+                heading
+                if let caption { Text(caption).plateLabel() }
+            }
+        } else {
+            HStack(alignment: .firstTextBaseline) {
+                heading
+                Spacer()
+                if let caption { Text(caption).plateLabel() }
+            }
         }
+    }
+
+    private var heading: some View {
+        Text(title).font(.title3.weight(.semibold)).foregroundStyle(theme.ink)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 

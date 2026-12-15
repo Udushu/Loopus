@@ -58,7 +58,7 @@ struct BasalCompareView: View {
             }
 
             SectionTitle(title: "Each day", caption: "units")
-            LazyVStack(spacing: 0) {
+            VStack(spacing: 0) {
                 row("", "Scheduled", "Rebuilt", "Net").plateLabel().padding(.vertical, 6).accessibilityHidden(true)
                 Hairline()
                 ForEach(result.report.days.reversed()) { day in
