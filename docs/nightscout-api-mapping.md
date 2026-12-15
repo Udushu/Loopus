@@ -6,6 +6,7 @@ Sources, read in December 2026:
 - **[swagger]** `lib/api3/swagger.yaml` in `nightscout/cgm-remote-monitor` (default branch).
 - **[auth]** `lib/authorization/index.js`, `lib/authorization/endpoints.js`, `lib/server/enclave.js` and `lib/api3/doc/security.md` in the same repository.
 - **[nskit]** `Sources/NightscoutKit/Models/*.swift` in `LoopKit/NightscoutKit`. These are the field names Loop writes when it uploads.
+- **[loop]** `LoopKit/NightscoutService` (the uploader), with `LoopKit/LoopKit` and `LoopKit/Loop` for the values it reads. Source reading only: an older Loop version can differ.
 
 ## 1. Token exchange
 
@@ -111,13 +112,31 @@ Both are cached raw (`rawRecord`). Since the Phase 1 follow-up (ADR 0006) Live d
 
 | `eventType` | Fields read | Becomes |
 |---|---|---|
-| "Correction Bolus", "Meal Bolus", "Bolus" and any other type with `insulin` | `insulin` (U; `amount` only for types containing "bolus"), `automatic` (true → automatic, false → manual, absent → type not reported) | Bolus, "uploaded by Loop" |
+| "Correction Bolus", "Meal Bolus", "Bolus" and any other type with `insulin` | `insulin` (U; `amount` only for types containing "bolus"), `programmed` (U), `automatic` (true → automatic, false → manual, absent → type not reported), `syncIdentifier` | Bolus, "uploaded by Loop". Without a usable amount: a bolus of unknown amount, never 0 |
 | "Carb Correction", "Meal Bolus" and any type with `carbs` | `carbs` (g), `absorptionTime` (min) | Carbs |
-| "Temp Basal" | `rate`, else `absolute` (U/h); `duration` (min; 0 cancels) | Temp basal, "set by Loop" |
+| "Temp Basal" | `rate`, else `absolute` (U/h); `duration` (min; 0 cancels); `amount` (U); `syncIdentifier` | Temp basal, "set by Loop" |
+| "Temp Basal" with `reason: "suspend"` | `duration` (min) | Pump suspension |
 | "Suspend Pump" / "Resume Pump" | time only | Pump suspended / resumed |
 | "Temporary Override" | `reason` (name), `duration` (min) or `durationType: "indefinite"`, `correctionRange` [low, high] with `units` | Override and its Loop target |
 
 Rules: the time is `created_at`, else `date`, else `timestamp`. Amounts must be numbers (strings are not coerced). Zero or missing insulin or carbs give no event, never a zero. A zero temp basal is a real value and is kept. Unknown types stay raw and are ignored. Units for overrides and profiles: "mg/dl" or "mmol"; when absent, values up to 30 are read as mmol/L.
+
+### What Loop's uploader does (read for Phase 3, ADR 0008)
+
+| Fact | Consequence in Loopus | Source |
+|---|---|---|
+| `insulin` is the amount given when Loop knows it, otherwise the programmed amount. Nothing says which | "Reported by Loop", never "confirmed" | [loop] |
+| `programmed` is always sent with a bolus | `insulin` below `programmed`: the bolus stopped early | [loop], [nskit] |
+| A temp basal carries `amount` (U) when Loop knows it | Used when the record ran uncut | [loop], [nskit] |
+| A suspension is "Temp Basal", rate 0, `reason: "suspend"`. "Suspend Pump" and resume are not sent | Read as a suspension. "Suspend Pump" and "Resume Pump" are still read, for other uploaders | [loop] |
+| Scheduled basal is not uploaded | Estimated from the profile | [loop] |
+| Unfinished doses are not filtered out before upload | A running dose can be counted at its programmed amount for a while | [loop] |
+| Repeated uploads of one dose share `syncIdentifier` | Counted once; the newest server version wins | [loop] |
+| `automatic` is false when Loop does not know | "Manual" can include such boluses | [loop] |
+| The profile `timezone` is like `ETC/GMT+5` (POSIX sign: UTC−5) | Parsed as a fixed offset | [loop] |
+| Recent versions upload a profile only when it changes | One extra GET finds the newest profile older than the sync window | [loop] |
+
+Whether the owner's Loop version does the same is **to verify on device** (Insulin › Data check).
 
 ## 9. Retention
 

@@ -40,7 +40,7 @@ Rules for using the mock:
 | Live (screens 1–3) | Full redesign on demo data | Treatment markers from real data: Phase 1 |
 | First launch (screen 4) | Yes, with "Explore with synthetic data" only. Show "Connect Nightscout" disabled with the footnote "Available in a later build", or leave it out | Working connect: Phase 1 |
 | Reports (screen 5) | Restyle what exists: window, coverage strip, standard band bar and rows from `SampleBandSummary` (24 h). Keep the footer saying it is sample-weighted demo data | Duration-weighted metrics, "Your ranges" metrics, stats strip, AGP, 1d–90d windows: Phase 2 |
-| Insulin (screen 6) | Restyle the placeholder in the new visual language | Real content: Phase 3 |
+| Insulin (screen 6) | Restyle the placeholder in the new visual language | Real content: Phase 3 (§7.4) |
 | Analysis (screen 7) | Restyle the placeholder | Real content: Phase 4 |
 | Settings (screen 8) | Display group: unit, time zone, your range, your tight range, freshness labels (read-only display of 10/15 min), Appearance, Palette. Demo group. Privacy text. About with the app icon | Nightscout and Data groups: Phase 1–2 |
 | Palette picker (screen 9) | Yes, all of it | — |
@@ -166,7 +166,12 @@ Shown when no connection is set up and demo mode has not been chosen. Use a 112 
 ### 7.3 Reports (mock screen 5)
 Phase 2 (ADR 0007): window picker (1d 3d 7d 14d 30d 90d Custom; 3d is added to the mock because spec R01 lists it), then Time in bands (§6.7) with duration-weighted percentages and band times. Then the window footnote with the time zone, the coverage strip (Coverage %, Observed time and readings, Missing time) and the low-coverage note. Then Your ranges, the statistics strip (Mean, SD, CV, GMI "estimate, not HbA1c" or the reason it is unavailable) and the AGP plate (5–95 and 25–75 bands, median line, dashed standard limits, empty slots where fewer than 5 days). Then the detail rows: Daily overlays, Hourly distribution, Weekdays and weekends, Compare with the period before, Definitions and method. The toolbar has the Export button (an alert first: the files contain health data). Every value comes from `ReportModel`, which calls `AnalyticsCore` off the main actor.
 
-### 7.4 Insulin and Analysis (mock screens 6–7)
+### 7.4 Insulin (mock screen 6)
+Phase 3 (ADR 0008): window picker (7d 14d 30d 90d Custom, whole local days). Then the daily average with the number of complete days, and the Basal / Bolus strip. Then the day tiles: seven columns (two at accessibility sizes), each with the date, the units and a stacked bar on one shared scale. Basal is solid ink, automatic bolus a dense hatch, manual bolus plain with an outline, unknown type a wide hatch the other way, so the parts differ without colour. The glucose low and high colours are not used. An incomplete day has a dashed outline and "known" or "so far"; a day without evidence has the missing hatch and "unknown". Tapping a day shows its amounts and why it is incomplete. Then the bolus table, the evidence strip (2 × 2: Basal known, Estimated, Suspended, Carbs logged) and the detail rows: Scheduled vs reconstructed basal, Hourly insulin, Units per kg per day, Data check, Definitions and method.
+
+Differences from the mock: "reported by Loop" and "estimated" replace "confirmed", and tiles show the date instead of the weekday, because windows reach 90 days.
+
+### 7.4a Analysis (mock screen 7)
 Keep `ContentUnavailableView`, restyled: thin big-number-style title, footnote text in `ink2`, no system blue. Use the mock only as the target for later phases.
 
 ### 7.5 Settings (mock screen 8)

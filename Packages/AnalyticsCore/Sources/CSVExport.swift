@@ -93,7 +93,14 @@ public enum CSVExport {
         for c in log.carbs {
             add(c.at, c.id, type: "carbs", grams: c.grams, minutes: c.absorptionMinutes, note: "uploaded by Loop; minutes = absorption time")
         }
-        for t in log.tempBasals {
+        for b in log.unquantifiedBoluses {
+            add(b.at, b.id, type: "bolus, amount not reported", note: "uploaded by Loop; amount unknown, not zero")
+        }
+        for t in log.tempBasals where t.isSuspend {
+            add(t.start, t.id, type: "pump suspend", minutes: t.durationMinutes > 0 ? t.durationMinutes : nil,
+                note: t.durationMinutes > 0 ? "uploaded by Loop" : "uploaded by Loop; no end reported")
+        }
+        for t in log.tempBasals where !t.isSuspend {
             add(t.start, t.id, type: "temp basal", rate: t.rate, minutes: t.durationMinutes,
                 note: "set by Loop; planned duration; not proof of delivery")
         }

@@ -311,6 +311,25 @@ public final class LoopusDatabase: Sendable {
         }
     }
 
+    /// Upload times of device statuses with a Loop section in `[start, end)`, oldest first, and
+    /// whether the pump said it was suspended. Evidence that Loop was working, not of delivery.
+    public func loopActivity(site: SiteID, from start: Date, to end: Date) throws -> [LoopActivity] {
+        try writer.read { db in
+            try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT createdAt, suspended FROM deviceSnapshot
+                    WHERE site = ? AND hasLoop = 1 AND createdAt >= ? AND createdAt < ?
+                    ORDER BY createdAt
+                    """,
+                arguments: [site.rawValue, start.timeIntervalSince1970, end.timeIntervalSince1970]
+            ).map { row in
+                let suspended: Bool? = row["suspended"]
+                return LoopActivity(at: Date(timeIntervalSince1970: row["createdAt"]), isSuspended: suspended ?? false)
+            }
+        }
+    }
+
     public func prediction(site: SiteID, snapshotID: String) throws -> StoredPrediction? {
         try writer.read { db in
             guard let row = try Row.fetchOne(

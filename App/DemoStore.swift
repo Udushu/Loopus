@@ -1,6 +1,7 @@
 import AnalyticsCore
 import Domain
 import Foundation
+import NightscoutClient
 import Observation
 
 /// Demo states so every explicit UI state can be seen without a server.
@@ -150,6 +151,7 @@ final class DemoStore: LiveDataSource {
         let recent = samples
         let recentTreatments = treatments
         let generatedAt = generatedAt
+        let recentProfile = profile
         let empty = scenario == .noData
         return ReportLoader(
             isSynthetic: true,
@@ -163,14 +165,37 @@ final class DemoStore: LiveDataSource {
                 let older = Self.olderTreatments(before: generatedAt)
                 let all = TreatmentLog(boluses: older.boluses + recentTreatments.boluses,
                                        carbs: older.carbs + recentTreatments.carbs,
-                                       tempBasals: recentTreatments.tempBasals,
+                                       tempBasals: older.tempBasals + recentTreatments.tempBasals,
                                        pumpEvents: recentTreatments.pumpEvents,
-                                       overrides: recentTreatments.overrides)
+                                       overrides: recentTreatments.overrides,
+                                       unquantifiedBoluses: older.unquantifiedBoluses)
                 return TreatmentLog(boluses: all.boluses.filter { interval.contains($0.at) },
                                     carbs: all.carbs.filter { interval.contains($0.at) },
                                     tempBasals: all.tempBasals.filter { interval.contains($0.start) },
                                     pumpEvents: all.pumpEvents.filter { interval.contains($0.at) },
-                                    overrides: all.overrides.filter { interval.contains($0.start) })
+                                    overrides: all.overrides.filter { interval.contains($0.start) },
+                                    unquantifiedBoluses: all.unquantifiedBoluses.filter { interval.contains($0.at) })
+            },
+            insulin: { _ in
+                guard !empty else { return InsulinInputs(log: .empty, profiles: .empty, activity: [], covered: nil) }
+                let older = Self.olderTreatments(before: generatedAt)
+                let log = TreatmentLog(boluses: older.boluses + recentTreatments.boluses,
+                                       carbs: older.carbs + recentTreatments.carbs,
+                                       tempBasals: older.tempBasals + recentTreatments.tempBasals,
+                                       unquantifiedBoluses: older.unquantifiedBoluses)
+                let start = generatedAt.addingTimeInterval(-Double(Self.reportDays + 2) * 86_400)
+                let gap = Self.demoGap(before: generatedAt)
+                let activity = stride(from: 0.0, through: generatedAt.timeIntervalSince(start), by: 600)
+                    .map { LoopActivity(at: start.addingTimeInterval($0)) }
+                    .filter { !gap.contains($0.at) }
+                let older1 = TherapyProfile(name: "Synthetic, earlier", startAt: start, timeZone: .current,
+                                            basal: [ScheduleEntry(startSeconds: 0, value: 0.75), ScheduleEntry(startSeconds: 6 * 3600, value: 0.95)],
+                                            targets: [])
+                return InsulinInputs(log: log, profiles: ProfileHistory([older1] + (recentProfile.map { [$0] } ?? [])),
+                                     activity: activity, covered: HalfOpenDateInterval(start: start, end: generatedAt))
+            },
+            shapes: { _ in
+                empty ? TreatmentShapeSummary(treatments: [], profiles: []) : Self.demoShapes
             }
         )
     }
@@ -184,25 +209,87 @@ final class DemoStore: LiveDataSource {
         return SyntheticCGMGenerator(seed: 7).generate(endingAt: now.addingTimeInterval(-24 * 3600), hours: days * 24, gaps: gaps)
     }
 
-    /// Synthetic meals for the older days: carbs with a manual bolus a minute before. Shaped like
-    /// Loop uploads, amounts as uploaded, never totals.
+    /// 3 h 10 min nine days ago without any upload, so one day shows a subtotal.
+    nonisolated static func demoGap(before now: Date) -> HalfOpenDateInterval {
+        let start = localDay(9, before: now).addingTimeInterval(2 * 3600)
+        return HalfOpenDateInterval(start: start, end: start.addingTimeInterval(190 * 60))!
+    }
+
+    nonisolated private static func localDay(_ daysAgo: Int, before now: Date) -> Date {
+        let calendar = ReportModel.calendar(.current)
+        let today = calendar.startOfDay(for: now)
+        return calendar.date(byAdding: .day, value: -daysAgo, to: today) ?? today.addingTimeInterval(-Double(daysAgo) * 86_400)
+    }
+
+    /// The field counts of a few made-up records.
+    nonisolated static let demoShapes: TreatmentShapeSummary = {
+        func record(_ i: Int, _ type: String, _ fields: [String: JSONValue]) -> NightscoutRecord {
+            var o = fields
+            o["identifier"] = .string("demo-\(i)")
+            o["eventType"] = .string(type)
+            o["created_at"] = .string("2026-01-01T00:00:00Z")
+            o["syncIdentifier"] = .string("demo-sync-\(i)")
+            return NightscoutRecord(collection: .treatments, json: .object(o))
+        }
+        let treatments = (0..<12).map { i in
+            record(i, "Correction Bolus", ["insulin": .number(0.2), "programmed": .number(0.2), "automatic": .bool(i % 4 != 0)])
+        } + (12..<32).map { i in
+            record(i, "Temp Basal", ["rate": .number(1), "absolute": .number(1), "duration": .number(30), "amount": .number(0.5)])
+        } + [
+            record(32, "Temp Basal", ["rate": .number(0), "duration": .number(35), "reason": .string("suspend")]),
+            record(33, "Carb Correction", ["carbs": .number(45), "absorptionTime": .number(180)]),
+        ]
+        let schedule = JSONValue.array([.object(["timeAsSeconds": .number(0), "value": .number(0.8)])])
+        let profile = NightscoutRecord(collection: .profile, json: .object([
+            "identifier": .string("demo-profile"), "startDate": .string("2026-01-01T00:00:00Z"), "defaultProfile": .string("Default"),
+            "store": .object(["Default": .object(["timezone": .string("ETC/GMT+5"), "basal": schedule])]),
+        ]))
+        return TreatmentShapeSummary(treatments: treatments, profiles: [profile])
+    }()
+
+    /// Synthetic treatments for the older days, shaped like Loop's uploads: meals with a manual bolus
+    /// a minute before, automatic boluses, temp basals with pauses that the schedule fills, one pump
+    /// suspension, one gap and one bolus without an amount.
     nonisolated static func olderTreatments(before now: Date) -> TreatmentLog {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .current
         let today = calendar.startOfDay(for: now)
         var boluses: [BolusRecord] = []
         var carbs: [CarbRecord] = []
+        var temps: [TempBasalRecord] = []
         // (minutes after midnight, grams, units)
         let meals: [(Double, Double, Double)] = [(480, 45, 4.0), (750, 35, 3.0), (1110, 60, 5.5)]
-        for day in 2...reportDays {
+        for day in 1...reportDays {
             guard let start = calendar.date(byAdding: .day, value: -day, to: today) else { continue }
             for (i, meal) in meals.enumerated() {
                 let at = start.addingTimeInterval(meal.0 * 60)
                 carbs.append(CarbRecord(id: "demo-old-c\(day)-\(i)", at: at, grams: meal.1, absorptionMinutes: 180))
                 boluses.append(BolusRecord(id: "demo-old-b\(day)-\(i)", at: at.addingTimeInterval(-60), units: meal.2, kind: .manual))
             }
+            for i in 0..<18 {
+                let minutes = Double((i * 79 + day * 13) % 1380)
+                let units = Double(2 + (i * 5 + day * 3) % 9) * 0.05
+                boluses.append(BolusRecord(id: "demo-old-a\(day)-\(i)", at: start.addingTimeInterval(minutes * 60), units: units,
+                                           kind: i == 7 && day % 6 == 0 ? .unknown : .automatic))
+            }
+            for slot in 0..<46 where slot % 5 != day % 5 {
+                if day == 5, slot == 28 {
+                    temps.append(TempBasalRecord(id: "demo-old-s", start: start.addingTimeInterval(14 * 3600), rate: 0, durationMinutes: 30, isSuspend: true))
+                    continue
+                }
+                let wave = 0.9 + 0.7 * sin(Double(slot) / 5 + Double(day)) + 0.2 * sin(Double(slot) * 1.3)
+                let rate = (max(0, wave) * 20).rounded() / 20
+                temps.append(TempBasalRecord(id: "demo-old-t\(day)-\(slot)", start: start.addingTimeInterval(Double(slot) * 1800), rate: rate,
+                                             durationMinutes: 30, amount: rate / 2))
+            }
         }
-        return TreatmentLog(boluses: boluses, carbs: carbs)
+        // The last 24 h come from `treatments`, which Live shows.
+        let limit = now.addingTimeInterval(-24 * 3600)
+        let gap = demoGap(before: now)
+        func keep(_ d: Date) -> Bool { d < limit && !gap.contains(d) }
+        return TreatmentLog(boluses: boluses.filter { keep($0.at) }, carbs: carbs.filter { keep($0.at) },
+                            tempBasals: temps.filter { keep($0.start) && $0.start < limit.addingTimeInterval(-3600) },
+                            unquantifiedBoluses: [UnquantifiedBolus(id: "demo-old-u", at: localDay(12, before: now).addingTimeInterval(17 * 3600))])
     }
 
     /// Synthetic Loop and pump status for the demo, or nil when no device status was received.

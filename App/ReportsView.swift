@@ -113,31 +113,9 @@ struct ReportsView: View {
     }
 
     private var customSheet: some View {
-        NavigationStack {
-            Form {
-                DatePicker("First day", selection: $customFirst, in: ...Date.now, displayedComponents: .date)
-                DatePicker("Last day", selection: $customLast, in: customFirst...Date.now, displayedComponents: .date)
-                Text("Whole days in \(TimeZone.current.identifier). The last day ends now if it is today.")
-                    .font(.footnote)
-                    .foregroundStyle(theme.ink2)
-            }
-            .plateList()
-            .navigationTitle("Custom window")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { showCustom = false }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Show") {
-                        model.selection = .custom(firstDay: customFirst, lastDay: max(customFirst, customLast))
-                        showCustom = false
-                    }
-                    .accessibilityIdentifier("customWindowShow")
-                }
-            }
+        CustomWindowSheet(first: $customFirst, last: $customLast) {
+            model.selection = .custom(firstDay: customFirst, lastDay: max(customFirst, customLast))
         }
-        .presentationDetents([.medium])
     }
 
     // MARK: Content
@@ -278,48 +256,6 @@ private struct ReportBody: View {
                       note: "\(report.readingCount.formatted()) readings"),
             StripCell(label: "Missing", value: ReportFormat.duration(report.missingDuration), note: "not counted"),
         ]
-    }
-}
-
-private struct SectionTitle: View {
-    let title: String
-    var caption: String? = nil
-    @Environment(\.theme) private var theme
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(title).font(.title3.weight(.semibold)).foregroundStyle(theme.ink)
-                .accessibilityAddTraits(.isHeader)
-            Spacer()
-            if let caption { Text(caption).plateLabel() }
-        }
-    }
-}
-
-private struct DetailRow<Destination: View>: View {
-    let title: String
-    var value: String? = nil
-    let id: String
-    @ViewBuilder let destination: () -> Destination
-    @Environment(\.theme) private var theme
-
-    var body: some View {
-        NavigationLink {
-            destination()
-        } label: {
-            HStack {
-                Text(title).foregroundStyle(theme.ink)
-                Spacer()
-                if let value { Text(value).foregroundStyle(theme.ink2) }
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(theme.ink2)
-                    .accessibilityHidden(true)
-            }
-            .padding(.vertical, 12)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(id)
-        Hairline()
     }
 }
 

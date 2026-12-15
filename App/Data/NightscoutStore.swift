@@ -182,7 +182,9 @@ final class NightscoutStore: LiveDataSource {
     /// Reads report windows from the cache. Empty when no site is connected.
     var reportLoader: ReportLoader {
         guard let database, let site else {
-            return ReportLoader(isSynthetic: false, revision: nil, glucose: { _ in [] }, treatments: { _ in .empty })
+            return ReportLoader(isSynthetic: false, revision: nil, glucose: { _ in [] }, treatments: { _ in .empty },
+                                insulin: { _ in InsulinInputs(log: .empty, profiles: .empty, activity: [], covered: nil) },
+                                shapes: { _ in TreatmentShapeSummary(treatments: [], profiles: []) })
         }
         return ReportLoader(
             isSynthetic: false,
@@ -193,6 +195,27 @@ final class NightscoutStore: LiveDataSource {
             treatments: { interval in
                 TreatmentDecoding.log(try database.records(site: site, collection: .treatments,
                                                            from: interval.start, to: interval.end))
+            },
+            insulin: { interval in
+                // Earlier events include doses still running at the start; the time after the end
+                // lets the last activity gap close.
+                let from = interval.start.addingTimeInterval(-BasalReconstruction.lookback)
+                let to = interval.end.addingTimeInterval(BasalReconstruction.maxActivityGap)
+                let log = TreatmentDecoding.log(try database.records(site: site, collection: .treatments, from: from, to: to))
+                try Task.checkCancellation()
+                let profiles = ProfileDecoding.history(try database.records(site: site, collection: .profile, from: .distantPast, to: to))
+                let state = try database.syncState(site: site, collection: .treatments)
+                var covered: HalfOpenDateInterval?
+                if let oldest = state?.oldestCoveredAt, let newest = state?.lastSuccessAt {
+                    covered = HalfOpenDateInterval(start: oldest, end: newest)
+                }
+                return InsulinInputs(log: log, profiles: profiles,
+                                     activity: try database.loopActivity(site: site, from: from, to: to), covered: covered)
+            },
+            shapes: { interval in
+                TreatmentShapeSummary(
+                    treatments: try database.records(site: site, collection: .treatments, from: interval.start, to: interval.end),
+                    profiles: try database.records(site: site, collection: .profile, from: .distantPast, to: interval.end))
             }
         )
     }

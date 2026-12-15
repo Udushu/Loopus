@@ -238,7 +238,7 @@ struct ChartSelectionDetail: View {
         case .scheduledBasal(let step):
             "\(LiveFormat.time(step.start))–\(LiveFormat.time(step.end)) · from the profile, no temp basal reported"
         case .suspended(let s):
-            "From \(LiveFormat.time(s.start))\(s.end.map { " to \(LiveFormat.time($0))" } ?? ", not resumed yet") · as reported by Loop"
+            "From \(LiveFormat.time(s.start))\(s.end.map { " to \(LiveFormat.time($0))" } ?? ", not resumed yet") · \(s.end != nil && !s.endIsReported ? "end not reported" : "as reported by Loop")"
         }
     }
 }

@@ -1,7 +1,7 @@
 import Foundation
 
 /// How a bolus was started, as Loop reported it. Missing information stays `unknown`.
-public enum BolusKind: String, Sendable, Hashable, Codable {
+public enum BolusKind: String, CaseIterable, Sendable, Hashable, Codable {
     case manual
     case automatic
     case unknown
@@ -19,15 +19,36 @@ public enum BolusKind: String, Sendable, Hashable, Codable {
 public struct BolusRecord: Sendable, Hashable, Identifiable {
     public let id: String
     public let at: Date
-    /// Units as uploaded.
+    /// Units as uploaded. Loop sends the delivered amount when it knows it, else the programmed
+    /// amount, and does not say which (docs/nightscout-api-mapping.md §8).
     public let units: Double
     public let kind: BolusKind
+    /// Units programmed, when reported.
+    public let programmedUnits: Double?
+    /// Loop's `syncIdentifier`: the same for every upload of one dose.
+    public let syncID: String?
 
-    public init(id: String, at: Date, units: Double, kind: BolusKind) {
+    public init(id: String, at: Date, units: Double, kind: BolusKind, programmedUnits: Double? = nil, syncID: String? = nil) {
         self.id = id
         self.at = at
         self.units = units
         self.kind = kind
+        self.programmedUnits = programmedUnits
+        self.syncID = syncID
+    }
+
+    /// True when Loop reported less than was programmed.
+    public var stoppedEarly: Bool { programmedUnits.map { units < $0 - 0.005 } ?? false }
+}
+
+/// A bolus record without a usable amount, for example a cancelled bolus. The amount is unknown, not zero.
+public struct UnquantifiedBolus: Sendable, Hashable, Identifiable {
+    public let id: String
+    public let at: Date
+
+    public init(id: String, at: Date) {
+        self.id = id
+        self.at = at
     }
 }
 
@@ -54,12 +75,22 @@ public struct TempBasalRecord: Sendable, Hashable, Identifiable {
     /// U/h as set.
     public let rate: Double
     public let durationMinutes: Double
+    /// Units Loop reported for the whole record, when known.
+    public let amount: Double?
+    /// Loop uploads a pump suspension as a zero temp basal with the reason "suspend".
+    public let isSuspend: Bool
+    /// Loop's `syncIdentifier`: the same for every upload of one dose.
+    public let syncID: String?
 
-    public init(id: String, start: Date, rate: Double, durationMinutes: Double) {
+    public init(id: String, start: Date, rate: Double, durationMinutes: Double, amount: Double? = nil,
+                isSuspend: Bool = false, syncID: String? = nil) {
         self.id = id
         self.start = start
         self.rate = rate
         self.durationMinutes = durationMinutes
+        self.amount = amount
+        self.isSuspend = isSuspend
+        self.syncID = syncID
     }
 
     /// Planned end. A later temp basal or a suspend ends it earlier.
@@ -113,14 +144,17 @@ public struct TreatmentLog: Sendable, Hashable {
     public var tempBasals: [TempBasalRecord]
     public var pumpEvents: [PumpEvent]
     public var overrides: [OverrideRecord]
+    /// Bolus records whose amount is unknown. Never counted as zero units.
+    public var unquantifiedBoluses: [UnquantifiedBolus]
 
     public init(boluses: [BolusRecord] = [], carbs: [CarbRecord] = [], tempBasals: [TempBasalRecord] = [],
-                pumpEvents: [PumpEvent] = [], overrides: [OverrideRecord] = []) {
+                pumpEvents: [PumpEvent] = [], overrides: [OverrideRecord] = [], unquantifiedBoluses: [UnquantifiedBolus] = []) {
         self.boluses = boluses.sorted { ($0.at, $0.id) < ($1.at, $1.id) }
         self.carbs = carbs.sorted { ($0.at, $0.id) < ($1.at, $1.id) }
         self.tempBasals = tempBasals.sorted { ($0.start, $0.id) < ($1.start, $1.id) }
         self.pumpEvents = pumpEvents.sorted { ($0.at, $0.id) < ($1.at, $1.id) }
         self.overrides = overrides.sorted { ($0.start, $0.id) < ($1.start, $1.id) }
+        self.unquantifiedBoluses = unquantifiedBoluses.sorted { ($0.at, $0.id) < ($1.at, $1.id) }
     }
 
     public static let empty = TreatmentLog()
@@ -196,7 +230,11 @@ public struct TherapyProfile: Sendable, Hashable {
         guard basal.count > 1 else { return nil }
         let now = secondsOfDay(date)
         let next = basal.first { $0.startSeconds > now }?.startSeconds ?? (basal[0].startSeconds + 86_400)
-        return date.addingTimeInterval(Double(next - now))
+        let change = date.addingTimeInterval(Double(next - now))
+        // A DST change in between moves the clock, so correct by the change of the zone's offset.
+        let zone = timeZone ?? .current
+        let shifted = change.addingTimeInterval(Double(zone.secondsFromGMT(for: date) - zone.secondsFromGMT(for: change)))
+        return shifted > date ? shifted : change
     }
 
     /// Seconds since midnight in the profile's time zone (the device's when it has none).

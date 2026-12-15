@@ -48,6 +48,7 @@ private actor FakeNightscout: NightscoutReading {
             let ka = a.sourceID ?? "", kb = b.sourceID ?? ""
             return shuffleTies ? (ka.hashValue ^ salt) < (kb.hashValue ^ salt) : ka < kb
         }
+        if case .descending? = query.sort { records.reverse() }
         let skip = query.skip ?? 0
         let limit = query.limit ?? 1000
         return Array(records.dropFirst(skip).prefix(limit))
@@ -300,6 +301,24 @@ struct SyncEngineTests {
         }
         #expect(gte(.entries) == "\(Int((now.timeIntervalSince1970 - day) * 1000))")
         #expect(gte(.devicestatus) == "\(Int((now.timeIntervalSince1970 - 2 * day) * 1000))")
+    }
+
+    @Test func newestProfileFromBeforeRetentionIsFetchedOnce() async throws {
+        let server = FakeNightscout()
+        let f = ISO8601DateFormatter()
+        for (id, daysAgo) in [("p-old", 40.0), ("p-inforce", 20), ("p-new", 3)] {
+            await server.put(.profile, .object(["identifier": .string(id), "created_at": .string(f.string(from: now.addingTimeInterval(-daysAgo * day)))]))
+        }
+        let db = try LoopusDatabase.inMemory()
+        var c = config()
+        c.collections = [.profile]
+        let engine = SyncEngine(site: site, source: server, database: db, clock: TestClock(now), configuration: c)
+        try await syncUntilComplete(engine)
+        let stored = try db.records(site: site, collection: .profile, from: .distantPast, to: .distantFuture)
+        #expect(stored.map(\.sourceID) == ["p-inforce", "p-new"])
+        try await engine.sync()
+        let older = await server.queries.filter { $0.1.sort == .descending("created_at") }
+        #expect(older.count == 1)
     }
 
     @Test func runawayPagingStops() async throws {

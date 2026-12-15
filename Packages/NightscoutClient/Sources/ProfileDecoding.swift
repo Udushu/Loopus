@@ -15,7 +15,7 @@ public enum ProfileDecoding {
             ?? store.keys.sorted().first!
         guard let body = store[name], body.objectValue != nil else { return nil }
 
-        let timeZone = body["timezone"]?.stringValue.flatMap(TimeZone.init(identifier:))
+        let timeZone = body["timezone"]?.stringValue.flatMap(Self.timeZone)
         let unitText = body["units"]?.stringValue ?? json["units"]?.stringValue
         let basal = schedule(body["basal"]).filter { $0.value >= 0 && $0.value < 100 }
             .map { ScheduleEntry(startSeconds: $0.seconds, value: $0.value) }
@@ -43,6 +43,24 @@ public enum ProfileDecoding {
         records.compactMap(profile)
             .filter { ($0.startAt ?? .distantPast) <= now }
             .max { ($0.startAt ?? .distantPast) < ($1.startAt ?? .distantPast) }
+    }
+
+    /// Every usable profile in `records` as a history, for past windows.
+    public static func history(_ records: [NightscoutRecord]) -> ProfileHistory {
+        ProfileHistory(records.compactMap(profile))
+    }
+
+    /// Loop writes its schedule zone as a fixed offset such as "ETC/GMT+5", which means UTC−5 (the
+    /// POSIX sign) and is not spelled like the IANA name. Anything else is an IANA identifier.
+    static func timeZone(_ text: String) -> TimeZone? {
+        let upper = text.uppercased()
+        if upper.hasPrefix("ETC/GMT") {
+            let rest = upper.dropFirst("ETC/GMT".count)
+            if rest.isEmpty { return TimeZone(secondsFromGMT: 0) }
+            guard let hours = Int(rest), abs(hours) <= 18 else { return nil }
+            return TimeZone(secondsFromGMT: -hours * 3600)
+        }
+        return TimeZone(identifier: text)
     }
 
     private static func schedule(_ value: JSONValue?) -> [(seconds: Int, value: Double)] {

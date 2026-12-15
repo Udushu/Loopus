@@ -14,6 +14,7 @@ public enum TreatmentDecoding {
         case tempBasal(TempBasalRecord)
         case pump(PumpEvent)
         case override(OverrideRecord)
+        case bolusWithoutAmount(UnquantifiedBolus)
     }
 
     public static func events(_ record: NightscoutRecord) -> [Event] {
@@ -22,13 +23,18 @@ public enum TreatmentDecoding {
               let at = record.eventAt ?? json["timestamp"]?.dateValue else { return [] }
         let id = record.sourceID ?? "fp:\(Int(at.timeIntervalSince1970))"
         let type = (json["eventType"]?.stringValue ?? "").lowercased()
+        let syncID = syncIdentifier(record)
         var result: [Event] = []
 
         switch type {
         case "temp basal":
-            if let rate = positiveOrZero(json["rate"]) ?? positiveOrZero(json["absolute"]),
-               let duration = positiveOrZero(json["duration"]) {
-                result.append(.tempBasal(TempBasalRecord(id: id, start: at, rate: rate, durationMinutes: duration)))
+            // Loop has no suspend event: it uploads a zero temp basal with the reason "suspend".
+            let isSuspend = json["reason"]?.stringValue?.lowercased() == "suspend"
+            let rate = isSuspend ? 0 : positiveOrZero(json["rate"]) ?? positiveOrZero(json["absolute"])
+            // A suspension without a duration has no known end; a temp basal without one is unusable.
+            if let rate, let duration = positiveOrZero(json["duration"]) ?? (isSuspend ? 0 : nil) {
+                result.append(.tempBasal(TempBasalRecord(id: id, start: at, rate: rate, durationMinutes: duration,
+                                                         amount: positiveOrZero(json["amount"]), isSuspend: isSuspend, syncID: syncID)))
             }
             return result
         case "suspend pump":
@@ -48,7 +54,11 @@ public enum TreatmentDecoding {
             case false?: .manual
             case nil: .unknown
             }
-            result.append(.bolus(BolusRecord(id: id, at: at, units: units, kind: kind)))
+            result.append(.bolus(BolusRecord(id: id, at: at, units: units, kind: kind,
+                                             programmedUnits: positive(json["programmed"]), syncID: syncID)))
+        } else if type.contains("bolus"), json["insulin"]?.doubleValue != 0, positive(json["carbs"]) == nil {
+            // A bolus record whose amount is missing or unusable. An explicit 0 is a known zero.
+            result.append(.bolusWithoutAmount(UnquantifiedBolus(id: id, at: at)))
         }
         if let grams = positive(json["carbs"]) {
             result.append(.carbs(CarbRecord(id: id, at: at, grams: grams, absorptionMinutes: positive(json["absorptionTime"]))))
@@ -56,11 +66,33 @@ public enum TreatmentDecoding {
         return result
     }
 
-    /// Every event in `records`, grouped into a log.
+    /// Loop's `syncIdentifier`, or nil.
+    static func syncIdentifier(_ record: NightscoutRecord) -> String? {
+        record.json["syncIdentifier"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    /// Keeps one record per dose: records with the same event type and `syncIdentifier` are repeated
+    /// uploads, and the newest server version (then the highest ID) wins. Records that only share a
+    /// time or an amount are different events and are all kept (spec §5).
+    public static func deduplicated(_ records: [NightscoutRecord]) -> [NightscoutRecord] {
+        func key(_ r: NightscoutRecord) -> String? {
+            syncIdentifier(r).map { "\((r.json["eventType"]?.stringValue ?? "").lowercased())|\($0)" }
+        }
+        func rank(_ r: NightscoutRecord) -> (Date, String) { (r.serverModified ?? .distantPast, r.sourceID ?? "") }
+        var winner: [String: Int] = [:]
+        for (i, r) in records.enumerated() where !r.isDeleted {
+            guard let k = key(r) else { continue }
+            if let j = winner[k], rank(records[j]) >= rank(r) { continue }
+            winner[k] = i
+        }
+        return records.enumerated().filter { i, r in key(r).map { winner[$0] == i } ?? true }.map(\.element)
+    }
+
+    /// Every event in `records`, grouped into a log. Repeated uploads of one dose count once.
     public static func log(_ records: [NightscoutRecord]) -> TreatmentLog {
         var boluses: [BolusRecord] = [], carbs: [CarbRecord] = [], temps: [TempBasalRecord] = []
-        var pump: [PumpEvent] = [], overrides: [OverrideRecord] = []
-        for record in records {
+        var pump: [PumpEvent] = [], overrides: [OverrideRecord] = [], unquantified: [UnquantifiedBolus] = []
+        for record in deduplicated(records) {
             for event in events(record) {
                 switch event {
                 case .bolus(let b): boluses.append(b)
@@ -68,10 +100,12 @@ public enum TreatmentDecoding {
                 case .tempBasal(let t): temps.append(t)
                 case .pump(let p): pump.append(p)
                 case .override(let o): overrides.append(o)
+                case .bolusWithoutAmount(let b): unquantified.append(b)
                 }
             }
         }
-        return TreatmentLog(boluses: boluses, carbs: carbs, tempBasals: temps, pumpEvents: pump, overrides: overrides)
+        return TreatmentLog(boluses: boluses, carbs: carbs, tempBasals: temps, pumpEvents: pump, overrides: overrides,
+                            unquantifiedBoluses: unquantified)
     }
 
     private static func override(_ json: JSONValue, id: String, at: Date) -> OverrideRecord {

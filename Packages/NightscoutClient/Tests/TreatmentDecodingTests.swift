@@ -67,6 +67,66 @@ struct TreatmentDecodingTests {
         }
     }
 
+    private func record(_ id: String, _ type: String, _ fields: [String: JSONValue], modified: Double? = nil) -> NightscoutRecord {
+        var o = fields
+        o["identifier"] = .string(id)
+        o["eventType"] = .string(type)
+        o["created_at"] = .string("2026-01-01T01:00:00Z")
+        if let modified { o["srvModified"] = .number(modified) }
+        return NightscoutRecord(collection: .treatments, json: .object(o))
+    }
+
+    @Test func loopSuspendIsATempBasalWithAReason() {
+        let l = TreatmentDecoding.log([
+            record("a", "Temp Basal", ["rate": .number(0), "absolute": .number(0), "duration": .number(25), "reason": .string("suspend")]),
+            record("b", "Temp Basal", ["reason": .string("suspend")]),
+        ])
+        #expect(l.tempBasals.map(\.isSuspend) == [true, true])
+        #expect(l.tempBasals.map(\.durationMinutes) == [25, 0])
+    }
+
+    /// Golden I03 (spec §7).
+    @Test func sameDoseInTwoRecordsCountsOnce() {
+        let sync = JSONValue.string("syn-sync")
+        let l = TreatmentDecoding.log([
+            record("a", "Correction Bolus", ["insulin": .number(2), "programmed": .number(3), "syncIdentifier": sync], modified: 2_000),
+            record("b", "Correction Bolus", ["insulin": .number(3), "programmed": .number(3), "syncIdentifier": sync], modified: 1_000),
+            // Same time and amount without a common ID: a different bolus.
+            record("c", "Correction Bolus", ["insulin": .number(2)]),
+            // Only a recommendation: no dose.
+            record("d", "Note", ["recommendedBolus": .number(4)]),
+        ])
+        #expect(l.boluses.map(\.id) == ["a", "c"])
+        #expect(l.boluses.reduce(0) { $0 + $1.units } == 4)
+        #expect(l.boluses[0].stoppedEarly)
+        #expect(l.unquantifiedBoluses.isEmpty)
+    }
+
+    @Test func bolusWithoutAnAmountIsUnknownNotZero() throws {
+        #expect(try log().unquantifiedBoluses.map(\.id) == ["syn-tx-014", "syn-tx-015"])
+        let zero = TreatmentDecoding.log([record("z", "Correction Bolus", ["insulin": .number(0), "programmed": .number(1)])])
+        #expect(zero.unquantifiedBoluses.isEmpty && zero.boluses.isEmpty)
+    }
+
+    /// Golden I05 (spec §7): IOB is a device status value and never becomes a dose.
+    @Test func iobIsNeverADose() {
+        #expect(TreatmentDecoding.events(record("i", "Note", ["iob": .number(-0.4)])).isEmpty)
+    }
+
+    @Test func shapeSummaryHoldsCountsOnly() throws {
+        let treatments = try NightscoutAPI.resultArray(Fixture.json("nightscout-v3-treatments-page"))
+            .map { NightscoutRecord(collection: .treatments, json: $0) }
+        let profiles = try NightscoutAPI.resultArray(Fixture.json("nightscout-v3-profile-page"))
+            .map { NightscoutRecord(collection: .profile, json: $0) }
+        let s = TreatmentShapeSummary(treatments: treatments, profiles: profiles)
+        #expect(s.eventTypes.first { $0.name == "Temp Basal" }?.present == 3)
+        let bolus = try #require(s.groups.first { $0.title == "Boluses" })
+        #expect(bolus.total == 7)
+        #expect(bolus.rows.first { $0.name == "insulin, number" }?.present == 5)
+        #expect(s.groups.first { $0.title == "Profiles" }?.rows.first { $0.name == "readable" }?.present == 3)
+        #expect(!String(describing: s).contains("syn-"))
+    }
+
     @Test func deletedRecordGivesNothing() {
         let json: JSONValue = .object([
             "identifier": .string("syn-del"), "eventType": .string("Correction Bolus"),
