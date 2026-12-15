@@ -24,8 +24,8 @@ struct SettingsHistory: Sendable {
 
 enum AnalysisContent: Sendable {
     case windows([TimeWindowReport])
-    /// The timeline is for the chart of one meal.
-    case meals(MealReport, GlucoseTimeline)
+    /// The comparison by basal before the meal, and the timeline for the chart of one meal.
+    case meals(MealReport, MealBasalComparison, GlucoseTimeline)
     case forecast(ForecastEvaluation)
     case changes(SettingsHistory)
     case quality(DataQualityReport)
@@ -66,6 +66,7 @@ final class AnalysisModel {
         let days: Int
         let windows: [TimeWindow]
         let meals: MealOptions
+        let insulinType: InsulinType
         let inRange: UserRange?
         let tightRange: UserRange?
         let timeZone: String
@@ -74,12 +75,14 @@ final class AnalysisModel {
         /// Nil for real data.
         let scenario: DemoScenario?
 
-        init(segment: AnalysisSegment, days: Int, windows: [TimeWindow], meals: MealOptions, inRange: UserRange, tightRange: UserRange,
+        init(segment: AnalysisSegment, days: Int, windows: [TimeWindow], meals: MealOptions, insulinType: InsulinType,
+             inRange: UserRange, tightRange: UserRange,
              timeZone: TimeZone, revision: Date?, scenario: DemoScenario?) {
             self.segment = segment
             self.days = days
             self.windows = segment == .windows ? windows : []
             self.meals = segment == .meals ? meals : .default
+            self.insulinType = segment == .meals ? insulinType : .default
             self.inRange = segment == .windows ? inRange : nil
             self.tightRange = segment == .windows ? tightRange : nil
             self.timeZone = timeZone.identifier
@@ -186,17 +189,28 @@ final class AnalysisModel {
     }
 
     nonisolated private static func meals(_ key: Key, _ loader: ReportLoader, _ interval: HalfOpenDateInterval) throws -> AnalysisContent {
-        // From 30 minutes before the first meal, for its baseline and the boluses before it.
-        let wide = HalfOpenDateInterval(start: interval.start.addingTimeInterval(-MealEpisode.bolusLead), end: interval.end)!
+        // Early enough for the insulin still active before the first meal.
+        let lookback = MealReport.insulinLookback(key.insulinType)
+        let wide = HalfOpenDateInterval(start: interval.start.addingTimeInterval(-lookback), end: interval.end)!
         let fetch = ReportWindow.fetchInterval(for: wide)
         let samples = try loader.glucose(fetch)
         let timeline = GlucoseTimeline(samples: samples, interval: fetch)
         try Task.checkCancellation()
         let inputs = try loader.insulin(wide)
         try Task.checkCancellation()
-        let report = MealReport(samples: samples, timeline: timeline, basal: BasalReconstruction(inputs: inputs, interval: wide),
-                                inputs: inputs, interval: interval, options: key.meals)
-        return .meals(report, timeline)
+        let basal = BasalReconstruction(inputs: inputs, interval: wide)
+        let reported = try loader.reportedIOB(wide)
+        try Task.checkCancellation()
+        func report(_ options: MealOptions) -> MealReport {
+            MealReport(samples: samples, timeline: timeline, basal: basal, inputs: inputs, interval: interval, options: options,
+                       insulinType: key.insulinType, reportedIOB: reported)
+        }
+        let shown = report(key.meals)
+        try Task.checkCancellation()
+        // The comparison always follows meals for the same time, whatever is chosen for the list.
+        let long = MealOptions(groupingMinutes: key.meals.groupingMinutes, observationHours: MealBasalComparison.observationHours) ?? key.meals
+        let comparison = MealBasalComparison(report: long == key.meals ? shown : report(long))
+        return .meals(shown, comparison, timeline)
     }
 
     /// The days before and after one change. Calculated when its screen opens.

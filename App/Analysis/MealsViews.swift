@@ -6,6 +6,7 @@ import SwiftUI
 /// Glucose after logged meals (spec A01). Only meals that can be compared enter the medians.
 struct MealsSection: View {
     let report: MealReport
+    let comparison: MealBasalComparison
     let timeline: GlucoseTimeline
     let result: AnalysisResult
     @Bindable var settings: AnalysisSettings
@@ -43,7 +44,14 @@ struct MealsSection: View {
                     $0 == 0 ? "never" : "\($0) min"
                 }
             }
-            if !report.meals.isEmpty { list }
+            if !report.meals.isEmpty {
+                VStack(spacing: 0) {
+                    Hairline()
+                    DetailRow(title: "Basal before meals, and lows", id: "mealBasalRow") { MealBasalView(comparison: comparison) }
+                    Hairline()
+                }
+                list
+            }
         }
     }
 
@@ -200,6 +208,7 @@ struct MealDetailView: View {
                 }
                 if !meal.isComparable { Footnote("This meal is not in the medians.") }
             }
+            InsulinBeforeMeal(meal: meal, timeZone: timeZone)
             SectionTitle(title: "Boluses", caption: "reported by Loop")
             boluses
             Footnote("From 30 minutes before the meal to the end of the time shown. Descriptive only: this does not say whether a dose or its timing was right.")

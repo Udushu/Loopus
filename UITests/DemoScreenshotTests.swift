@@ -319,7 +319,7 @@ final class DemoScreenshotTests: XCTestCase {
         attach(app, name: "insulin-no-data")
     }
 
-    private let analysisParts = [("Windows", "window-Overnight"), ("Meals", "comparableMeal"), ("Forecast", "forecastTable"),
+    private let analysisParts = [("Windows", "window-Overnight"), ("Meals", "mealBasalRow"), ("Forecast", "forecastTable"),
                                  ("Changes", "settingsChange"), ("Quality", "quality-dropAndRebound")]
 
     /// Analysis (Phase 4, ADR 0009): all five parts in light and dark.
@@ -374,7 +374,8 @@ final class DemoScreenshotTests: XCTestCase {
         let details = [("Windows", "window-Overnight", "occurrenceList"), ("Meals", "comparableMeal", "mealChart"),
                        ("Changes", "settingsChange", "comparisonTable"), ("Quality", "quality-dropAndRebound", "qualityFlag")]
         for (title, row, content) in details {
-            try openAnalysis(title, content: row, in: app)
+            // The list of meals is lazy, so a row may not exist before scrolling.
+            try openAnalysis(title, content: title == "Meals" ? "mealBasalRow" : row, in: app)
             let link = app.descendants(matching: .any)[row].firstMatch
             scrollTo(link, in: app)
             link.tap()
@@ -384,7 +385,7 @@ final class DemoScreenshotTests: XCTestCase {
             let target = app.descendants(matching: .any)[content].firstMatch
             var seen = target.waitForExistence(timeout: 20)
             // Short drags without momentum, so that no section is skipped between two screenshots.
-            for step in 2...(title == "Quality" ? 2 : 5) {
+            for step in 2...(["Quality": 2, "Meals": 7][title] ?? 5) {
                 let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
                 let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
                 from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
@@ -401,6 +402,46 @@ final class DemoScreenshotTests: XCTestCase {
         definitions.tap()
         XCTAssertTrue(app.descendants(matching: .any)["analysisDefinitionsList"].firstMatch.waitForExistence(timeout: 20))
         attach(app, name: "analysis-definitions")
+    }
+
+    /// Meals grouped by the basal before them (ADR 0010), also at the largest text size, and the insulin type in Settings.
+    @MainActor
+    func testBasalBeforeMeals() throws {
+        let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        for (name, arguments) in [("light", ["-UITestLightMode"]), ("dark", ["-UITestDarkMode"]), ("a11y-xxxl", ["-UITestLightMode"] + largest)] {
+            let app = launch(arguments)
+            try openTab("Analysis", in: app)
+            let meals = app.buttons["Meals"].firstMatch
+            XCTAssertTrue(meals.waitForExistence(timeout: 20))
+            meals.tap()
+            let row = app.descendants(matching: .any)["mealBasalRow"].firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 40))
+            scrollTo(row, in: app, limit: 30)
+            row.tap()
+            let low = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Went low")).firstMatch
+            XCTAssertTrue(low.waitForExistence(timeout: 20), "The demo has enough meals for the comparison")
+            sleep(1)
+            attach(app, name: "\(name)-analysis-basal-before-meals")
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+
+            let meal = app.descendants(matching: .any)["comparableMeal"].firstMatch
+            scrollTo(meal, in: app, limit: 30)
+            meal.tap()
+            let total = app.descendants(matching: .any)["onBoardTotal"].firstMatch
+            XCTAssertTrue(total.waitForExistence(timeout: 20))
+            scrollTo(total, in: app, limit: 30)
+            attach(app, name: "\(name)-analysis-insulin-on-board")
+            app.swipeUp()
+            sleep(1)
+            attach(app, name: "\(name)-analysis-insulin-on-board-2")
+            app.terminate()
+        }
+        let app = launch(["-UITestLightMode"])
+        try openTab("Settings", in: app)
+        let picker = app.descendants(matching: .any)["insulinTypePicker"].firstMatch
+        scrollTo(picker, in: app)
+        XCTAssertTrue(picker.waitForExistence(timeout: 20))
+        attach(app, name: "settings-insulin-type")
     }
 
     /// A time window can be renamed. The defaults are restored at the end, because windows are stored.
@@ -597,9 +638,9 @@ final class DemoScreenshotTests: XCTestCase {
 
     /// Swipes up until the element is on screen, at most six times.
     @MainActor
-    private func scrollTo(_ element: XCUIElement, in app: XCUIApplication) {
+    private func scrollTo(_ element: XCUIElement, in app: XCUIApplication, limit: Int = 6) {
         var swipes = 0
-        while !(element.exists && element.isHittable) && swipes < 6 {
+        while !(element.exists && element.isHittable) && swipes < limit {
             app.swipeUp()
             swipes += 1
         }

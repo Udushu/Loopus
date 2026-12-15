@@ -13,6 +13,8 @@ Authoritative definitions are in `SPECIFICATION.md` §6. This file records the i
 | `glucose.episodes` | 1 | implemented (Phase 4) | Stretches below 70 or above 180 mg/dL. See below. |
 | `analysis.windows` | 1 | implemented (Phase 4) | Recurring local time windows. See below. |
 | `analysis.meals` | 1 | implemented (Phase 4) | Glucose after logged meals. See below. |
+| `insulin.onboard` | 1 | implemented (ADR 0010) | Estimate of insulin still active at one moment, by source. See below. |
+| `analysis.mealbasal` | 1 | implemented (ADR 0010) | Meals in three groups by the basal still active before them. See below. |
 | `analysis.forecast` | 1 | implemented (Phase 4) | Loop's forecast error. See below. |
 | `analysis.changes` | 1 | implemented (Phase 4) | Days before and after a settings change. See below. |
 | `analysis.quality` | 1 | implemented (Phase 4) | Patterns in the CGM data worth a second look. See below. |
@@ -93,6 +95,21 @@ Crossings of 70 or 180 mg/dL are solved on the line. An episode starts with ≥ 
 - Area = ∫ max(0, glucose − start value) d*t*, exact on the line, mg/dL · min (shown in glucose unit × h). Only with full observation.
 - Return = first time after the peak at or below the start value: "at" when all time since the peak was observed, else "by". "Not in this time" only when the rest was observed.
 - Medians: finished meals with a start value, full observation and no other meal within *L* before or after.
+
+## `insulin.onboard` v1 (`AnalyticsCore/InsulinOnBoard.swift`, ADR 0010)
+
+- Part left after *e* minutes, with *t* = *e* − 10, *D* = 360 and peak *P* = 55 (Fiasp, Lyumjev) or 75 (Humalog, NovoRapid): 1 for *t* ≤ 0, 0 for *t* ≥ *D*, else 1 − *S*(1 − *a*)((*t*²/(τ*D*(1 − *a*)) − *t*/τ − 1)e^(−*t*/τ) + 1), where τ = *P*(1 − *P*/*D*)/(1 − 2*P*/*D*), *a* = 2τ/*D*, *S* = 1/(1 − *a* + (1 + *a*)e^(−*D*/τ)). Loop's curve and presets.
+- Moment: the first manual bolus in [meal − 30 min, meal + 15 min), else the meal. Doses at that moment or later are not included.
+- Boluses: Σ units × part left, by kind, over the 370 min before. Basal: ∫ rate × part left, from `insulin.basal`, in steps of at most 5 min. The same with the scheduled rate gives the scheduled part; the difference is "above or below schedule".
+- Meal bolus: the sum of manual boluses in the same time around the meal. Never in the total.
+- Unavailable: basal when more than 1 s of the 370 min is unknown; boluses when one has no amount; both when treatments for the time are not downloaded. The total needs both.
+- Loop's own value: the last one for a time, and uploaded, in the 15 min before. Loop counts scheduled basal as zero.
+
+## `analysis.mealbasal` v1 (`AnalyticsCore/MealBasalComparison.swift`, ADR 0010)
+
+- Meals as in `analysis.meals`, always followed for 4 h. Used: comparable, start value ≥ 70 mg/dL, total insulin on board known.
+- Sorted by basal on board (equal values by time) and cut in three groups of equal size, give or take one. No result with fewer than 15 meals.
+- Went low: lowest observed value < 70 mg/dL. All other values are medians.
 
 ## `analysis.forecast` v1 (`AnalyticsCore/ForecastEvaluation.swift`, ADR 0009)
 

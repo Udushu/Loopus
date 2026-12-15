@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased: Phase 4 (analysis)
+## Unreleased: insulin on board before meals
+
+- Each meal shows the insulin still active just before its bolus: earlier manual boluses, automatic boluses, scheduled basal and basal above or below the schedule. The meal bolus is separate, and Loop's own value is next to it (ADR 0010). An estimate; unavailable when basal is unknown or a bolus has no amount.
+- Each meal has a chart of the basal and the schedule in the 6 hours before.
+- Meals has a new screen that groups meals by the basal still active before them and counts how many went low, next to carbs, meal bolus, start value and earlier boluses.
+- Settings has the insulin type (Fiasp by default, Lyumjev, or Humalog and NovoRapid). It is used only for this estimate.
+- `AnalyticsCore`: `insulin.onboard` and `analysis.mealbasal`, both v1. `Persistence`: query for the insulin on board reported by Loop. No migration.
+
+## Phase 4 (merged, PR #25; analysis)
 
 - Analysis tab in one PR (owner request, ADR 0009; spec A01, A02, §6.3). Descriptive only: no causes, no dose, timing or settings advice.
   - Windows: time in range, lows, highs and the change over each recurring time window, with insulin and carbs. You can edit, add, delete and restore windows.

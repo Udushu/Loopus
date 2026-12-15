@@ -45,7 +45,7 @@ What the owner's Nightscout site actually sends, field by field. `docs/nightscou
 |---|---|---|---|---|---|---|---|
 | `created_at` | ISO 8601 | Upload time | Device-status age and stale note | unknown | documented | | |
 | `loop.timestamp` | ISO 8601 | Loop cycle time | Loop cell "N min, last cycle" | unknown | documented | | |
-| `loop.iob.iob` | number, U | Insulin on board, may be negative | IOB cell | unknown | documented | | |
+| `loop.iob.iob` | number, U | Insulin on board, may be negative | IOB cell, meal detail (ADR 0010) | unknown | documented | | |
 | `loop.cob.cob` | number, g | Carbs on board | COB cell | unknown | documented | | |
 | `loop.predicted.startDate` | ISO 8601 | Forecast start | Dashed forecast line | unknown | documented | | |
 | `loop.predicted.values` | array of numbers, mg/dL | Forecast, 5 min apart expected | Dashed line, Eventual cell (last value) | unknown | to verify on device | | Spacing |

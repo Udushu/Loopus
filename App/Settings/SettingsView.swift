@@ -8,6 +8,7 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.appearance) private var appearance = AppearanceSetting.system
     @AppStorage(SettingsKey.palette) private var palette = PaletteID.default
     @AppStorage(SettingsKey.conciseChart) private var conciseChart = false
+    @AppStorage(SettingsKey.insulinType) private var insulinType = InsulinType.default
     private var ranges = StoredRanges()
     @State private var confirmDisconnect = false
 
@@ -51,6 +52,18 @@ struct SettingsView: View {
                     Text("Display")
                 } footer: {
                     Text("Charts shade your range lightly and your tight range darker. Your range also sets the high and low status on Live. Standard time in range in Reports stays 3.9–10.0. Concise chart hides the legend and the No data labels on Live; missing time stays hatched, and VoiceOver still reads it.")
+                }
+                .plateRows()
+
+                Section {
+                    Picker("Insulin type", selection: $insulinType) {
+                        ForEach(InsulinType.allCases) { Text($0.title).tag($0) }
+                    }
+                    .accessibilityIdentifier("insulinTypePicker")
+                } header: {
+                    Text("Insulin")
+                } footer: {
+                    Text("Choose the insulin in your pump. Loopus uses it only to estimate insulin on board in Analysis. It changes nothing in Loop.")
                 }
                 .plateRows()
 

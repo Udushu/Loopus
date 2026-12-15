@@ -110,4 +110,6 @@ enum SettingsKey {
     /// Analysis time windows and meal options (ADR 0009).
     static let timeWindows = "analysisTimeWindows"
     static let mealOptions = "analysisMealOptions"
+    /// Insulin type for the estimate of insulin on board (ADR 0010).
+    static let insulinType = "insulinType"
 }

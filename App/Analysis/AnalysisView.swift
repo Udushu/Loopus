@@ -12,10 +12,11 @@ struct AnalysisView: View {
     @State private var settings = AnalysisSettings()
     @State private var segment: AnalysisSegment = .windows
     @State private var days = 14
+    @AppStorage(SettingsKey.insulinType) private var insulinType = InsulinType.default
     private var ranges = StoredRanges()
 
     private var key: AnalysisModel.Key {
-        AnalysisModel.Key(segment: segment, days: days, windows: settings.windows, meals: settings.mealOptions,
+        AnalysisModel.Key(segment: segment, days: days, windows: settings.windows, meals: settings.mealOptions, insulinType: insulinType,
                           inRange: ranges.inRange, tightRange: ranges.tightRange, timeZone: .current,
                           revision: store.reportLoader.revision, scenario: store.isDemo ? store.scenario : nil)
     }
@@ -75,8 +76,8 @@ struct AnalysisView: View {
             switch r.content {
             case .windows(let reports):
                 WindowsSection(reports: reports, result: r, settings: settings)
-            case let .meals(report, timeline):
-                MealsSection(report: report, timeline: timeline, result: r, settings: settings)
+            case let .meals(report, comparison, timeline):
+                MealsSection(report: report, comparison: comparison, timeline: timeline, result: r, settings: settings)
             case .forecast(let evaluation):
                 ForecastSection(evaluation: evaluation, result: r)
             case .changes(let history):
@@ -299,6 +300,9 @@ struct AnalysisDefinitionsView: View {
         ("Meal", "Carb entries close to the first one count as one meal. Start is the median of the readings in the 15 minutes before it. Peak is the highest value seen in the time after it. Area is the area above the start value, only when the whole time was observed."),
         ("Back at start", "The first time after the peak at which glucose is at or below the start value. After a gap it is given as \"by\" a time."),
         ("Meals compared", "Only meals that have ended, with a start value, no gap, and no other meal within the chosen time. The others are listed with the reason."),
+        ("Insulin on board", "An estimate of the insulin still active just before the meal bolus, or at the meal when there is none. Manual boluses from 30 minutes before to 15 minutes after the meal are the meal bolus and are not in it. It uses Loop's standard curve for the insulin type in Settings, which acts for about 6 hours. A different person or site can differ. All basal counts, scheduled basal too. When any basal in that time is unknown, or a bolus has no amount, the total is unavailable."),
+        ("Insulin on board from Loop", "Loop counts basal only where it differs from the schedule, so its value can be negative and is usually lower than the estimate. The last value from the 15 minutes before."),
+        ("Basal before the meal", "Meals in three equal groups by the basal still active before the meal bolus. Each meal is followed for 4 hours. Used: meals that can be compared, that did not start below 70 mg/dL (3.9 mmol/L), and whose insulin on board is known. Each group needs 5 meals. A low is any value below 70. It is a comparison, not a test, and it does not show a cause."),
         ("Forecast error", "Loop's forecast 15, 30, 60 and 120 minutes after it was made, against the glucose measured then. Mean error is the average size of the difference, RMSE gives large differences more weight, and bias is forecast minus measured. A forecast uploaded twice counts once. Readings include the effect of carbs and insulin that came later, so this is not only about Loop's model."),
         ("No later entries", "Forecasts after which no carbs and no manual bolus were logged before the compared time."),
         ("Settings change", "Two uploaded profiles that differ in basal, correction range, sensitivity, carb ratio or time zone. All changes of one day count as one. The day itself is left out, and both sides have the same number of whole days."),
@@ -311,7 +315,9 @@ struct AnalysisDefinitionsView: View {
     private static let versions: String = {
         let metrics: [(String, Int)] = [
             (TimeWindowReport.metricID, TimeWindowReport.metricVersion), (GlucoseEpisode.metricID, GlucoseEpisode.metricVersion),
-            (MealEpisode.metricID, MealEpisode.metricVersion), (ForecastEvaluation.metricID, ForecastEvaluation.metricVersion),
+            (MealEpisode.metricID, MealEpisode.metricVersion),
+            (InsulinOnBoard.metricID, InsulinOnBoard.metricVersion), (MealBasalComparison.metricID, MealBasalComparison.metricVersion),
+            (ForecastEvaluation.metricID, ForecastEvaluation.metricVersion),
             (SettingsChange.metricID, SettingsChange.metricVersion), (DataQualityReport.metricID, DataQualityReport.metricVersion),
         ]
         return metrics.map { "\($0.0) v\($0.1)" }.joined(separator: ", ") + "."
