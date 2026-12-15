@@ -229,9 +229,13 @@ private struct MealChart: View {
         self.unit = unit
     }
 
-    /// The time on the axis: from the bolus lead to the end of the observation window.
+    /// Minutes before the meal at which the axis starts: the bolus lead, and a margin so that a marker at
+    /// its edge is not cut off.
+    private static let leadMinutes = MealEpisode.bolusLead / 60 + 3
+
+    /// The time on the axis: from just before the bolus lead to the end of the observation window.
     private var span: HalfOpenDateInterval {
-        HalfOpenDateInterval(start: meal.at.addingTimeInterval(-MealEpisode.bolusLead), end: meal.interval.end)!
+        HalfOpenDateInterval(start: meal.at.addingTimeInterval(-Self.leadMinutes * 60), end: meal.interval.end)!
     }
 
     private struct Point: Identifiable {
@@ -280,7 +284,7 @@ private struct MealChart: View {
         let domain = ReportFormat.yDomain(points.map(\.mgdL), unit: unit)
         return VStack(alignment: .leading, spacing: 6) {
             Chart {
-                RectangleMark(xStart: .value("Start", -30.0), xEnd: .value("End", last),
+                RectangleMark(xStart: .value("Start", -Self.leadMinutes), xEnd: .value("End", last),
                               yStart: .value("Range low", ranges.inRange.lower.value(in: unit)),
                               yEnd: .value("Range high", ranges.inRange.upper.value(in: unit)))
                     .foregroundStyle(theme.range)
@@ -299,7 +303,7 @@ private struct MealChart: View {
                         .symbolSize(50)
                 }
             }
-            .chartXScale(domain: -30...last)
+            .chartXScale(domain: -Self.leadMinutes...last)
             .chartYScale(domain: domain)
             .chartXAxis {
                 AxisMarks(values: Array(stride(from: 0.0, through: last, by: 60))) { value in

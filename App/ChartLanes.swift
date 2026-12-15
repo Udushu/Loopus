@@ -92,8 +92,11 @@ struct TreatmentLane: View {
     var body: some View {
         Canvas { context, size in
             var lastEnd: [CGFloat] = [-.infinity, -.infinity]
-            // Marker positions per row. A label is drawn only where it clears the next marker, so in a
-            // cluster the last marker carries the label. Tap a marker for its amount.
+            // What the upper row already holds: carb markers with their labels, and raised bolus labels.
+            var upperRow: [ClosedRange<CGFloat>] = []
+            // Marker positions per row. A label is drawn only where it clears the next marker. A bolus label
+            // without that room goes above its marker when the upper row is free there. Otherwise the marker
+            // has no label: tap it for the amount.
             let carbXs = carbs.map { plot.x($0.at, start: start, end: end) }.filter(plot.contains).sorted()
             let bolusXs = boluses.filter { $0.kind != .automatic }
                 .map { plot.x($0.at, start: start, end: end) }.filter(plot.contains).sorted()
@@ -102,13 +105,25 @@ struct TreatmentLane: View {
                 let w = text.measure(in: size).width
                 let x0 = x + 7
                 let next = (row == 0 ? carbXs : bolusXs).first { $0 > x + 0.5 }
-                guard x0 > lastEnd[row] + 4, x0 + w <= size.width, x0 + w + 8 < (next ?? .infinity) else { return }
+                guard x0 > lastEnd[row] + 4, x0 + w <= size.width, x0 + w + 8 < (next ?? .infinity) else {
+                    if row == 1 { raisedLabel(text, width: w, x: x) }
+                    return
+                }
                 // A ground backing keeps automatic-bolus ticks from running through the label.
                 let h = text.measure(in: size).height
                 context.fill(Path(CGRect(x: x0 - 2, y: y - h / 2, width: w + 4, height: h)), with: .color(theme.ground))
                 context.draw(text, at: CGPoint(x: x0, y: y), anchor: .leading)
                 lastEnd[row] = x0 + w
+                if row == 0 { upperRow.append(x0...(x0 + w)) }
             }
+            func raisedLabel(_ text: GraphicsContext.ResolvedText, width w: CGFloat, x: CGFloat) {
+                let x0 = max(0, x - w / 2)
+                let taken = (x0 - 4)...(x0 + w + 4)
+                guard x0 + w <= size.width, !upperRow.contains(where: { $0.overlaps(taken) }) else { return }
+                context.draw(text, at: CGPoint(x: x0, y: carbRow), anchor: .leading)
+                upperRow.append(x0...(x0 + w))
+            }
+            upperRow = carbXs.map { ($0 - 5)...($0 + 5) }
 
             for c in carbs {
                 let x = plot.x(c.at, start: start, end: end)
