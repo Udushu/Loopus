@@ -23,10 +23,14 @@ public enum BasalTimeline {
         public let start: Date
         /// Nil while still suspended.
         public let end: Date?
+        /// False when no end was reported and `end` is only the next sign that the pump was running
+        /// again. How long the pump was suspended is then unknown.
+        public let endIsReported: Bool
 
-        public init(start: Date, end: Date?) {
+        public init(start: Date, end: Date?, endIsReported: Bool = true) {
             self.start = start
             self.end = end
+            self.endIsReported = endIsReported
         }
     }
 
@@ -39,22 +43,57 @@ public enum BasalTimeline {
         case unknown
     }
 
-    /// Suspensions from suspend and resume events. A suspend without a later resume runs on.
+    /// Suspensions, oldest first and not overlapping. They come from Loop's suspend records (a zero
+    /// temp basal with the reason "suspend" and a duration) and from suspend and resume events.
+    /// A suspension ends at its reported end or a resume. Without either, the next temp basal, bolus
+    /// or suspend shows the pump was running again (`endIsReported` is false), and with none of those
+    /// it runs on.
     public static func suspensions(_ log: TreatmentLog) -> [Suspension] {
+        var starts: [(at: Date, reportedEnd: Date?)] = log.pumpEvents.filter { $0.kind == .suspend }.map { (at: $0.at, reportedEnd: nil) }
+        for t in log.tempBasals where t.isSuspend {
+            starts.append((at: t.start, reportedEnd: t.durationMinutes > 0 ? t.plannedEnd : nil))
+        }
+        guard !starts.isEmpty else { return [] }
+        // At equal times the one with a reported end comes first and the other is skipped.
+        starts.sort { a, b in
+            a.at != b.at ? a.at < b.at : (a.reportedEnd ?? .distantPast) > (b.reportedEnd ?? .distantPast)
+        }
+        let resumes = log.pumpEvents.filter { $0.kind == .resume }.map(\.at)
+        let temps = log.tempBasals.filter { !$0.isSuspend }.map(\.start)
+        let boluses = log.boluses.map(\.at)
+        let suspends = starts.map(\.at)
+        func next(_ times: [Date], after date: Date) -> Date? { times.first { $0 > date } }
+
         var result: [Suspension] = []
-        var open: Date?
-        for event in log.pumpEvents {
-            switch event.kind {
-            case .suspend:
-                if open == nil { open = event.at }
-            case .resume:
-                if let s = open {
-                    result.append(Suspension(start: s, end: event.at))
-                    open = nil
-                }
+        for s in starts {
+            if let last = result.last, last.start == s.at || (last.end ?? .distantFuture) > s.at { continue }
+            let reported = [s.reportedEnd, next(resumes, after: s.at)].compactMap { $0 }.min()
+            let running = next(temps, after: s.at)
+            if let reported {
+                // A temp basal that starts before the reported end means the pump ran again already.
+                result.append(Suspension(start: s.at, end: min(reported, running ?? reported)))
+            } else {
+                let sign = [running, next(boluses, after: s.at), next(suspends, after: s.at)].compactMap { $0 }.min()
+                result.append(Suspension(start: s.at, end: sign, endIsReported: false))
             }
         }
-        if let s = open { result.append(Suspension(start: s, end: nil)) }
+        return result
+    }
+
+    /// Temp basals with the time each one ran: until its planned end, the next temp basal or a suspend.
+    static func runs(_ log: TreatmentLog) -> [(record: TempBasalRecord, end: Date)] {
+        let temps = log.tempBasals
+        let suspendStarts = suspensions(log).map(\.start)
+        var s = 0
+        var result: [(record: TempBasalRecord, end: Date)] = []
+        result.reserveCapacity(temps.count)
+        for (i, t) in temps.enumerated() where !t.isSuspend {
+            var end = t.plannedEnd
+            if i + 1 < temps.count { end = min(end, temps[i + 1].start) }
+            while s < suspendStarts.count, suspendStarts[s] <= t.start { s += 1 }
+            if s < suspendStarts.count { end = min(end, suspendStarts[s]) }
+            if end > t.start { result.append((record: t, end: end)) }
+        }
         return result
     }
 
@@ -62,16 +101,11 @@ public enum BasalTimeline {
     /// start, and a suspend. A zero-duration temp basal (a cancel) only ends the one before.
     /// Clipped to `[from, to)`.
     public static func tempSteps(_ log: TreatmentLog, from: Date, to: Date) -> [Step] {
-        let temps = log.tempBasals
-        let suspendStarts = suspensions(log).map(\.start)
         var steps: [Step] = []
-        for (i, t) in temps.enumerated() {
-            var end = t.plannedEnd
-            if i + 1 < temps.count { end = min(end, temps[i + 1].start) }
-            if let s = suspendStarts.first(where: { $0 > t.start }) { end = min(end, s) }
-            let start = max(t.start, from)
-            end = min(end, to)
-            if end > start { steps.append(Step(start: start, end: end, rate: t.rate)) }
+        for run in runs(log) {
+            let start = max(run.record.start, from)
+            let end = min(run.end, to)
+            if end > start { steps.append(Step(start: start, end: end, rate: run.record.rate)) }
         }
         return steps
     }

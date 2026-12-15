@@ -46,6 +46,21 @@ struct ProfileDecodingTests {
         #expect(abs(day.low.mgdL - 5.0 * GlucoseConversion.mgdLPerMmolL) < 1e-9)
     }
 
+    @Test func historyKeepsEachVersionInItsTime() throws {
+        let h = ProfileDecoding.history(try records())
+        #expect(h.versions.map(\.name) == ["Default", "Synthetic school", "Future"])
+        #expect(h.version(at: Date(timeIntervalSince1970: 1_766_664_000))?.name == "Default")
+        #expect(h.version(at: Date(timeIntervalSince1970: 1_700_000_000)) == nil)
+    }
+
+    @Test func loopWritesFixedOffsetZones() {
+        #expect(ProfileDecoding.timeZone("ETC/GMT+5")?.secondsFromGMT() == -5 * 3600)
+        #expect(ProfileDecoding.timeZone("ETC/GMT-2")?.secondsFromGMT() == 2 * 3600)
+        #expect(ProfileDecoding.timeZone("ETC/GMT+0")?.secondsFromGMT() == 0)
+        #expect(ProfileDecoding.timeZone("ETC/GMT+99") == nil)
+        #expect(ProfileDecoding.timeZone("America/New_York") != nil)
+    }
+
     @Test func recordWithoutStoreGivesNothing() throws {
         let missing = try records().first { $0.sourceID == "syn-p-004" }
         #expect(ProfileDecoding.profile(try #require(missing)) == nil)
