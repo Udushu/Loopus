@@ -179,6 +179,24 @@ final class NightscoutStore: LiveDataSource {
         forecast = prediction?.points.map { ForecastPoint(date: $0.at, glucose: $0.glucose) } ?? []
     }
 
+    /// Reads report windows from the cache. Empty when no site is connected.
+    var reportLoader: ReportLoader {
+        guard let database, let site else {
+            return ReportLoader(isSynthetic: false, revision: nil, glucose: { _ in [] }, treatments: { _ in .empty })
+        }
+        return ReportLoader(
+            isSynthetic: false,
+            revision: lastSuccessfulSync,
+            glucose: { interval in
+                try database.glucoseSamples(site: site, from: interval.start, to: interval.end)
+            },
+            treatments: { interval in
+                TreatmentDecoding.log(try database.records(site: site, collection: .treatments,
+                                                           from: interval.start, to: interval.end))
+            }
+        )
+    }
+
     static func isCancellation(_ error: Error) -> Bool {
         if error is CancellationError { return true }
         if case .cancelled? = error as? NightscoutError { return true }

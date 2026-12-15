@@ -143,6 +143,68 @@ final class DemoStore: LiveDataSource {
                                name: "Exercise", targetLow: GlucoseValue(mgdL: 140), targetHigh: GlucoseValue(mgdL: 150))]
     }
 
+    /// Synthetic report data: 89 older days (with a 2 h gap every 10 days, like a sensor change)
+    /// followed by the last 24 h that Live shows, so a 1-day report matches the Live chart.
+    /// Generated off the main actor on request; nothing is stored.
+    var reportLoader: ReportLoader {
+        let recent = samples
+        let recentTreatments = treatments
+        let generatedAt = generatedAt
+        let empty = scenario == .noData
+        return ReportLoader(
+            isSynthetic: true,
+            revision: generatedAt,
+            glucose: { interval in
+                guard !empty else { return [] }
+                return (Self.olderSamples(before: generatedAt) + recent).filter { interval.contains($0.measuredAt) }
+            },
+            treatments: { interval in
+                guard !empty else { return .empty }
+                let older = Self.olderTreatments(before: generatedAt)
+                let all = TreatmentLog(boluses: older.boluses + recentTreatments.boluses,
+                                       carbs: older.carbs + recentTreatments.carbs,
+                                       tempBasals: recentTreatments.tempBasals,
+                                       pumpEvents: recentTreatments.pumpEvents,
+                                       overrides: recentTreatments.overrides)
+                return TreatmentLog(boluses: all.boluses.filter { interval.contains($0.at) },
+                                    carbs: all.carbs.filter { interval.contains($0.at) },
+                                    tempBasals: all.tempBasals.filter { interval.contains($0.start) },
+                                    pumpEvents: all.pumpEvents.filter { interval.contains($0.at) },
+                                    overrides: all.overrides.filter { interval.contains($0.start) })
+            }
+        )
+    }
+
+    nonisolated static let reportDays = 90
+
+    /// Synthetic readings for the 89 days before the last 24 h. A different seed from Live.
+    nonisolated static func olderSamples(before now: Date) -> [GlucoseSample] {
+        let days = reportDays - 1
+        let gaps = stride(from: 0, to: days, by: 10).map { d in (d * 288 + 100)..<(d * 288 + 124) }
+        return SyntheticCGMGenerator(seed: 7).generate(endingAt: now.addingTimeInterval(-24 * 3600), hours: days * 24, gaps: gaps)
+    }
+
+    /// Synthetic meals for the older days: carbs with a manual bolus a minute before. Shaped like
+    /// Loop uploads, amounts as uploaded, never totals.
+    nonisolated static func olderTreatments(before now: Date) -> TreatmentLog {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let today = calendar.startOfDay(for: now)
+        var boluses: [BolusRecord] = []
+        var carbs: [CarbRecord] = []
+        // (minutes after midnight, grams, units)
+        let meals: [(Double, Double, Double)] = [(480, 45, 4.0), (750, 35, 3.0), (1110, 60, 5.5)]
+        for day in 2...reportDays {
+            guard let start = calendar.date(byAdding: .day, value: -day, to: today) else { continue }
+            for (i, meal) in meals.enumerated() {
+                let at = start.addingTimeInterval(meal.0 * 60)
+                carbs.append(CarbRecord(id: "demo-old-c\(day)-\(i)", at: at, grams: meal.1, absorptionMinutes: 180))
+                boluses.append(BolusRecord(id: "demo-old-b\(day)-\(i)", at: at.addingTimeInterval(-60), units: meal.2, kind: .manual))
+            }
+        }
+        return TreatmentLog(boluses: boluses, carbs: carbs)
+    }
+
     /// Synthetic Loop and pump status for the demo, or nil when no device status was received.
     /// Values the demo does not have stay nil and show as unavailable, never as zero.
     var deviceStatus: DeviceStatusSummary? {

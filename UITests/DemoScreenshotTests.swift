@@ -185,6 +185,70 @@ final class DemoScreenshotTests: XCTestCase {
         attach(app, name: "reports-no-data")
     }
 
+    /// Reports (Phase 2, ADR 0007): window presets, the AGP and the statistics strip, in light and dark.
+    /// One day is too short for the AGP and the GMI, so both say unavailable rather than showing a value.
+    @MainActor
+    func testReportWindows() throws {
+        for (appearance, flag) in [("light", "-UITestLightMode"), ("dark", "-UITestDarkMode")] {
+            let app = launch([flag])
+            try openTab("Reports", in: app)
+            XCTAssertTrue(app.descendants(matching: .any)["statsStrip"].firstMatch.waitForExistence(timeout: 30))
+            XCTAssertTrue(app.descendants(matching: .any)["reportWindowPicker"].firstMatch.exists)
+            attach(app, name: "\(appearance)-reports-14d")
+            scrollTo(app.descendants(matching: .any)["agpChart"].firstMatch, in: app)
+            attach(app, name: "\(appearance)-reports-14d-agp")
+            app.swipeDown()
+            app.swipeDown()
+            app.buttons["1d"].firstMatch.tap()
+            XCTAssertTrue(app.descendants(matching: .any)["agpUnavailable"].firstMatch.waitForExistence(timeout: 30))
+            let stats = app.descendants(matching: .any)["statsStrip"].firstMatch
+            XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND value CONTAINS %@", "GMI", "unavailable")).firstMatch.exists,
+                          "GMI must be unavailable for 1 day")
+            XCTAssertTrue(stats.exists)
+            attach(app, name: "\(appearance)-reports-1d")
+            app.buttons["90d"].firstMatch.tap()
+            sleep(3)
+            XCTAssertTrue(app.descendants(matching: .any)["statsStrip"].firstMatch.waitForExistence(timeout: 30))
+            attach(app, name: "\(appearance)-reports-90d")
+            app.terminate()
+        }
+    }
+
+    /// Each Reports detail screen (spec R02) opens and shows its content.
+    @MainActor
+    func testReportDetails() throws {
+        let app = launch(["-UITestLightMode"])
+        try openTab("Reports", in: app)
+        XCTAssertTrue(app.descendants(matching: .any)["statsStrip"].firstMatch.waitForExistence(timeout: 30))
+        let screens = [("dailyOverlaysRow", "overlayChart", "daily-overlays"), ("hourlyRow", "hourlyList", "hourly"),
+                       ("weekdayRow", "split-weekdays", "weekdays-weekends"), ("compareRow", "compareTable", "compare"),
+                       ("definitionsRow", "definitionsList", "definitions")]
+        for (row, content, name) in screens {
+            let link = app.descendants(matching: .any)[row].firstMatch
+            scrollTo(link, in: app)
+            link.tap()
+            XCTAssertTrue(app.descendants(matching: .any)[content].firstMatch.waitForExistence(timeout: 20), "\(content) not shown")
+            sleep(1)
+            attach(app, name: "reports-\(name)")
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+        }
+    }
+
+    /// Export asks first: the files contain health data (ADR 0007). The test cancels, so nothing is written.
+    @MainActor
+    func testExportWarning() throws {
+        let app = launch(["-UITestLightMode"])
+        try openTab("Reports", in: app)
+        let export = app.buttons["exportButton"].firstMatch
+        XCTAssertTrue(export.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["statsStrip"].firstMatch.waitForExistence(timeout: 30))
+        export.tap()
+        let alert = app.alerts["Export contains health data"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 10))
+        attach(app, name: "reports-export-warning")
+        alert.buttons["Cancel"].tap()
+    }
+
     @MainActor
     func testStaleReadingHasNoTrend() throws {
         let app = launch(["-UITestLightMode", "-UITestScenario", "stale"])
@@ -301,6 +365,16 @@ final class DemoScreenshotTests: XCTestCase {
         let anyButton = app.buttons[name].firstMatch
         XCTAssertTrue(anyButton.waitForExistence(timeout: 5), "Tab \(name) not found")
         anyButton.tap()
+    }
+
+    /// Swipes up until the element is on screen, at most six times.
+    @MainActor
+    private func scrollTo(_ element: XCUIElement, in app: XCUIApplication) {
+        var swipes = 0
+        while !(element.exists && element.isHittable) && swipes < 6 {
+            app.swipeUp()
+            swipes += 1
+        }
     }
 
     @MainActor

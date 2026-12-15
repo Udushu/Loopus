@@ -194,7 +194,7 @@ For each milestone: small PRs, tests, changelog, updated docs, screenshot artifa
 
 ## 10. Decisions requiring owner confirmation
 
-Working name and bundle ID; minimum iOS version; cache retention; whether to enable CSV export and optional weight; local display timezone and time windows; appearance preferences; any eventual paid infrastructure. Defaults above are proposals. No actual Nightscout instance, data export or credentials were inspected when preparing this specification. Automatic/manual bolus classification, profile history, prediction formats and actual-delivery evidence are explicitly unverified and must be confirmed in Phase 1. Do not assume Nightscout Pro retention, API version, or all Loop fields are available. Do not put real credentials into an AI chat.
+Working name and bundle ID; minimum iOS version; cache retention; whether to enable CSV export (decided 2026-12-14: on, glucose and treatments, ADR 0007) and optional weight; local display timezone and time windows; appearance preferences; any eventual paid infrastructure. Defaults above are proposals. No actual Nightscout instance, data export or credentials were inspected when preparing this specification. Automatic/manual bolus classification, profile history, prediction formats and actual-delivery evidence are explicitly unverified and must be confirmed in Phase 1. Do not assume Nightscout Pro retention, API version, or all Loop fields are available. Do not put real credentials into an AI chat.
 
 ## 11. Reference material
 
