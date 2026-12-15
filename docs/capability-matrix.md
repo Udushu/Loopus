@@ -71,6 +71,8 @@ The Pod cell (expiry) has no documented Loop field yet; it shows "not reported".
 | treatments: temp basal | `amount` present on all, some or none? | to verify on device | | Better than rate × time |
 | treatments: temp basal | `reason` "suspend" seen after a real suspension? | to verify on device | | Suspended time |
 | treatments: carbs | `carbs` and `absorptionTime` present? | to verify on device | | |
+| treatments: carbs | `userEnteredAt` present? | to verify on device | | Without it, carbs and bolus are listed apart |
+| treatments: bolus | `insulinType` names seen? | to verify on device | | Data check only |
 | treatments: temp basal | `rate` or `absolute`, `duration` in minutes? | to verify on device | | Basal row and panel |
 | treatments: suspend / resume | "Suspend Pump" and "Resume Pump" seen? | to verify on device | | |
 | treatments: override | "Temporary Override" with `reason`, `duration`, `correctionRange`? | to verify on device | | Loop target row |

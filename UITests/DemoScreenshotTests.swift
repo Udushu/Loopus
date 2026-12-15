@@ -427,6 +427,15 @@ final class DemoScreenshotTests: XCTestCase {
             let meal = app.descendants(matching: .any)["comparableMeal"].firstMatch
             scrollTo(meal, in: app, limit: 30)
             meal.tap()
+            // Every bolus and the carbs of the meal, on the chart and in the list (ADR 0011).
+            let lane = app.descendants(matching: .any)["treatmentLane"].firstMatch
+            XCTAssertTrue(lane.waitForExistence(timeout: 20), "The chart must show boluses and carbs")
+            sleep(1)
+            attach(app, name: "\(name)-analysis-meal-markers")
+            let automatic = app.descendants(matching: .any)["mealAutomaticRow"].firstMatch
+            scrollTo(automatic, in: app, limit: 30)
+            XCTAssertGreaterThanOrEqual(app.descendants(matching: .any).matching(identifier: "mealEntry").count, 3, "Three boluses, one of them with the carbs")
+            attach(app, name: "\(name)-analysis-meal-entries")
             let total = app.descendants(matching: .any)["onBoardTotal"].firstMatch
             XCTAssertTrue(total.waitForExistence(timeout: 20))
             scrollTo(total, in: app, limit: 30)

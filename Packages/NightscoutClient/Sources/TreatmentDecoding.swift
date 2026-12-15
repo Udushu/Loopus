@@ -62,7 +62,8 @@ public enum TreatmentDecoding {
             result.append(.bolusWithoutAmount(UnquantifiedBolus(id: id, at: at)))
         }
         if let grams = positive(json["carbs"]) {
-            result.append(.carbs(CarbRecord(id: id, at: at, grams: grams, absorptionMinutes: positive(json["absorptionTime"]))))
+            result.append(.carbs(CarbRecord(id: id, at: at, grams: grams, absorptionMinutes: positive(json["absorptionTime"]),
+                                            enteredAt: json["userEnteredAt"]?.dateValue)))
         }
         if result.isEmpty, let kind = loggedKind(type) {
             result.append(.logged(LoggedEvent(id: id, at: at, kind: kind)))

@@ -3,8 +3,8 @@
   "description": "Hand-made API v3 SEARCH response for treatments, shaped like Loop's Nightscout uploads (expected, not verified on a real site). Manual, automatic and unknown boluses, carbs, a meal bolus with both, temp basals including a zero temp and a cancel, suspend and resume, an override, and records Loopus must skip.",
   "status": 200,
   "result": [
-    { "identifier": "syn-tx-001", "eventType": "Correction Bolus", "created_at": "2026-01-01T07:08:00.000Z", "insulin": 4.0, "programmed": 4.0, "automatic": false, "duration": 0, "type": "normal", "syncIdentifier": "syn-sync-001" },
-    { "identifier": "syn-tx-002", "eventType": "Carb Correction", "created_at": "2026-01-01T07:10:00.000Z", "carbs": 45, "absorptionTime": 180, "foodType": "synthetic" },
+    { "identifier": "syn-tx-001", "eventType": "Correction Bolus", "created_at": "2026-01-01T07:08:00.000Z", "insulin": 4.0, "programmed": 4.0, "automatic": false, "duration": 0, "type": "normal", "insulinType": "Fiasp", "syncIdentifier": "syn-sync-001" },
+    { "identifier": "syn-tx-002", "eventType": "Carb Correction", "created_at": "2026-01-01T07:10:00.000Z", "carbs": 45, "absorptionTime": 180, "foodType": "synthetic", "userEnteredAt": "2026-01-01T07:07:56.000Z" },
     { "identifier": "syn-tx-003", "eventType": "Correction Bolus", "created_at": "2026-01-01T07:35:00.000Z", "insulin": 0.35, "automatic": true },
     { "identifier": "syn-tx-004", "eventType": "Correction Bolus", "created_at": "2026-01-01T02:15:00.000Z", "insulin": 0.6 },
     { "identifier": "syn-tx-005", "eventType": "Meal Bolus", "created_at": "2026-01-01T12:40:00.000Z", "insulin": 3.0, "carbs": 35, "automatic": false },

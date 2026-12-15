@@ -32,6 +32,9 @@ struct TreatmentDecodingTests {
         #expect(l.carbs.map(\.grams) == [45, 35])
         #expect(l.carbs[0].absorptionMinutes == 180)
         #expect(l.carbs[1].absorptionMinutes == nil)
+        // The time of saving is not the time of the carbs.
+        #expect(l.carbs[0].enteredAt == at(7, 8).addingTimeInterval(-4))
+        #expect(l.carbs[1].enteredAt == nil)
     }
 
     @Test func tempBasalsKeepZeroAndCancel() throws {
@@ -140,6 +143,10 @@ struct TreatmentDecodingTests {
         let bolus = try #require(s.groups.first { $0.title == "Boluses" })
         #expect(bolus.total == 7)
         #expect(bolus.rows.first { $0.name == "insulin, number" }?.present == 5)
+        #expect(s.groups.first { $0.title == "Carbs" }?.rows.map(\.present) == [1, 1])
+        let insulin = try #require(s.groups.first { $0.title == "Insulin type of boluses" })
+        #expect(insulin.rows.map(\.name) == ["not reported", "Fiasp"])
+        #expect(insulin.rows.map(\.present) == [6, 1])
         #expect(s.groups.first { $0.title == "Profiles" }?.rows.first { $0.name == "readable" }?.present == 3)
         #expect(!String(describing: s).contains("syn-"))
     }

@@ -82,6 +82,7 @@ struct TreatmentLane: View {
     let end: Date
     let plot: PlotX
     @Binding var selection: ChartSelection?
+    var hint = "The list is under Boluses and carbs, below the Loop values."
     @Environment(\.theme) private var theme
 
     private let carbRow: CGFloat = 9
@@ -158,7 +159,7 @@ struct TreatmentLane: View {
         .accessibilityElement()
         .accessibilityLabel("Boluses and carbs on the chart")
         .accessibilityValue(summary)
-        .accessibilityHint("The list is under Boluses and carbs, below the Loop values.")
+        .accessibilityHint(hint)
         .accessibilityIdentifier("treatmentLane")
     }
 

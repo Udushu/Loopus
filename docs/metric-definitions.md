@@ -13,6 +13,7 @@ Authoritative definitions are in `SPECIFICATION.md` §6. This file records the i
 | `glucose.episodes` | 1 | implemented (Phase 4) | Stretches below 70 or above 180 mg/dL. See below. |
 | `analysis.windows` | 1 | implemented (Phase 4) | Recurring local time windows. See below. |
 | `analysis.meals` | 1 | implemented (Phase 4) | Glucose after logged meals. See below. |
+| `analysis.mealentries` | 1 | implemented (ADR 0011) | Boluses and carbs around one meal, together only when entered together. See below. |
 | `insulin.onboard` | 1 | implemented (ADR 0010) | Estimate of insulin still active at one moment, by source. See below. |
 | `analysis.mealbasal` | 1 | implemented (ADR 0010) | Meals in three groups by the basal still active before them. See below. |
 | `analysis.forecast` | 1 | implemented (Phase 4) | Loop's forecast error. See below. |
@@ -95,6 +96,14 @@ Crossings of 70 or 180 mg/dL are solved on the line. An episode starts with ≥ 
 - Area = ∫ max(0, glucose − start value) d*t*, exact on the line, mg/dL · min (shown in glucose unit × h). Only with full observation.
 - Return = first time after the peak at or below the start value: "at" when all time since the peak was observed, else "by". "Not in this time" only when the rest was observed.
 - Medians: finished meals with a start value, full observation and no other meal within *L* before or after.
+
+## `analysis.mealentries` v1 (`AnalyticsCore/MealEntries.swift`, ADR 0011)
+
+- Time: [meal − 30 min, end of the window), the same as for the boluses of `analysis.meals`. No sum or result of that metric changes.
+- Entries: manual and unknown-type boluses, boluses without an amount (unknown, not zero) and carb entries. Automatic boluses are only counted.
+- Together: one bolus and one carb entry with the bolus in [saved − 5 s, saved + 2 min], where "saved" is `userEnteredAt` of the carbs. The closest pair first, one to one. Also one record that holds both. Never from the time of the carbs alone.
+- A partner outside the time is shown with its entry, and is not in the sums.
+- Another meal: carbs that are not part of the meal by the grouping rule.
 
 ## `insulin.onboard` v1 (`AnalyticsCore/InsulinOnBoard.swift`, ADR 0010)
 

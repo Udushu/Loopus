@@ -103,11 +103,14 @@ final class DemoStore: LiveDataSource {
                 BolusRecord(id: "demo-b1", at: t(153), units: 4.0, kind: .manual),
                 BolusRecord(id: "demo-b2", at: t(21), units: 1.0, kind: .manual),
                 BolusRecord(id: "demo-b3", at: t(446), units: 0.6, kind: .unknown),
+                // One meal with three boluses: 28 minutes before it, with its carbs, and almost two hours after.
+                BolusRecord(id: "demo-b5", at: t(929), units: 2.0, kind: .manual),
                 BolusRecord(id: "demo-b4", at: t(905), units: 5.5, kind: .manual),
+                BolusRecord(id: "demo-b6", at: t(784), units: 1.0, kind: .manual),
             ] + auto,
             carbs: [
-                CarbRecord(id: "demo-c1", at: t(151), grams: 45, absorptionMinutes: 180),
-                CarbRecord(id: "demo-c2", at: t(901), grams: 60, absorptionMinutes: 240),
+                CarbRecord(id: "demo-c1", at: t(151), grams: 45, absorptionMinutes: 180, enteredAt: t(153.2)),
+                CarbRecord(id: "demo-c2", at: t(901), grams: 60, absorptionMinutes: 240, enteredAt: t(905.2)),
                 CarbRecord(id: "demo-c3", at: t(1_261), grams: 35, absorptionMinutes: 150),
             ],
             tempBasals: demoTempBasals,
@@ -305,12 +308,12 @@ final class DemoStore: LiveDataSource {
             return NightscoutRecord(collection: .treatments, json: .object(o))
         }
         let treatments = (0..<12).map { i in
-            record(i, "Correction Bolus", ["insulin": .number(0.2), "programmed": .number(0.2), "automatic": .bool(i % 4 != 0)])
+            record(i, "Correction Bolus", ["insulin": .number(0.2), "programmed": .number(0.2), "automatic": .bool(i % 4 != 0), "insulinType": .string("Fiasp")])
         } + (12..<32).map { i in
             record(i, "Temp Basal", ["rate": .number(1), "absolute": .number(1), "duration": .number(30), "amount": .number(0.5)])
         } + [
             record(32, "Temp Basal", ["rate": .number(0), "duration": .number(35), "reason": .string("suspend")]),
-            record(33, "Carb Correction", ["carbs": .number(45), "absorptionTime": .number(180)]),
+            record(33, "Carb Correction", ["carbs": .number(45), "absorptionTime": .number(180), "userEnteredAt": .string("2026-01-01T00:00:00Z")]),
         ]
         let schedule = JSONValue.array([.object(["timeAsSeconds": .number(0), "value": .number(0.8)])])
         let profile = NightscoutRecord(collection: .profile, json: .object([
@@ -336,7 +339,7 @@ final class DemoStore: LiveDataSource {
             guard let start = calendar.date(byAdding: .day, value: -day, to: today) else { continue }
             for (i, meal) in meals.enumerated() {
                 let at = start.addingTimeInterval(meal.0 * 60)
-                carbs.append(CarbRecord(id: "demo-old-c\(day)-\(i)", at: at, grams: meal.1, absorptionMinutes: 180))
+                carbs.append(CarbRecord(id: "demo-old-c\(day)-\(i)", at: at, grams: meal.1, absorptionMinutes: 180, enteredAt: at.addingTimeInterval(-70)))
                 boluses.append(BolusRecord(id: "demo-old-b\(day)-\(i)", at: at.addingTimeInterval(-60), units: meal.2, kind: .manual))
             }
             for i in 0..<18 {
