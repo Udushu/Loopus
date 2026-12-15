@@ -298,6 +298,7 @@ struct AnalysisDefinitionsView: View {
         ("Low or high in a window", "At least 15 minutes in a row below 70 or above 180 mg/dL (3.9 and 10.0 mmol/L), until glucose is back for 15 minutes. A gap also ends it. Counted only over windows with at least 70% coverage."),
         ("Manual bolus without carbs", "No carb entry within 30 minutes before or after. The carbs may simply not have been logged."),
         ("Meal", "Carb entries close to the first one count as one meal. Start is the median of the readings in the 15 minutes before it. Peak is the highest value seen in the time after it. Area is the area above the start value, only when the whole time was observed."),
+        ("Boluses and carbs of a meal", "Everything entered from 30 minutes before the first carbs to the end of the time shown. Loop does not say which carbs belong to which bolus. They are shown together only when the bolus started within 2 minutes of saving the carbs. Carbs that count as another meal are marked."),
         ("Back at start", "The first time after the peak at which glucose is at or below the start value. After a gap it is given as \"by\" a time."),
         ("Meals compared", "Only meals that have ended, with a start value, no gap, and no other meal within the chosen time. The others are listed with the reason."),
         ("Insulin on board", "An estimate of the insulin still active just before the meal bolus, or at the meal when there is none. Manual boluses from 30 minutes before to 15 minutes after the meal are the meal bolus and are not in it. It uses Loop's standard curve for the insulin type in Settings, which acts for about 6 hours. A different person or site can differ. All basal counts, scheduled basal too. When any basal in that time is unknown, or a bolus has no amount, the total is unavailable."),
@@ -315,7 +316,7 @@ struct AnalysisDefinitionsView: View {
     private static let versions: String = {
         let metrics: [(String, Int)] = [
             (TimeWindowReport.metricID, TimeWindowReport.metricVersion), (GlucoseEpisode.metricID, GlucoseEpisode.metricVersion),
-            (MealEpisode.metricID, MealEpisode.metricVersion),
+            (MealEpisode.metricID, MealEpisode.metricVersion), (MealEntry.metricID, MealEntry.metricVersion),
             (InsulinOnBoard.metricID, InsulinOnBoard.metricVersion), (MealBasalComparison.metricID, MealBasalComparison.metricVersion),
             (ForecastEvaluation.metricID, ForecastEvaluation.metricVersion),
             (SettingsChange.metricID, SettingsChange.metricVersion), (DataQualityReport.metricID, DataQualityReport.metricVersion),

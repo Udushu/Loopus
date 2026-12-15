@@ -196,7 +196,7 @@ struct MealDetailView: View {
     }
 
     var body: some View {
-        AnalysisScreen(title: "Meal", note: "\(AnalysisFormat.dayTime(meal.at, timeZone)). \(MealFormat.title(meal)) logged.") {
+        AnalysisScreen(title: "Meal", note: "\(AnalysisFormat.day(meal.at, timeZone)). \(meal.entryCount > 1 ? "First carbs" : "Carbs") at \(AnalysisFormat.time(meal.at, timeZone)): \(MealFormat.title(meal)).") {
             MealChart(meal: meal, timeline: timeline, unit: unit)
             RuledStrip(cells: cells, perRow: 2)
             if !meal.flags.isEmpty {
@@ -208,37 +208,9 @@ struct MealDetailView: View {
                 }
                 if !meal.isComparable { Footnote("This meal is not in the medians.") }
             }
+            MealEntryList(meal: meal, timeZone: timeZone)
             InsulinBeforeMeal(meal: meal, timeZone: timeZone)
-            SectionTitle(title: "Boluses", caption: "reported by Loop")
-            boluses
-            Footnote("From 30 minutes before the meal to the end of the time shown. Descriptive only: this does not say whether a dose or its timing was right.")
         }
-    }
-
-    private var manual: [BolusRecord] { meal.boluses.filter { $0.kind != .automatic } }
-
-    private func minutes(_ b: BolusRecord) -> String {
-        let m = Int((b.at.timeIntervalSince(meal.at) / 60).rounded())
-        if m == 0 { return "with the meal" }
-        return m < 0 ? "\(-m) min before" : "\(m) min after"
-    }
-
-    @ViewBuilder
-    private var boluses: some View {
-        let automatic = meal.insulin.bolus(.automatic)
-        VStack(alignment: .leading, spacing: 0) {
-            Hairline()
-            ForEach(manual) { b in
-                LabeledContent("\(b.kind == .manual ? "Manual" : "Unknown type"), \(minutes(b))", value: "\(LiveFormat.units(b.units)) U")
-                    .padding(.vertical, 8)
-                Hairline()
-            }
-            LabeledContent(automatic.count > 0 ? "Automatic, \(automatic.count)" : "Automatic", value: automatic.count > 0 ? "\(LiveFormat.units(automatic.units)) U" : "none")
-                .padding(.vertical, 8)
-            Hairline()
-        }
-        .font(.subheadline.monospacedDigit())
-        .foregroundStyle(theme.ink)
     }
 }
 
@@ -247,12 +219,23 @@ private struct MealChart: View {
     let timeline: GlucoseTimeline
     let unit: GlucoseUnit
     @Environment(\.theme) private var theme
+    @State private var plotX: PlotX?
+    @State private var selection: ChartSelection?
     private var ranges = StoredRanges()
 
     init(meal: MealEpisode, timeline: GlucoseTimeline, unit: GlucoseUnit) {
         self.meal = meal
         self.timeline = timeline
         self.unit = unit
+    }
+
+    /// Minutes before the meal at which the axis starts: the bolus lead, and a margin so that a marker at
+    /// its edge is not cut off.
+    private static let leadMinutes = MealEpisode.bolusLead / 60 + 3
+
+    /// The time on the axis: from just before the bolus lead to the end of the observation window.
+    private var span: HalfOpenDateInterval {
+        HalfOpenDateInterval(start: meal.at.addingTimeInterval(-Self.leadMinutes * 60), end: meal.interval.end)!
     }
 
     private struct Point: Identifiable {
@@ -266,7 +249,6 @@ private struct MealChart: View {
 
     /// The line, one run per stretch without a gap.
     private var points: [Point] {
-        let span = HalfOpenDateInterval(start: meal.at.addingTimeInterval(-MealEpisode.bolusLead), end: meal.interval.end)!
         var out: [Point] = []
         var run = 0
         var end: Date?
@@ -302,7 +284,7 @@ private struct MealChart: View {
         let domain = ReportFormat.yDomain(points.map(\.mgdL), unit: unit)
         return VStack(alignment: .leading, spacing: 6) {
             Chart {
-                RectangleMark(xStart: .value("Start", -30.0), xEnd: .value("End", last),
+                RectangleMark(xStart: .value("Start", -Self.leadMinutes), xEnd: .value("End", last),
                               yStart: .value("Range low", ranges.inRange.lower.value(in: unit)),
                               yEnd: .value("Range high", ranges.inRange.upper.value(in: unit)))
                     .foregroundStyle(theme.range)
@@ -321,7 +303,7 @@ private struct MealChart: View {
                         .symbolSize(50)
                 }
             }
-            .chartXScale(domain: -30...last)
+            .chartXScale(domain: -Self.leadMinutes...last)
             .chartYScale(domain: domain)
             .chartXAxis {
                 AxisMarks(values: Array(stride(from: 0.0, through: last, by: 60))) { value in
@@ -330,12 +312,35 @@ private struct MealChart: View {
                 }
             }
             .chartYAxis { ReportFormat.glucoseAxis(theme, unit: unit) }
+            .chartOverlay { proxy in
+                GeometryReader { geo in
+                    if let frame = proxy.plotFrame {
+                        let plot = geo[frame]
+                        Color.clear.preference(key: PlotXKey.self, value: PlotX(minX: plot.minX, width: plot.width))
+                    }
+                }
+            }
             .frame(height: 240)
             .accessibilityElement()
             .accessibilityLabel("Glucose after the meal")
             .accessibilityValue(summary)
             .accessibilityIdentifier("mealChart")
-            Footnote("Hours after the meal. Dashed: value before the meal. Dot: peak. Shaded: your range.")
+            if !meal.boluses.isEmpty || !meal.carbs.isEmpty {
+                // The marker lane of Live, on the same time axis as the glucose above it.
+                Color.clear
+                    .frame(height: TreatmentLane.height)
+                    .overlay {
+                        if let plotX {
+                            TreatmentLane(boluses: meal.boluses, carbs: meal.carbs, start: span.start, end: span.end, plot: plotX,
+                                          selection: $selection, hint: "The list is below the chart.")
+                        }
+                    }
+                if let selection {
+                    ChartSelectionDetail(selection: selection) { self.selection = nil }
+                }
+            }
+            Footnote("0 h is the first carb entry. △ carbs, ▼ bolus, short lines: automatic boluses. Tap one for details. Dashed: value before the meal. Dot: peak. Shaded: your range.")
         }
+        .onPreferenceChange(PlotXKey.self) { value in plotX = value }
     }
 }

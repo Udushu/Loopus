@@ -43,8 +43,8 @@ private func timeline(_ samples: [GlucoseSample]) -> GlucoseTimeline {
     GlucoseTimeline(samples: samples, interval: span(at(-100_000), at(1_000_000)))
 }
 
-private func carb(_ id: String, _ minute: Double, _ grams: Double = 30) -> CarbRecord {
-    CarbRecord(id: id, at: at(minute), grams: grams, absorptionMinutes: nil)
+private func carb(_ id: String, _ minute: Double, _ grams: Double = 30, entered: Double? = nil) -> CarbRecord {
+    CarbRecord(id: id, at: at(minute), grams: grams, absorptionMinutes: nil, enteredAt: entered.map { at($0) })
 }
 
 private func bolus(_ id: String, _ minute: Double, _ units: Double = 1, _ kind: BolusKind = .manual) -> BolusRecord {
@@ -205,6 +205,61 @@ struct MealTests {
             events: [LoggedEvent(id: "e", at: at(400), kind: .exercise), LoggedEvent(id: "f", at: at(480), kind: .siteChange)])
         let m = meals(low, log).meals[0]
         #expect(m.flags == [.startedLow, .override, .suspension, .bolusAmountUnknown, .logged(.exercise)])
+    }
+}
+
+@Suite("Boluses and carbs of a meal (ADR 0011)")
+struct MealEntryTests {
+    private let flat = line([(0, 100), (900, 100)])
+
+    private func pairs(_ log: TreatmentLog, meal id: String = "c") -> [String] {
+        let m = meals(flat, log).meals.first { $0.id == id }
+        return m?.entries.map { "\($0.bolus?.id ?? "-") \($0.carbs?.id ?? "-")" } ?? []
+    }
+
+    @Test func listsEveryBolusInOrder() throws {
+        // Carbs at 300 saved at 294.8, and a second entry that is another meal.
+        let log = TreatmentLog(
+            boluses: [bolus("early", 269), bolus("pre", 272, 2), bolus("main", 295, 3.5), bolus("auto", 330, 0.3, .automatic), bolus("late", 417, 1.2)],
+            carbs: [carb("c", 300, 45, entered: 294.8), carb("snack", 417, 15, entered: 416.9)],
+            unquantifiedBoluses: [UnquantifiedBolus(id: "u", at: at(350))])
+        let m = try #require(meals(flat, log).meals.first { $0.id == "c" })
+        #expect(pairs(log) == ["pre -", "main c", "- -", "late snack"])
+        #expect(m.entries.map(\.isOtherMeal) == [false, false, false, true])
+        #expect(m.entries.map(\.isBolusAmountUnknown) == [false, false, true, false])
+        #expect(m.carbs.map(\.id) == ["c", "snack"])
+        #expect(m.grams == 45)
+    }
+
+    @Test func linksOnlyByTheTimeOfEntry() {
+        // No entry time: close together is not enough.
+        #expect(pairs(TreatmentLog(boluses: [bolus("b", 300)], carbs: [carb("c", 300)])) == ["- c", "b -"])
+        // Two minutes is the limit, and carbs saved after the bolus do not belong to it.
+        #expect(pairs(TreatmentLog(boluses: [bolus("b", 302)], carbs: [carb("c", 300, entered: 300)])) == ["b c"])
+        #expect(pairs(TreatmentLog(boluses: [bolus("b", 302.1)], carbs: [carb("c", 300, entered: 300)])) == ["- c", "b -"])
+        #expect(pairs(TreatmentLog(boluses: [bolus("b", 299)], carbs: [carb("c", 300, entered: 300)])) == ["b -", "- c"])
+        #expect(pairs(TreatmentLog(boluses: [bolus("b", 300, 1, .automatic)], carbs: [carb("c", 300, entered: 300)])) == ["- c"])
+        // One record with both.
+        #expect(pairs(TreatmentLog(boluses: [bolus("c", 300)], carbs: [carb("c", 300)])) == ["c c"])
+    }
+
+    @Test func eachBolusTakesOneEntryTheClosestFirst() {
+        let log = TreatmentLog(boluses: [bolus("b1", 300.2), bolus("b2", 301.5)],
+                               carbs: [carb("c", 300, entered: 300), carb("d", 301, entered: 301.4)])
+        #expect(pairs(log) == ["b1 c", "b2 d"])
+        let one = TreatmentLog(boluses: [bolus("b1", 301.5)], carbs: [carb("c", 300, entered: 300), carb("d", 301, entered: 301.4)])
+        #expect(pairs(one) == ["- c", "b1 d"])
+    }
+
+    @Test func aPartnerOutsideTheTimeIsStillShown() throws {
+        // Bolus 40 minutes before carbs that were set for later.
+        let log = TreatmentLog(boluses: [bolus("b", 260, 4)], carbs: [carb("c", 300, 45, entered: 259.9)])
+        let m = try #require(meals(flat, log).meals.first)
+        #expect(pairs(log) == ["b c"])
+        #expect(m.entries.first?.at == at(260))
+        // The sums keep their own time limits.
+        #expect(m.boluses.isEmpty)
+        #expect(near(m.insulin.bolusUnits, 0))
     }
 }
 

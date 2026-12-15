@@ -47,6 +47,12 @@ public struct TreatmentShapeSummary: Sendable, Hashable {
             type(r).lowercased() != "temp basal" && (type(r).lowercased().contains("bolus") || r.json["insulin"]?.doubleValue != nil)
         }
         let carbs = live.filter { $0.json["carbs"]?.doubleValue != nil }
+        // Loop's brand name of the insulin, for example "Fiasp".
+        var insulins: [String: Int] = [:]
+        for r in boluses {
+            let name = r.json["insulinType"]?.stringValue ?? ""
+            insulins[name.isEmpty ? "not reported" : String(name.prefix(30)), default: 0] += 1
+        }
         let usable = profiles.filter { !$0.isDeleted }
         groups = [
             group("Boluses", boluses, [
@@ -68,7 +74,12 @@ public struct TreatmentShapeSummary: Sendable, Hashable {
                 ("reason is suspend", { $0.json["reason"]?.stringValue?.lowercased() == "suspend" }),
                 ("syncIdentifier", text("syncIdentifier")),
             ]),
-            group("Carbs", carbs, [("absorptionTime, number", number("absorptionTime"))]),
+            Group(title: "Insulin type of boluses", total: boluses.count, rows: insulins.sorted { ($1.value, $0.key) < ($0.value, $1.key) }
+                .map { Row(name: $0.key, present: $0.value, total: boluses.count) }),
+            group("Carbs", carbs, [
+                ("absorptionTime, number", number("absorptionTime")),
+                ("userEnteredAt, time", { $0.json["userEnteredAt"]?.dateValue != nil }),
+            ]),
             group("Profiles", usable, [
                 ("readable", { ProfileDecoding.profile($0) != nil }),
                 ("basal schedule", { ProfileDecoding.profile($0)?.basal.isEmpty == false }),

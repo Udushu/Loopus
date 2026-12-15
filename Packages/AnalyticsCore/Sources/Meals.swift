@@ -77,6 +77,10 @@ public struct MealEpisode: Sendable, Hashable, Identifiable {
     public let returnToBaseline: ReturnToBaseline
     /// Boluses from 30 minutes before the meal to the end of the window, oldest first.
     public let boluses: [BolusRecord]
+    /// Carb entries over the same time, those of other meals included.
+    public let carbs: [CarbRecord]
+    /// What the user entered over the same time, with carbs and bolus together where they were entered together.
+    public let entries: [MealEntry]
     /// Insulin over the same time as `boluses`.
     public let insulin: InsulinTally
     /// What was still active before the meal bolus (`insulin.onboard`).
@@ -139,6 +143,7 @@ public struct MealReport: Sendable {
             }
         }
         let suspensions = BasalTimeline.suspensions(log)
+        let links = BolusCarbLinks(log)
 
         var result: [MealEpisode] = []
         for (i, group) in groups.enumerated() {
@@ -181,7 +186,10 @@ public struct MealReport: Sendable {
                 lowestMgdL: pieces.map { min($0.startMgdL, $0.endMgdL) }.min(),
                 areaAboveBaseline: area,
                 returnToBaseline: Self.returnTime(pieces, baseline: baseline, peak: peak, window: window),
-                boluses: Array(log.boluses.slice(in: doses, by: { $0.at })), insulin: tally,
+                boluses: Array(log.boluses.slice(in: doses, by: { $0.at })),
+                carbs: Array(log.carbs.slice(in: doses, by: { $0.at })),
+                entries: MealEntry.list(log, links: links, in: doses, mealCarbs: Set(group.map(\.id))),
+                insulin: tally,
                 insulinBefore: PreMealInsulin(mealAt: at, insulinType: insulinType, basal: basal, inputs: inputs, reportedIOB: reportedIOB),
                 flags: flags))
         }

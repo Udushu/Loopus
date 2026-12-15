@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased: insulin on board before meals
+## Unreleased: boluses and carbs of a meal
+
+- The chart of a meal shows every bolus and carb entry on the time axis, with the markers of Live. Tap one for details.
+- The meal lists them in time order with the clock time. Carbs and a bolus share a row when they were entered together. Carbs that count as another meal are marked, and a bolus without an amount is listed as unknown (ADR 0011).
+- The top of the screen says that its time is that of the first carbs.
+- Data check counts the time of saving carbs and the insulin names that Loop uploads. ADR 0010 said that Loop does not upload the insulin type; corrected.
+- `AnalyticsCore`: `analysis.mealentries` v1. No other metric changes. No migration.
+
+## Insulin on board before meals (merged, PR #26)
 
 - Each meal shows the insulin still active just before its bolus: earlier manual boluses, automatic boluses, scheduled basal and basal above or below the schedule. The meal bolus is separate, and Loop's own value is next to it (ADR 0010). An estimate; unavailable when basal is unknown or a bolus has no amount.
 - Each meal has a chart of the basal and the schedule in the 6 hours before.

@@ -59,12 +59,15 @@ public struct CarbRecord: Sendable, Hashable, Identifiable {
     public let grams: Double
     /// Absorption time in minutes, when reported.
     public let absorptionMinutes: Double?
+    /// When the user saved the entry, when reported. `at` is the time the user gave for the carbs.
+    public let enteredAt: Date?
 
-    public init(id: String, at: Date, grams: Double, absorptionMinutes: Double?) {
+    public init(id: String, at: Date, grams: Double, absorptionMinutes: Double?, enteredAt: Date? = nil) {
         self.id = id
         self.at = at
         self.grams = grams
         self.absorptionMinutes = absorptionMinutes
+        self.enteredAt = enteredAt
     }
 }
 

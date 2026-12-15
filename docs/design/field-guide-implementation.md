@@ -174,6 +174,8 @@ Differences from the mock: "reported by Loop" and "estimated" replace "confirmed
 ### 7.4a Analysis (mock screen 7)
 Phase 4 (ADR 0009): a segmented picker with five parts (Windows, Meals, Forecast, Changes, Quality), then one range menu for all of them (last 14, 30 or 90 days). Each part is a section title, a ruled strip or a small table, and rows between hairlines that open a detail screen. No cards. Windows rows reuse the band bar of Reports at 12 pt. A missing result is a thin note in words, never a 0. Low and high colours appear only on low and high episodes, and always with an arrow and a word. Flags use an outline flag icon and text in `ink2`. Tables become blocks of text at accessibility sizes.
 
+Boluses and carbs of a meal (ADR 0011): the treatment lane of Live under the glucose chart of a meal, on the same time axis. Below the results, rows between hairlines in time order: clock time and offset, a `footnote` line with what was entered, and the amount in semibold on the right (under it at accessibility sizes).
+
 Insulin before meals (ADR 0010): in the meal detail, rows between hairlines with the total in semibold, then a 130 pt basal chart with its own U/h axis (solid `ink` for basal, dashed `ink2` for the schedule, a break where it is unknown). It is never drawn over glucose. The comparison by basal is a `ValueTable` on its own screen.
 
 Differences from the mock: Changes is a fifth part, and insulin is labelled partial.

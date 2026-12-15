@@ -1,7 +1,7 @@
 import Foundation
 
-/// The rapid-acting insulin in the pump, chosen by the user in Settings. Loop does not upload it.
-/// Used only to estimate insulin on board (ADR 0010). It changes nothing in Loop.
+/// The rapid-acting insulin in the pump, chosen by the user in Settings. Loop can upload a
+/// name with each dose; Data check shows it, and it does not change this setting. Used only to estimate insulin on board (ADR 0010). It changes nothing in Loop.
 public enum InsulinType: String, CaseIterable, Sendable, Hashable, Codable, Identifiable {
     case fiasp
     case lyumjev

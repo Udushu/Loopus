@@ -115,7 +115,7 @@ Both are cached raw (`rawRecord`). Since the Phase 1 follow-up (ADR 0006) Live d
 | `eventType` | Fields read | Becomes |
 |---|---|---|
 | "Correction Bolus", "Meal Bolus", "Bolus" and any other type with `insulin` | `insulin` (U; `amount` only for types containing "bolus"), `programmed` (U), `automatic` (true → automatic, false → manual, absent → type not reported), `syncIdentifier` | Bolus, "uploaded by Loop". Without a usable amount: a bolus of unknown amount, never 0 |
-| "Carb Correction", "Meal Bolus" and any type with `carbs` | `carbs` (g), `absorptionTime` (min) | Carbs |
+| "Carb Correction", "Meal Bolus" and any type with `carbs` | `carbs` (g), `absorptionTime` (min), `userEnteredAt` (when it was saved; `created_at` is the time the user gave) | Carbs |
 | "Temp Basal" | `rate`, else `absolute` (U/h); `duration` (min; 0 cancels); `amount` (U); `syncIdentifier` | Temp basal, "set by Loop" |
 | "Temp Basal" with `reason: "suspend"` | `duration` (min) | Pump suspension |
 | "Suspend Pump" / "Resume Pump" | time only | Pump suspended / resumed |
@@ -139,6 +139,8 @@ Rules: the time is `created_at`, else `date`, else `timestamp`. Amounts must be 
 | Unfinished doses are not filtered out before upload | A running dose can be counted at its programmed amount for a while | [loop] |
 | Repeated uploads of one dose share `syncIdentifier` | Counted once; the newest server version wins | [loop] |
 | `automatic` is false when Loop does not know | "Manual" can include such boluses | [loop] |
+| Carbs and bolus have no common ID. Loop saves the carbs (`userEnteredAt`) and then sends the bolus | Linked when the bolus starts within 2 minutes of it (ADR 0011) | [loop], [nskit] |
+| `insulinType` (brand name) is sent with boluses and temp basals when known | Counted in Data check only | [loop] |
 | The profile `timezone` is like `ETC/GMT+5` (POSIX sign: UTC−5) | Parsed as a fixed offset | [loop] |
 | Recent versions upload a profile only when it changes | One extra GET finds the newest profile older than the sync window | [loop] |
 
