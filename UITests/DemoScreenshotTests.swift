@@ -319,6 +319,137 @@ final class DemoScreenshotTests: XCTestCase {
         attach(app, name: "insulin-no-data")
     }
 
+    private let analysisParts = [("Windows", "window-Overnight"), ("Meals", "comparableMeal"), ("Forecast", "forecastTable"),
+                                 ("Changes", "settingsChange"), ("Quality", "quality-dropAndRebound")]
+
+    /// Analysis (Phase 4, ADR 0009): all five parts in light and dark.
+    @MainActor
+    func testAnalysisParts() throws {
+        for (appearance, flag) in [("light", "-UITestLightMode"), ("dark", "-UITestDarkMode")] {
+            let app = launch([flag])
+            try openTab("Analysis", in: app)
+            for (title, content) in analysisParts {
+                try openAnalysis(title, content: content, in: app)
+                attach(app, name: "\(appearance)-analysis-\(title.lowercased())")
+            }
+            app.terminate()
+        }
+    }
+
+    /// Every part can be scrolled to its last row at the largest text size, one screenshot per swipe.
+    @MainActor
+    func testAnalysisLargestText() throws {
+        let app = launch(["-UITestLightMode", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        try openTab("Analysis", in: app)
+        for (title, _) in analysisParts {
+            let button = app.buttons[title].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 20))
+            button.tap()
+            sleep(3)
+            attach(app, name: "a11y-xxxl-analysis-\(title.lowercased())-0")
+            let last = app.descendants(matching: .any)["analysisDefinitionsRow"].firstMatch
+            var page = 0
+            while !(last.exists && last.isHittable) && page < 40 {
+                page += 1
+                app.swipeUp()
+                if page <= 4 {
+                    sleep(1)
+                    attach(app, name: "a11y-xxxl-analysis-\(title.lowercased())-\(page)")
+                }
+            }
+            XCTAssertTrue(last.exists && last.isHittable, "\(title): the last row must be reachable")
+            var back = 0
+            while !button.isHittable && back < 40 {
+                app.swipeDown()
+                back += 1
+            }
+        }
+    }
+
+    /// The detail screens of Analysis.
+    @MainActor
+    func testAnalysisDetails() throws {
+        let app = launch(["-UITestLightMode"])
+        try openTab("Analysis", in: app)
+        let details = [("Windows", "window-Overnight", "occurrenceList"), ("Meals", "comparableMeal", "mealChart"),
+                       ("Changes", "settingsChange", "comparisonTable"), ("Quality", "quality-dropAndRebound", "qualityFlag")]
+        for (title, row, content) in details {
+            try openAnalysis(title, content: row, in: app)
+            let link = app.descendants(matching: .any)[row].firstMatch
+            scrollTo(link, in: app)
+            link.tap()
+            let name = "analysis-\(title.lowercased())-detail"
+            sleep(2)
+            attach(app, name: name)
+            let target = app.descendants(matching: .any)[content].firstMatch
+            scrollTo(target, in: app)
+            XCTAssertTrue(target.waitForExistence(timeout: 20), "\(content) not shown")
+            app.swipeUp()
+            sleep(1)
+            attach(app, name: name + "-2")
+            app.swipeUp()
+            app.swipeUp()
+            sleep(1)
+            attach(app, name: name + "-3")
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            for _ in 0..<3 { app.swipeDown() }
+        }
+        let definitions = app.descendants(matching: .any)["analysisDefinitionsRow"].firstMatch
+        scrollTo(definitions, in: app)
+        definitions.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["analysisDefinitionsList"].firstMatch.waitForExistence(timeout: 20))
+        attach(app, name: "analysis-definitions")
+    }
+
+    /// A time window can be renamed. The defaults are restored at the end, because windows are stored.
+    @MainActor
+    func testAnalysisEditWindow() throws {
+        let app = launch(["-UITestLightMode"])
+        try openTab("Analysis", in: app)
+        try openAnalysis("Windows", content: "window-Overnight", in: app)
+        let editRow = app.descendants(matching: .any)["editWindowsRow"].firstMatch
+        scrollTo(editRow, in: app)
+        editRow.tap()
+        let school = app.descendants(matching: .any)["editWindow-School"].firstMatch
+        XCTAssertTrue(school.waitForExistence(timeout: 20))
+        attach(app, name: "analysis-edit-windows")
+        school.tap()
+        let name = app.textFields["windowName"].firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 20))
+        name.tap()
+        name.typeText("X")
+        attach(app, name: "analysis-edit-window")
+        app.buttons["saveWindow"].firstMatch.tap()
+        let restore = app.buttons["restoreWindows"].firstMatch
+        XCTAssertTrue(restore.waitForExistence(timeout: 20))
+        XCTAssertFalse(school.exists, "The new name must show in the list")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.descendants(matching: .any)["window-Breakfast"].firstMatch.waitForExistence(timeout: 30))
+        XCTAssertFalse(app.descendants(matching: .any)["window-School"].firstMatch.exists)
+        scrollTo(editRow, in: app)
+        editRow.tap()
+        XCTAssertTrue(restore.waitForExistence(timeout: 20))
+        restore.tap()
+        XCTAssertTrue(school.waitForExistence(timeout: 20))
+    }
+
+    /// Without data each part says so in words. No value is 0.
+    @MainActor
+    func testAnalysisNoData() throws {
+        let app = launch(["-UITestLightMode", "-UITestScenario", "noData"])
+        try openTab("Analysis", in: app)
+        let row = app.descendants(matching: .any)["window-Overnight"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 30))
+        XCTAssertTrue(row.label.contains("No readings"), row.label)
+        attach(app, name: "analysis-no-data-windows")
+        for (title, words) in [("Meals", "No meals logged"), ("Forecast", "No forecasts"), ("Changes", "No settings"), ("Quality", "No readings")] {
+            app.buttons[title].firstMatch.tap()
+            let note = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+            XCTAssertTrue(note.waitForExistence(timeout: 30), "\(title) must say \(words)")
+            attach(app, name: "analysis-no-data-\(title.lowercased())")
+        }
+    }
+
     /// Export asks first: the files contain health data (ADR 0007). The test cancels, so nothing is written.
     @MainActor
     func testExportWarning() throws {
@@ -398,6 +529,16 @@ final class DemoScreenshotTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    /// Selects a part of Analysis and waits for its content.
+    @MainActor
+    private func openAnalysis(_ title: String, content: String, in app: XCUIApplication) throws {
+        let button = app.buttons[title].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 20))
+        button.tap()
+        XCTAssertTrue(app.descendants(matching: .any)[content].firstMatch.waitForExistence(timeout: 40), "\(title): \(content) not shown")
+        sleep(1)
+    }
 
     /// Launches with the first-launch screen skipped and the default palette, unless told otherwise.
     @MainActor
