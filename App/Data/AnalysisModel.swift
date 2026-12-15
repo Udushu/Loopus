@@ -45,12 +45,19 @@ struct ComparisonResult: Sendable {
     let comparison: SettingsComparison?
 }
 
+struct SitesResult: Sendable {
+    let report: SiteReport
+    let timeZone: TimeZone
+}
+
 /// Runs one part of the analysis at a time in a cancellable background task and keeps recent
 /// results, like `InsulinModel`.
 @MainActor
 @Observable
 final class AnalysisModel {
     static let rangeChoices = [14, 30, 90]
+    /// Sites are always compared over this time: a shorter one holds too few of them.
+    static let siteDays = 90
 
     private(set) var result: AnalysisResult?
     private(set) var isComputing = false
@@ -211,6 +218,22 @@ final class AnalysisModel {
         let long = MealOptions(groupingMinutes: key.meals.groupingMinutes, observationHours: MealBasalComparison.observationHours) ?? key.meals
         let comparison = MealBasalComparison(report: long == key.meals ? shown : report(long))
         return .meals(shown, comparison, timeline)
+    }
+
+    /// Pod sites compared with each other. Calculated when the screen opens.
+    nonisolated static func sites(loader: ReportLoader, inRange: UserRange, timeZone: TimeZone, now: Date) throws -> SitesResult {
+        let calendar = ReportModel.calendar(timeZone)
+        let interval = ReportWindow.wholeDays(siteDays, now: now, calendar: calendar)
+        let fetch = ReportWindow.fetchInterval(for: interval)
+        let timeline = GlucoseTimeline(samples: try loader.glucose(fetch), interval: fetch)
+        try Task.checkCancellation()
+        let forecasts = try loader.forecasts(interval)
+        try Task.checkCancellation()
+        let inputs = try loader.insulin(interval)
+        try Task.checkCancellation()
+        let report = SiteReport(timeline: timeline, forecasts: forecasts, basal: BasalReconstruction(inputs: inputs, interval: interval),
+                                inputs: inputs, interval: interval, calendar: calendar, inRange: inRange)
+        return SitesResult(report: report, timeZone: timeZone)
     }
 
     /// The days before and after one change. Calculated when its screen opens.

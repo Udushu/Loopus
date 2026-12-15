@@ -10,6 +10,10 @@ struct ChangesSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            VStack(spacing: 0) {
+                Hairline()
+                DetailRow(title: "Pod sites", value: "last \(AnalysisModel.siteDays) days", id: "sitesRow") { SitesView() }
+            }
             SectionTitle(title: "Settings changes", caption: "as uploaded by Loop")
             if history.profiles.versions.isEmpty {
                 UnavailableNote(title: "No settings", detail: "No Loop profile was downloaded.")

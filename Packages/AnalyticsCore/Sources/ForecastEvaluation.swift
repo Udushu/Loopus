@@ -58,9 +58,8 @@ public struct ForecastEvaluation: Sendable {
     public let firstIssuedAt: Date?
     public let horizons: [Horizon]
 
-    /// `interval` ends now: later targets are left out.
-    public init(forecasts: [LoopForecast], samples: [GlucoseSample], timeline: GlucoseTimeline, log: TreatmentLog,
-                interval: HalfOpenDateInterval) {
+    /// Forecasts issued in `interval`, oldest first. Of several uploads of one Loop cycle the last by ID is kept.
+    static func onePerCycle(_ forecasts: [LoopForecast], in interval: HalfOpenDateInterval) -> (forecasts: [LoopForecast], repeated: Int) {
         let inWindow = forecasts.filter { interval.contains($0.issuedAt) }
             .sorted { ($0.issuedAt, $0.id) < ($1.issuedAt, $1.id) }
         var unique: [LoopForecast] = []
@@ -68,8 +67,15 @@ public struct ForecastEvaluation: Sendable {
         for f in inWindow {
             if unique.last?.issuedAt == f.issuedAt { unique[unique.count - 1] = f } else { unique.append(f) }
         }
+        return (forecasts: unique, repeated: inWindow.count - unique.count)
+    }
+
+    /// `interval` ends now: later targets are left out.
+    public init(forecasts: [LoopForecast], samples: [GlucoseSample], timeline: GlucoseTimeline, log: TreatmentLog,
+                interval: HalfOpenDateInterval) {
+        let (unique, repeated) = Self.onePerCycle(forecasts, in: interval)
         forecastCount = unique.count
-        repeatedUploads = inWindow.count - unique.count
+        repeatedUploads = repeated
         firstIssuedAt = unique.first?.issuedAt
 
         let readings = GlucoseTimeline.uniqueReadings(samples)

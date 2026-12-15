@@ -404,6 +404,37 @@ final class DemoScreenshotTests: XCTestCase {
         attach(app, name: "analysis-definitions")
     }
 
+    /// Pod sites compared with each other (ADR 0012), also at the largest text size.
+    @MainActor
+    func testSites() throws {
+        let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        for (name, arguments) in [("light", ["-UITestLightMode"]), ("dark", ["-UITestDarkMode"]), ("a11y-xxxl", ["-UITestLightMode"] + largest)] {
+            let app = launch(arguments)
+            try openTab("Analysis", in: app)
+            try openAnalysis("Changes", content: "sitesRow", in: app)
+            let row = app.descendants(matching: .any)["sitesRow"].firstMatch
+            scrollTo(row, in: app, limit: 30)
+            row.tap()
+            let poor = app.descendants(matching: .any)["possiblePoorSite"].firstMatch
+            XCTAssertTrue(poor.waitForExistence(timeout: 40), "The demo has two possible poor sites")
+            sleep(1)
+            attach(app, name: "\(name)-analysis-sites")
+            XCTAssertEqual(app.buttons.matching(identifier: "possiblePoorSite").count, 2)
+            scrollTo(poor, in: app, limit: 40)
+            attach(app, name: "\(name)-analysis-sites-list")
+            poor.tap()
+            XCTAssertTrue(app.descendants(matching: .any)["siteSigns"].firstMatch.waitForExistence(timeout: 20))
+            sleep(1)
+            attach(app, name: "\(name)-analysis-site")
+            for page in 2...3 {
+                app.swipeUp()
+                sleep(1)
+                attach(app, name: "\(name)-analysis-site-\(page)")
+            }
+            app.terminate()
+        }
+    }
+
     /// Meals grouped by the basal before them (ADR 0010), also at the largest text size, and the insulin type in Settings.
     @MainActor
     func testBasalBeforeMeals() throws {
@@ -500,6 +531,11 @@ final class DemoScreenshotTests: XCTestCase {
             XCTAssertTrue(note.waitForExistence(timeout: 30), "\(title) must say \(words)")
             attach(app, name: "analysis-no-data-\(title.lowercased())")
         }
+        try openAnalysis("Changes", content: "sitesRow", in: app)
+        app.descendants(matching: .any)["sitesRow"].firstMatch.tap()
+        let noSites = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "No site changes")).firstMatch
+        XCTAssertTrue(noSites.waitForExistence(timeout: 30))
+        attach(app, name: "analysis-no-data-sites")
     }
 
     /// Export asks first: the files contain health data (ADR 0007). The test cancels, so nothing is written.

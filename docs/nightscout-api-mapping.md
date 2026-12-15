@@ -140,6 +140,7 @@ Rules: the time is `created_at`, else `date`, else `timestamp`. Amounts must be 
 | Repeated uploads of one dose share `syncIdentifier` | Counted once; the newest server version wins | [loop] |
 | `automatic` is false when Loop does not know | "Manual" can include such boluses | [loop] |
 | Carbs and bolus have no common ID. Loop saves the carbs (`userEnteredAt`) and then sends the bolus | Linked when the bolus starts within 2 minutes of it (ADR 0011) | [loop], [nskit] |
+| A pod change is sent as "Site Change" (Loop 3.14.13 and later; to verify on the owner's site) | Start of a new site in `analysis.sites` (ADR 0012) | [loop] |
 | `insulinType` (brand name) is sent with boluses and temp basals when known | Counted in Data check only | [loop] |
 | The profile `timezone` is like `ETC/GMT+5` (POSIX sign: UTC−5) | Parsed as a fixed offset | [loop] |
 | Recent versions upload a profile only when it changes | One extra GET finds the newest profile older than the sync window | [loop] |

@@ -18,6 +18,7 @@ Authoritative definitions are in `SPECIFICATION.md` §6. This file records the i
 | `analysis.mealbasal` | 1 | implemented (ADR 0010) | Meals in three groups by the basal still active before them. See below. |
 | `analysis.forecast` | 1 | implemented (Phase 4) | Loop's forecast error. See below. |
 | `analysis.changes` | 1 | implemented (Phase 4) | Days before and after a settings change. See below. |
+| `analysis.sites` | 1 | implemented (ADR 0012) | Pod sites compared with each other. See below. |
 | `analysis.quality` | 1 | implemented (Phase 4) | Patterns in the CGM data worth a second look. See below. |
 | Freshness | 1 | implemented | Display only: warning at ≥10 min, stale at ≥15 min from source timestamp. |
 
@@ -132,6 +133,16 @@ Crossings of 70 or 180 mg/dL are solved on the line. An episode starts with ≥ 
 - Change: profiles that differ in a field both report. One per local day. Changed and changed back on one day is no change.
 - Windows: *n* whole local days before and after the day of the change, *n* = min(asked, days to the next or previous change, today, first known settings, downloaded time).
 - Values: `glucose.report` and `insulin.report` on each side. Difference = after − before.
+
+## `analysis.sites` v1 (`AnalyticsCore/Sites.swift`, ADR 0012)
+
+- Site: [site change, next site change). Changes ≤ 30 min apart are one, at the last time. The last site ends now and is in use.
+- Above forecast = mean of (measured − forecast) 60 min after issue, over forecasts issued at the site whose target is there too. One per issue time. Left out: carbs in (issue − 3 h, target], a manual, unknown-type or unknown-amount bolus in (issue, target], no measured value on the timeline. Nil with fewer than 48 forecasts (24 for one day).
+- Insulin used = (reconstructed basal + boluses) / (scheduled basal + Σ carbs / carb ratio at that time) × 100. Nil when basal is known for < 90% of the time, a bolus has no amount, or a carb ratio is missing.
+- Compared: ended, 24 h to 5 days, both values known, and ≥ 5 other such sites.
+- Limit = median of the others + max(floor, 2 × 1.4826 × median distance from that median). Floors: 10 mg/dL and 10 points.
+- Possible poor site: both values above their limit. From the start: the first 24 h and the rest are above the glucose limit. Got worse: the first 24 h are not, the rest is, and the difference is ≥ 10 mg/dL. Otherwise no clear pattern.
+- Days: 24 h each from the change, at least 20 h. By day of wear: medians over compared sites, nil with fewer than 5.
 
 ## `analysis.quality` v1 (`AnalyticsCore/DataQuality.swift`, ADR 0009)
 
