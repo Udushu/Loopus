@@ -1,6 +1,19 @@
 # Changelog
 
-## Unreleased: Phase 3 (partial insulin reporting)
+## Unreleased: Phase 4 (analysis)
+
+- Analysis tab in one PR (owner request, ADR 0009; spec A01, A02, §6.3). Descriptive only: no causes, no dose, timing or settings advice.
+  - Windows: time in range, lows, highs and the change over each recurring time window, with insulin and carbs. You can edit, add, delete and restore windows.
+  - Meals: rise, time to peak and return to the start value after logged carbs, with a chart per meal and the reason when a meal is not compared.
+  - Forecast: error of Loop's forecast at 15, 30, 60 and 120 minutes, for all forecasts and for those without later carbs or manual boluses.
+  - Changes: old and new settings as uploaded, and the same number of days before and after side by side, with what else differed.
+  - Quality: gaps, repeated or conflicting readings, future times, unchanged values, jumps, and fast drops with a rebound. Nothing is removed.
+  - `AnalyticsCore`: `analysis.windows`, `glucose.episodes`, `analysis.meals`, `analysis.forecast`, `analysis.changes` and `analysis.quality`, all v1. Golden tests P01 and T02.
+  - `NightscoutClient`: reads sensitivity and carb ratio from profiles, and the kind and time of sensor changes, site changes, exercise and notes. Data check counts the new profile fields.
+  - `Persistence`: forecast query. No migration.
+- Demo data: glucose now rises after the demo meals, and there are overrides, events, a settings change and made-up sensor artefacts.
+
+## Phase 3 (merged, PR #24; partial insulin reporting)
 
 - Insulin reports in one PR (owner request, ADR 0008; spec I01, I02, §6.2). Partial reporting: the owner's schema check and comparison are still to do.
   - Insulin tab: daily average over complete days, basal and bolus split, a tile per day, boluses by kind, and how much of the basal is known. An incomplete day shows its known part and the reason, never a total.

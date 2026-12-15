@@ -41,6 +41,11 @@
           "target_high": [
             { "time": "00:00", "timeAsSeconds": 0, "value": 6.1 },
             { "time": "07:00", "timeAsSeconds": 25200, "value": 5.6 }
+          ],
+          "sens": [ { "time": "00:00", "timeAsSeconds": 0, "value": 3.0 } ],
+          "carbratio": [
+            { "time": "00:00", "timeAsSeconds": 0, "value": 12 },
+            { "time": "11:00", "timeAsSeconds": 39600, "value": 14 }
           ]
         },
         "Other": { "basal": [ { "time": "00:00", "value": 2.0 } ] }

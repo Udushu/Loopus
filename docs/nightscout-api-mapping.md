@@ -104,6 +104,8 @@ Top level, from [nskit] `DeviceStatus`: `device`, `created_at`, `identifier`, `l
 | `pump.battery.percent` / `.voltage` / `.status` | Pump battery | [nskit] `BatteryStatus` |
 | `pump.manufacturer`, `pump.model` | Pump type (Omnipod pod expiry is not a known field) | [nskit] |
 
+Since Phase 4 (ADR 0009) the forecast is also compared with later readings. Its issue time is `loop.timestamp`, else `created_at`. A wrong spacing would make that comparison wrong, so check the spacing first.
+
 Eventual glucose is the last value of `loop.predicted.values`. Loop does not upload an `eventualBG` field; that field belongs to OpenAPS (**to verify on device**). Every field above is optional. Absent fields show as "not reported" and are never shown as zero.
 
 ## 8. Treatments and profile
@@ -118,6 +120,10 @@ Both are cached raw (`rawRecord`). Since the Phase 1 follow-up (ADR 0006) Live d
 | "Temp Basal" with `reason: "suspend"` | `duration` (min) | Pump suspension |
 | "Suspend Pump" / "Resume Pump" | time only | Pump suspended / resumed |
 | "Temporary Override" | `reason` (name), `duration` (min) or `durationType: "indefinite"`, `correctionRange` [low, high] with `units` | Override and its Loop target |
+
+| "Sensor Change", "Sensor Start", "Site Change", "Insulin Change", "Exercise", "Note" and similar | type and time only, never the text | Logged event, shown as context in Analysis |
+
+The profile store also gives `sens` (glucose per U, in the profile's units) and `carbratio` (g per U). They are shown only when settings are compared (ADR 0009).
 
 Rules: the time is `created_at`, else `date`, else `timestamp`. Amounts must be numbers (strings are not coerced). Zero or missing insulin or carbs give no event, never a zero. A zero temp basal is a real value and is kept. Unknown types stay raw and are ignored. Units for overrides and profiles: "mg/dl" or "mmol"; when absent, values up to 30 are read as mmol/L.
 

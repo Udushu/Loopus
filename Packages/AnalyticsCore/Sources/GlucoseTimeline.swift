@@ -119,17 +119,8 @@ public struct GlucoseTimeline: Sendable {
     }
 
     public init(samples: [GlucoseSample], parts: [HalfOpenDateInterval], policy: GapPolicy = .default) {
-        let sorted = samples.sorted { ($0.measuredAt, $0.id) < ($1.measuredAt, $1.id) }
-        var unique: [GlucoseSample] = []
-        unique.reserveCapacity(sorted.count)
-        var duplicates = 0
-        for s in sorted {
-            if let last = unique.last, last.measuredAt == s.measuredAt {
-                duplicates += 1
-            } else {
-                unique.append(s)
-            }
-        }
+        let unique = Self.uniqueReadings(samples)
+        let duplicates = samples.count - unique.count
         var pieces: [GlucosePiece] = []
         pieces.reserveCapacity(unique.count)
         for (a, b) in zip(unique, unique.dropFirst()) {
@@ -164,6 +155,26 @@ public struct GlucoseTimeline: Sendable {
         }
         pieces = clipped
         readingCount = readingTimes.filter { t in normalizedParts.contains { $0.contains(t) } }.count
+    }
+
+    /// Readings by time, one per timestamp: the one with the lowest source ID.
+    public static func uniqueReadings(_ samples: [GlucoseSample]) -> [GlucoseSample] {
+        let sorted = samples.sorted { ($0.measuredAt, $0.id) < ($1.measuredAt, $1.id) }
+        var unique: [GlucoseSample] = []
+        unique.reserveCapacity(sorted.count)
+        for s in sorted where unique.last?.measuredAt != s.measuredAt { unique.append(s) }
+        return unique
+    }
+
+    /// The pieces inside `interval`, clipped to it. Faster than `restricted` for many short intervals.
+    public func pieces(in interval: HalfOpenDateInterval) -> [GlucosePiece] {
+        var result: [GlucosePiece] = []
+        var i = SortedSearch.firstIndex(count: pieces.count) { pieces[$0].end > interval.start }
+        while i < pieces.count, pieces[i].start < interval.end {
+            if let clipped = pieces[i].clipped(to: interval) { result.append(clipped) }
+            i += 1
+        }
+        return result
     }
 
     /// The same readings, limited to the overlap of the current parts with `newParts`.

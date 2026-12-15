@@ -124,7 +124,9 @@ final class DemoStore: LiveDataSource {
             timeZone: .current,
             basal: [(0, 0.8), (6, 1.05), (12, 0.9), (18, 1.1), (22, 0.85)]
                 .map { ScheduleEntry(startSeconds: $0.0 * 3600, value: $0.1) },
-            targets: [ScheduleEntry(startSeconds: 0, value: TargetRange(low: GlucoseValue(mgdL: 100), high: GlucoseValue(mgdL: 110)))]
+            targets: [ScheduleEntry(startSeconds: 0, value: TargetRange(low: GlucoseValue(mgdL: 100), high: GlucoseValue(mgdL: 110)))],
+            sensitivities: [ScheduleEntry(startSeconds: 0, value: GlucoseValue(mgdL: 63))],
+            carbRatios: [ScheduleEntry(startSeconds: 0, value: 12), ScheduleEntry(startSeconds: 11 * 3600, value: 13)]
         )
     }
 
@@ -167,14 +169,16 @@ final class DemoStore: LiveDataSource {
                                        carbs: older.carbs + recentTreatments.carbs,
                                        tempBasals: older.tempBasals + recentTreatments.tempBasals,
                                        pumpEvents: recentTreatments.pumpEvents,
-                                       overrides: recentTreatments.overrides,
-                                       unquantifiedBoluses: older.unquantifiedBoluses)
+                                       overrides: older.overrides + recentTreatments.overrides,
+                                       unquantifiedBoluses: older.unquantifiedBoluses,
+                                       events: older.events)
                 return TreatmentLog(boluses: all.boluses.filter { interval.contains($0.at) },
                                     carbs: all.carbs.filter { interval.contains($0.at) },
                                     tempBasals: all.tempBasals.filter { interval.contains($0.start) },
                                     pumpEvents: all.pumpEvents.filter { interval.contains($0.at) },
                                     overrides: all.overrides.filter { interval.contains($0.start) },
-                                    unquantifiedBoluses: all.unquantifiedBoluses.filter { interval.contains($0.at) })
+                                    unquantifiedBoluses: all.unquantifiedBoluses.filter { interval.contains($0.at) },
+                                    events: all.events.filter { interval.contains($0.at) })
             },
             insulin: { _ in
                 guard !empty else { return InsulinInputs(log: .empty, profiles: .empty, activity: [], covered: nil) }
@@ -182,7 +186,9 @@ final class DemoStore: LiveDataSource {
                 let log = TreatmentLog(boluses: older.boluses + recentTreatments.boluses,
                                        carbs: older.carbs + recentTreatments.carbs,
                                        tempBasals: older.tempBasals + recentTreatments.tempBasals,
-                                       unquantifiedBoluses: older.unquantifiedBoluses)
+                                       overrides: older.overrides + recentTreatments.overrides,
+                                       unquantifiedBoluses: older.unquantifiedBoluses,
+                                       events: older.events)
                 let start = generatedAt.addingTimeInterval(-Double(Self.reportDays + 2) * 86_400)
                 let gap = Self.demoGap(before: generatedAt)
                 let activity = stride(from: 0.0, through: generatedAt.timeIntervalSince(start), by: 600)
@@ -190,23 +196,72 @@ final class DemoStore: LiveDataSource {
                     .filter { !gap.contains($0.at) }
                 let older1 = TherapyProfile(name: "Synthetic, earlier", startAt: start, timeZone: .current,
                                             basal: [ScheduleEntry(startSeconds: 0, value: 0.75), ScheduleEntry(startSeconds: 6 * 3600, value: 0.95)],
-                                            targets: [])
+                                            targets: [ScheduleEntry(startSeconds: 0, value: TargetRange(low: GlucoseValue(mgdL: 100), high: GlucoseValue(mgdL: 110)))],
+                                            sensitivities: [ScheduleEntry(startSeconds: 0, value: GlucoseValue(mgdL: 70))],
+                                            carbRatios: [ScheduleEntry(startSeconds: 0, value: 13)])
                 return InsulinInputs(log: log, profiles: ProfileHistory([older1] + (recentProfile.map { [$0] } ?? [])),
                                      activity: activity, covered: HalfOpenDateInterval(start: start, end: generatedAt))
             },
             shapes: { _ in
                 empty ? TreatmentShapeSummary(treatments: [], profiles: []) : Self.demoShapes
+            },
+            forecasts: { interval in
+                guard !empty else { return [] }
+                return SyntheticForecast.history(for: (Self.olderSamples(before: generatedAt) + recent).filter { interval.contains($0.measuredAt) })
             }
         )
     }
 
     nonisolated static let reportDays = 90
 
-    /// Synthetic readings for the 89 days before the last 24 h. A different seed from Live.
+    /// Synthetic readings for the 89 days before the last 24 h. A different seed from Live. Glucose rises
+    /// after the meals of `olderTreatments`, and a few days have shapes for the data-quality checks.
     nonisolated static func olderSamples(before now: Date) -> [GlucoseSample] {
         let days = reportDays - 1
         let gaps = stride(from: 0, to: days, by: 10).map { d in (d * 288 + 100)..<(d * 288 + 124) }
-        return SyntheticCGMGenerator(seed: 7).generate(endingAt: now.addingTimeInterval(-24 * 3600), hours: days * 24, gaps: gaps)
+        let plain = SyntheticCGMGenerator(seed: 7, clockOffset: Double(TimeZone.current.secondsFromGMT(for: now)), mealHours: [8, 12.5, 18.5])
+            .generate(endingAt: now.addingTimeInterval(-24 * 3600), hours: days * 24, gaps: gaps)
+        // Midnights are found once, not once per reading.
+        let midnights = [3, 4, 6, 7, 8].reduce(into: [Int: Date]()) { $0[$1] = localDay($1, before: now) }
+        /// Minutes after midnight of the day `daysAgo` days before today.
+        func minute(_ date: Date, _ daysAgo: Int) -> Double {
+            date.timeIntervalSince(midnights[daysAgo] ?? .distantPast) / 60
+        }
+        return plain.map { shaped($0, minute: minute) } + repeated(plain, minute: minute)
+    }
+
+    /// Four made-up shapes: a fast drop and rebound at night, a slow low in the afternoon, one jump and
+    /// 70 minutes without a change.
+    nonisolated private static func shaped(_ s: GlucoseSample, minute: (Date, Int) -> Double) -> GlucoseSample {
+        var value = s.glucose.mgdL
+        let night = minute(s.measuredAt, 3)
+        if (180..<240).contains(night) {
+            // Down for 15 minutes, 30 minutes low, up for 15 minutes.
+            let share = min(1, min(night - 180, 240 - night) / 15)
+            value += (56 - value) * share
+        }
+        let afternoon = minute(s.measuredAt, 6)
+        if (900..<1020).contains(afternoon) {
+            let share = min(1, min(afternoon - 900, 1020 - afternoon) / 45)
+            value += (62 - value) * share
+        }
+        let jump = minute(s.measuredAt, 7)
+        if (600..<605).contains(jump) { value += 60 }
+        let flat = minute(s.measuredAt, 8)
+        if (120..<200).contains(flat) { value = 112 }
+        guard value != s.glucose.mgdL else { return s }
+        return GlucoseSample(id: s.id, measuredAt: s.measuredAt, glucose: GlucoseValue(mgdL: value.rounded()), trend: s.trend, source: s.source)
+    }
+
+    /// One reading uploaded twice and one with a second, different value.
+    nonisolated private static func repeated(_ samples: [GlucoseSample], minute: (Date, Int) -> Double) -> [GlucoseSample] {
+        samples.compactMap { s in
+            let m = minute(s.measuredAt, 4)
+            let isSame = (300..<305).contains(m)
+            guard isSame || (400..<405).contains(m) else { return nil }
+            let value = s.glucose.mgdL + (isSame ? 0 : 14)
+            return GlucoseSample(id: s.id + "-again", measuredAt: s.measuredAt, glucose: GlucoseValue(mgdL: value), trend: s.trend, source: s.source)
+        }
     }
 
     /// 3 h 10 min nine days ago without any upload, so one day shows a subtotal.
@@ -283,13 +338,28 @@ final class DemoStore: LiveDataSource {
                                              durationMinutes: 30, amount: rate / 2))
             }
         }
+        // A snack close to lunch, so two meals overlap.
+        carbs.append(CarbRecord(id: "demo-old-snack", at: localDay(4, before: now).addingTimeInterval(14 * 3600), grams: 15, absorptionMinutes: 120))
+        let overrides = [2, 11].map { day in
+            OverrideRecord(id: "demo-old-o\(day)", start: localDay(day, before: now).addingTimeInterval(17 * 3600), durationMinutes: 150,
+                           name: "Exercise", targetLow: GlucoseValue(mgdL: 140), targetHigh: GlucoseValue(mgdL: 150))
+        }
+        var events = [2, 11].map { LoggedEvent(id: "demo-old-x\($0)", at: localDay($0, before: now).addingTimeInterval(17 * 3600), kind: .exercise) }
+        events += stride(from: 5, to: reportDays, by: 10).map {
+            LoggedEvent(id: "demo-old-n\($0)", at: localDay($0, before: now).addingTimeInterval(9 * 3600), kind: .sensorChange)
+        }
+        events += stride(from: 3, to: reportDays, by: 3).map {
+            LoggedEvent(id: "demo-old-p\($0)", at: localDay($0, before: now).addingTimeInterval(16 * 3600), kind: .siteChange)
+        }
         // The last 24 h come from `treatments`, which Live shows.
         let limit = now.addingTimeInterval(-24 * 3600)
         let gap = demoGap(before: now)
         func keep(_ d: Date) -> Bool { d < limit && !gap.contains(d) }
         return TreatmentLog(boluses: boluses.filter { keep($0.at) }, carbs: carbs.filter { keep($0.at) },
                             tempBasals: temps.filter { keep($0.start) && $0.start < limit.addingTimeInterval(-3600) },
-                            unquantifiedBoluses: [UnquantifiedBolus(id: "demo-old-u", at: localDay(12, before: now).addingTimeInterval(17 * 3600))])
+                            overrides: overrides.filter { keep($0.start) },
+                            unquantifiedBoluses: [UnquantifiedBolus(id: "demo-old-u", at: localDay(12, before: now).addingTimeInterval(17 * 3600))],
+                            events: events.filter { keep($0.at) })
     }
 
     /// Synthetic Loop and pump status for the demo, or nil when no device status was received.

@@ -30,10 +30,16 @@ public struct SyntheticCGMGenerator: Sendable {
 
     public let seed: UInt64
     public let interval: TimeInterval
+    /// Added to UTC to get the clock time of the daily pattern.
+    public let clockOffset: TimeInterval
+    /// Clock hours after which glucose rises for an hour and then falls. Nil gives the two broad bumps.
+    public let mealHours: [Double]?
 
-    public init(seed: UInt64 = 42, interval: TimeInterval = 5 * 60) {
+    public init(seed: UInt64 = 42, interval: TimeInterval = 5 * 60, clockOffset: TimeInterval = 0, mealHours: [Double]? = nil) {
         self.seed = seed
         self.interval = interval
+        self.clockOffset = clockOffset
+        self.mealHours = mealHours
     }
 
     /// Samples ending at the last whole interval at or before `end`, covering `hours`.
@@ -50,11 +56,15 @@ public struct SyntheticCGMGenerator: Sendable {
         var noise = 0.0
         for i in 0..<count {
             let t = start.addingTimeInterval(Double(i) * interval).timeIntervalSince1970
-            let hourOfDay = (t / 3600).truncatingRemainder(dividingBy: 24)
+            let hourOfDay = ((t + clockOffset) / 3600).truncatingRemainder(dividingBy: 24)
             // Smooth daily pattern plus two meal-like bumps and AR(1) noise. Purely illustrative.
             var g = 135 + 35 * sin(2 * .pi * hourOfDay / 24)
-            g += 60 * bump(hourOfDay, centre: 8.5, width: 1.2)
-            g += 75 * bump(hourOfDay, centre: 18.5, width: 1.5)
+            if let mealHours {
+                for hour in mealHours { g += 65 * mealRise(hourOfDay - hour) }
+            } else {
+                g += 60 * bump(hourOfDay, centre: 8.5, width: 1.2)
+                g += 75 * bump(hourOfDay, centre: 18.5, width: 1.5)
+            }
             noise = 0.85 * noise + (rng.nextUnit() - 0.5) * 10
             g += noise
             values.append(min(400, max(40, g)))
@@ -76,6 +86,13 @@ public struct SyntheticCGMGenerator: Sendable {
         return samples
     }
 
+    /// 0 before the meal, 1 an hour after it, then a slower fall.
+    private func mealRise(_ hours: Double) -> Double {
+        guard hours > 0 else { return 0 }
+        let x = hours * exp(1 - hours)
+        return x * x
+    }
+
     private func bump(_ x: Double, centre: Double, width: Double) -> Double {
         let d = (x - centre) / width
         return exp(-0.5 * d * d)
@@ -95,6 +112,20 @@ public struct ForecastPoint: Sendable, Hashable, Identifiable {
 }
 
 public enum SyntheticForecast {
+    /// One made-up forecast per reading, shaped like Loop's uploads: the latest slope decays towards flat.
+    public static func history(for samples: [GlucoseSample], minutes: Int = 125, step: TimeInterval = 5 * 60) -> [LoopForecast] {
+        guard samples.count >= 2 else { return [] }
+        var result: [LoopForecast] = []
+        result.reserveCapacity(samples.count)
+        for i in 1..<samples.count {
+            let points = generate(after: [samples[i - 1], samples[i]], minutes: minutes, step: step)
+            guard !points.isEmpty else { continue }
+            result.append(LoopForecast(id: "forecast-\(samples[i].id)", issuedAt: samples[i].measuredAt, startAt: samples[i].measuredAt,
+                                       interval: step, valuesMgdL: points.map { $0.glucose.mgdL }))
+        }
+        return result
+    }
+
     /// Illustrative forecast that decays the latest slope towards flat. Not a Loop prediction.
     public static func generate(after samples: [GlucoseSample], minutes: Int = 60, step: TimeInterval = 5 * 60) -> [ForecastPoint] {
         guard samples.count >= 2 else { return [] }

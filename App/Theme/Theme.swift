@@ -107,4 +107,7 @@ enum SettingsKey {
     static let pollingSeconds = "pollingSeconds"
     /// Live chart without the legend and the "No data" labels (ADR 0006). Off by default.
     static let conciseChart = "conciseChart"
+    /// Analysis time windows and meal options (ADR 0009).
+    static let timeWindows = "analysisTimeWindows"
+    static let mealOptions = "analysisMealOptions"
 }

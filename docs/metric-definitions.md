@@ -10,6 +10,12 @@ Authoritative definitions are in `SPECIFICATION.md` §6. This file records the i
 | `glucose.hourly` | 1 | implemented (Phase 2) | Band time per local hour of day, added up over the window. |
 | `insulin.basal` | 1 | implemented (Phase 3) | Basal timeline from temp basals, suspensions and the schedule. See below. |
 | `insulin.report` | 1 | implemented (Phase 3) | Insulin per local day and period, with evidence. See below. |
+| `glucose.episodes` | 1 | implemented (Phase 4) | Stretches below 70 or above 180 mg/dL. See below. |
+| `analysis.windows` | 1 | implemented (Phase 4) | Recurring local time windows. See below. |
+| `analysis.meals` | 1 | implemented (Phase 4) | Glucose after logged meals. See below. |
+| `analysis.forecast` | 1 | implemented (Phase 4) | Loop's forecast error. See below. |
+| `analysis.changes` | 1 | implemented (Phase 4) | Days before and after a settings change. See below. |
+| `analysis.quality` | 1 | implemented (Phase 4) | Patterns in the CGM data worth a second look. See below. |
 | Freshness | 1 | implemented | Display only: warning at ≥10 min, stale at ≥15 min from source timestamp. |
 
 Standard bands (mg/dL): very low <54; low 54 to <70; in range 70–180 inclusive; high >180 to 250 inclusive; very high >250. mmol/L = mg/dL ÷ 18.018.
@@ -65,5 +71,55 @@ Units = Σ rate × seconds / 3600. Records from 48 h before the window are read,
 - Units per kg per day = mean over complete days of total / weight in effect that day. Nil without a weight.
 
 Golden tests: I01–I05, T01 and T02 for insulin in `Packages/AnalyticsCore/Tests/InsulinReportTests.swift`.
+
+## `glucose.episodes` v1 (`AnalyticsCore/GlucoseEpisodes.swift`, ADR 0009)
+
+Crossings of 70 or 180 mg/dL are solved on the line. An episode starts with ≥ 15 min in a row outside the limit. A return of < 15 min does not end it. A return of ≥ 15 min or a gap does. Exactly 70 or 180 is not outside.
+
+## `analysis.windows` v1 (`AnalyticsCore/TimeWindows.swift`, ADR 0009)
+
+- Occurrences: whole, finished, inside the range, on the chosen start days, at local clock times (DST safe).
+- Glucose: `glucose.report` over all occurrences together. Coverage is of their total time.
+- Change = glucose at the end − at the start. Nil in a gap. Median over occurrences with a value.
+- Windows with a low or a high: occurrences with ≥ 1 episode, of those with ≥ 70% coverage.
+- Insulin and carbs: sums with the rules of `insulin.basal` and `insulin.report`. An event exactly at the end is not in the window (T02).
+- Manual bolus without carbs: no carb entry within ± 30 min.
+
+## `analysis.meals` v1 (`AnalyticsCore/Meals.swift`, ADR 0009)
+
+- Meal: carb entries ≤ 15 min (or 0, 30) after its first entry. Followed for *L* = 3 h (or 2, 4).
+- Start value = median of readings in [meal − 15 min, meal]. Nil without one.
+- Peak = highest value on the observed line in [meal, meal + *L*), first time it is reached. Rise = peak − start value.
+- Area = ∫ max(0, glucose − start value) d*t*, exact on the line, mg/dL · min (shown in glucose unit × h). Only with full observation.
+- Return = first time after the peak at or below the start value: "at" when all time since the peak was observed, else "by". "Not in this time" only when the rest was observed.
+- Medians: finished meals with a start value, full observation and no other meal within *L* before or after.
+
+## `analysis.forecast` v1 (`AnalyticsCore/ForecastEvaluation.swift`, ADR 0009)
+
+- Error = forecast − measured, at 15, 30, 60 and 120 min after the forecast was issued. Mean error (MAE) = mean |error|, RMSE = √mean(error²), bias = mean error with its sign.
+- Forecast value: linear between its points. Nil outside them. Measured value: the timeline, else the nearest reading within 150 s.
+- Eligible: target time before now and inside the forecast. Coverage = compared / eligible × 100.
+- One forecast per issue time. "No later entries": no carbs and no manual, unknown-type or unknown-amount bolus in (issue time, target].
+
+## `analysis.changes` v1 (`AnalyticsCore/SettingsChanges.swift`, ADR 0009)
+
+- Change: profiles that differ in a field both report. One per local day. Changed and changed back on one day is no change.
+- Windows: *n* whole local days before and after the day of the change, *n* = min(asked, days to the next or previous change, today, first known settings, downloaded time).
+- Values: `glucose.report` and `insulin.report` on each side. Difference = after − before.
+
+## `analysis.quality` v1 (`AnalyticsCore/DataQuality.swift`, ADR 0009)
+
+| Flag | Rule |
+|---|---|
+| Gap | > 10 min between readings, also at the edges of the range |
+| Repeated / conflicting | Readings < 30 s apart with the same / a different value |
+| Future | > 5 min after now |
+| Unchanged | The same value for ≥ 60 min, between 41 and 399 mg/dL |
+| Jump | One reading ≥ 30 mg/dL from both neighbours, in the same direction |
+| Fast drop and rebound | Fall ≥ 3 mg/dL/min over ≥ 10 min, then a rise as fast, within 60 min |
+
+No reading is changed or removed.
+
+Golden tests: P01, T02 and the rules above in `Packages/AnalyticsCore/Tests/AnalysisTests.swift`.
 
 Golden tests: G01–G06, T01, T02 in `Packages/AnalyticsCore/Tests/GlucoseReportTests.swift`, with fixtures in `Tests/Fixtures`.
