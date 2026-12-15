@@ -75,7 +75,7 @@ struct GoldenInsulinTests {
         let d = try #require(r.days.first)
         #expect(d.total == nil)
         #expect(near(d.knownSubtotal, 3))
-        #expect(d.incomplete == [.basalUnknown(23 * 3600), .bolusAmountUnknown(1)])
+        #expect(d.incomplete == [.basalUnknown(82_800.0), .bolusAmountUnknown(1)])
         #expect(r.averageTotal == nil)
         #expect(r.completeDayCount == 0)
         #expect(near(r.bolusAmountPercent, 50))

@@ -60,6 +60,9 @@ public enum SyncError: Error, Equatable, Sendable, CustomStringConvertible {
 ///    retention limit. A window's cursor is saved in the same transaction as its last page, so a restart
 ///    re-fetches at most one window (idempotently) and never skips one.
 ///
+/// 3. **Older profile**: once per engine, after the profile backfill, the newest profile from before the
+///    retention limit. Loop uploads a profile only when it changes, so the one in effect can be older.
+///
 /// Pages are sorted ascending by event time. The next page starts at the newest time of the previous one
 /// (inclusive), so equal timestamps across a page boundary are re-fetched rather than lost; when a whole
 /// page shares one time, `skip` moves past it. Deletions are never inferred from a short page.
@@ -69,6 +72,7 @@ public actor SyncEngine {
     private let database: LoopusDatabase
     private let clock: any WallClock
     private let config: SyncConfiguration
+    private var didFetchOlderProfile = false
 
     public init(
         site: SiteID,
@@ -97,6 +101,9 @@ public actor SyncEngine {
             do {
                 try await syncRecent(collection, state: &state, report: &report)
                 try await backfill(collection, state: &state, report: &report)
+                if collection == .profile, state.backfillComplete, !didFetchOlderProfile {
+                    try await fetchOlderProfile(report: &report)
+                }
                 state.lastSuccessAt = clock.now
                 state.lastError = nil
                 try database.save(state)
@@ -140,6 +147,16 @@ public actor SyncEngine {
             cursor = start
             windows += 1
         }
+    }
+
+    /// Stores the newest profile from before the retention limit, if the server has one.
+    private func fetchOlderProfile(report: inout SyncReport) async throws {
+        let floor = clock.now.addingTimeInterval(-config.retention)
+        let field = NightscoutCollection.profile.dateField
+        let page = try await source.search(.profile, SearchQuery(limit: 1, sort: .descending(field), filters: [.date(field, .lt, floor)]))
+        report.pagesFetched += 1
+        report.recordsStored += try database.ingest(site: site, collection: .profile, records: page, receivedAt: clock.now).stored
+        didFetchOlderProfile = true
     }
 
     /// Pages through `[from, to)`. `finish` updates the checkpoint saved with the window's last page.

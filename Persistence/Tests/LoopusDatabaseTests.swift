@@ -38,6 +38,26 @@ private func entry(_ id: String, minute: Int, sgv: Double, modified: Double? = n
 
 @Suite("Local cache (GRDB)")
 struct LoopusDatabaseTests {
+    @Test func loopActivityListsLoopStatusesWithTheSuspendedFlag() throws {
+        let db = try LoopusDatabase.inMemory()
+        func status(_ id: String, _ minute: Int, loop: Bool, suspended: Bool?) -> NightscoutRecord {
+            var o: [String: JSONValue] = [
+                "identifier": .string(id),
+                "created_at": .string(ISO8601DateFormatter().string(from: dayStart.addingTimeInterval(Double(minute) * 60))),
+            ]
+            if loop { o["loop"] = .object(["iob": .object(["iob": .number(-0.2)])]) }
+            if let suspended { o["pump"] = .object(["suspended": .bool(suspended)]) }
+            return NightscoutRecord(collection: .devicestatus, json: .object(o))
+        }
+        try db.ingest(site: siteA, collection: .devicestatus, records: [
+            status("b", 5, loop: true, suspended: true), status("a", 0, loop: true, suspended: nil),
+            status("c", 10, loop: false, suspended: false), status("d", 15, loop: true, suspended: false),
+        ], receivedAt: received)
+        let activity = try db.loopActivity(site: siteA, from: dayStart, to: dayStart.addingTimeInterval(900))
+        #expect(activity == [LoopActivity(at: dayStart), LoopActivity(at: dayStart.addingTimeInterval(300), isSuspended: true)])
+        #expect(try db.loopActivity(site: siteB, from: dayStart, to: .distantFuture).isEmpty)
+    }
+
     @Test func ingestsEntriesPage() throws {
         let db = try LoopusDatabase.inMemory()
         let summary = try db.ingest(
