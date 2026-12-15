@@ -221,41 +221,42 @@ final class DemoStore: LiveDataSource {
         let gaps = stride(from: 0, to: days, by: 10).map { d in (d * 288 + 100)..<(d * 288 + 124) }
         let plain = SyntheticCGMGenerator(seed: 7, clockOffset: Double(TimeZone.current.secondsFromGMT(for: now)), mealHours: [8, 12.5, 18.5])
             .generate(endingAt: now.addingTimeInterval(-24 * 3600), hours: days * 24, gaps: gaps)
-        return plain.map { shaped($0, now: now) } + repeated(plain, now: now)
-    }
-
-    /// Minutes after midnight of the day `daysAgo` days before today.
-    nonisolated private static func minute(_ date: Date, _ daysAgo: Int, now: Date) -> Double {
-        date.timeIntervalSince(localDay(daysAgo, before: now)) / 60
+        // Midnights are found once, not once per reading.
+        let midnights = [3, 4, 6, 7, 8].reduce(into: [Int: Date]()) { $0[$1] = localDay($1, before: now) }
+        /// Minutes after midnight of the day `daysAgo` days before today.
+        func minute(_ date: Date, _ daysAgo: Int) -> Double {
+            date.timeIntervalSince(midnights[daysAgo] ?? .distantPast) / 60
+        }
+        return plain.map { shaped($0, minute: minute) } + repeated(plain, minute: minute)
     }
 
     /// Four made-up shapes: a fast drop and rebound at night, a slow low in the afternoon, one jump and
     /// 70 minutes without a change.
-    nonisolated private static func shaped(_ s: GlucoseSample, now: Date) -> GlucoseSample {
+    nonisolated private static func shaped(_ s: GlucoseSample, minute: (Date, Int) -> Double) -> GlucoseSample {
         var value = s.glucose.mgdL
-        let night = minute(s.measuredAt, 3, now: now)
+        let night = minute(s.measuredAt, 3)
         if (180..<240).contains(night) {
             // Down for 15 minutes, 30 minutes low, up for 15 minutes.
             let share = min(1, min(night - 180, 240 - night) / 15)
             value += (56 - value) * share
         }
-        let afternoon = minute(s.measuredAt, 6, now: now)
+        let afternoon = minute(s.measuredAt, 6)
         if (900..<1020).contains(afternoon) {
             let share = min(1, min(afternoon - 900, 1020 - afternoon) / 45)
             value += (62 - value) * share
         }
-        let jump = minute(s.measuredAt, 7, now: now)
+        let jump = minute(s.measuredAt, 7)
         if (600..<605).contains(jump) { value += 60 }
-        let flat = minute(s.measuredAt, 8, now: now)
+        let flat = minute(s.measuredAt, 8)
         if (120..<200).contains(flat) { value = 112 }
         guard value != s.glucose.mgdL else { return s }
         return GlucoseSample(id: s.id, measuredAt: s.measuredAt, glucose: GlucoseValue(mgdL: value.rounded()), trend: s.trend, source: s.source)
     }
 
     /// One reading uploaded twice and one with a second, different value.
-    nonisolated private static func repeated(_ samples: [GlucoseSample], now: Date) -> [GlucoseSample] {
+    nonisolated private static func repeated(_ samples: [GlucoseSample], minute: (Date, Int) -> Double) -> [GlucoseSample] {
         samples.compactMap { s in
-            let m = minute(s.measuredAt, 4, now: now)
+            let m = minute(s.measuredAt, 4)
             let isSame = (300..<305).contains(m)
             guard isSame || (400..<405).contains(m) else { return nil }
             let value = s.glucose.mgdL + (isSame ? 0 : 14)
