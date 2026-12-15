@@ -73,7 +73,7 @@ struct InsulinBeforeMeal: View {
         .font(.subheadline.monospacedDigit())
         .foregroundStyle(theme.ink)
         if let reason { Footnote(reason) }
-        Footnote("For \(before.insulinType.title), set in Settings. Loop's own value leaves scheduled basal out, so it is usually lower. Insulin is partial: as reported by Loop or estimated from the schedule.")
+        Footnote("For \(before.insulinType.title), set in Settings. Each row is rounded, so the rows may not add up exactly to the total. Loop's own value leaves scheduled basal out, so it is usually lower. Insulin is partial: as reported by Loop or estimated from the schedule.")
         SectionTitle(title: "Basal before", caption: "U/h, 6 hours")
         BasalBeforeChart(before: before)
     }
@@ -138,7 +138,7 @@ private struct BasalBeforeChart: View {
             .chartXAxis {
                 AxisMarks(values: [-6.0, -4.0, -2.0, 0.0]) { value in
                     AxisGridLine().foregroundStyle(theme.hair)
-                    AxisValueLabel(anchor: value.index == 3 ? .topTrailing : .top) {
+                    AxisValueLabel(anchor: value.index == 0 ? .topLeading : value.index == 3 ? .topTrailing : .top) {
                         let h = Int(value.as(Double.self) ?? 0)
                         Text(h == 0 ? "0 h" : "−\(-h) h")
                     }

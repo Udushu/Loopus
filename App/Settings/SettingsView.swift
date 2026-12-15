@@ -56,18 +56,6 @@ struct SettingsView: View {
                 .plateRows()
 
                 Section {
-                    Picker("Insulin type", selection: $insulinType) {
-                        ForEach(InsulinType.allCases) { Text($0.title).tag($0) }
-                    }
-                    .accessibilityIdentifier("insulinTypePicker")
-                } header: {
-                    Text("Insulin")
-                } footer: {
-                    Text("Choose the insulin in your pump. Loopus uses it only to estimate insulin on board in Analysis. It changes nothing in Loop.")
-                }
-                .plateRows()
-
-                Section {
                     Picker("Refresh every", selection: $store.pollingInterval) {
                         ForEach(PollingInterval.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
@@ -84,6 +72,18 @@ struct SettingsView: View {
                     Text("Refresh and freshness")
                 } footer: {
                     Text("Loopus refreshes only while it is open. It never monitors in the background. Freshness labels only change how a reading's age is described. They are not alarms.")
+                }
+                .plateRows()
+
+                Section {
+                    Picker("Insulin type", selection: $insulinType) {
+                        ForEach(InsulinType.allCases) { Text($0.title).tag($0) }
+                    }
+                    .accessibilityIdentifier("insulinTypePicker")
+                } header: {
+                    Text("Insulin")
+                } footer: {
+                    Text("Choose the insulin in your pump. Loopus uses it only to estimate insulin on board in Analysis. It changes nothing in Loop.")
                 }
                 .plateRows()
 
