@@ -382,15 +382,17 @@ final class DemoScreenshotTests: XCTestCase {
             sleep(2)
             attach(app, name: name)
             let target = app.descendants(matching: .any)[content].firstMatch
-            scrollTo(target, in: app)
-            XCTAssertTrue(target.waitForExistence(timeout: 20), "\(content) not shown")
-            app.swipeUp()
-            sleep(1)
-            attach(app, name: name + "-2")
-            app.swipeUp()
-            app.swipeUp()
-            sleep(1)
-            attach(app, name: name + "-3")
+            var seen = target.waitForExistence(timeout: 20)
+            // Short drags without momentum, so that no section is skipped between two screenshots.
+            for step in 2...(title == "Quality" ? 2 : 5) {
+                let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+                let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
+                from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
+                sleep(1)
+                attach(app, name: "\(name)-\(step)")
+                seen = seen || target.exists
+            }
+            XCTAssertTrue(seen, "\(content) not shown")
             app.navigationBars.buttons.element(boundBy: 0).tap()
             for _ in 0..<3 { app.swipeDown() }
         }

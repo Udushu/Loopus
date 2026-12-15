@@ -63,6 +63,7 @@ private struct WindowRow: View {
                     Text(report.window.name).font(.body.weight(.semibold)).foregroundStyle(theme.ink)
                     Text("\(report.window.timeLabel), \(AnalysisFormat.weekdays(report.window.weekdays))")
                         .font(.footnote).foregroundStyle(theme.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if report.glucose.hasObservations {
                     BandBar(percent: { report.glucose.bandPercent($0) }, height: 12)

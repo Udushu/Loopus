@@ -224,7 +224,7 @@ struct MealDetailView: View {
                     .padding(.vertical, 8)
                 Hairline()
             }
-            LabeledContent("Automatic, \(automatic.count)", value: automatic.count > 0 ? "\(LiveFormat.units(automatic.units)) U" : "none")
+            LabeledContent(automatic.count > 0 ? "Automatic, \(automatic.count)" : "Automatic", value: automatic.count > 0 ? "\(LiveFormat.units(automatic.units)) U" : "none")
                 .padding(.vertical, 8)
             Hairline()
         }

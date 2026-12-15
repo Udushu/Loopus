@@ -160,13 +160,14 @@ struct ValueTable: View {
     let headers: [String]
     let rows: [Row]
     var columnWidth: CGFloat = 70
+    private static let columnSpacing: CGFloat = 10
     @Environment(\.theme) private var theme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(spacing: 0) {
             if !dynamicTypeSize.isAccessibilitySize {
-                line("", headers).plateLabel().padding(.vertical, 6).accessibilityHidden(true)
+                headerLine.plateLabel().padding(.vertical, 6).accessibilityHidden(true)
             }
             Hairline()
             ForEach(rows) { row in
@@ -183,7 +184,26 @@ struct ValueTable: View {
     }
 
     private func spoken(_ row: Row) -> String {
-        zip(headers, row.values).map { "\($0) \($1 == "—" ? "unavailable" : $1)" }.joined(separator: ", ")
+        filled(row).map { "\($0.header) \($0.value == "—" ? "unavailable" : $0.value)" }.joined(separator: ", ")
+    }
+
+    /// An empty value means that the column does not apply to this row.
+    private func filled(_ row: Row) -> [(header: String, value: String)] {
+        zip(headers, row.values).filter { !$1.isEmpty }.map { (header: $0, value: $1) }
+    }
+
+    /// Two words go on two lines, so every header keeps the same text size.
+    private var headerLine: some View {
+        HStack(alignment: .bottom, spacing: Self.columnSpacing) {
+            Spacer(minLength: 0)
+            ForEach(headers, id: \.self) { header in
+                Text(header)
+                    .multilineTextAlignment(.trailing)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .frame(width: columnWidth, alignment: .trailing)
+            }
+        }
     }
 
     @ViewBuilder
@@ -191,8 +211,8 @@ struct ValueTable: View {
         if dynamicTypeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 2) {
                 Text(row.name).fontWeight(.semibold)
-                ForEach(Array(zip(headers, row.values).enumerated()), id: \.offset) { item in
-                    Text("\(item.element.0): \(item.element.1)")
+                ForEach(Array(filled(row).enumerated()), id: \.offset) { item in
+                    Text("\(item.element.header): \(item.element.value)")
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -202,7 +222,7 @@ struct ValueTable: View {
     }
 
     private func line(_ name: String, _ values: [String]) -> some View {
-        HStack(spacing: 4) {
+        HStack(spacing: Self.columnSpacing) {
             Text(name).frame(maxWidth: .infinity, alignment: .leading)
             ForEach(Array(values.enumerated()), id: \.offset) { item in
                 Text(item.element).frame(width: columnWidth, alignment: .trailing)
