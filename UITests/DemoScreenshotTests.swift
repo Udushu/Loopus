@@ -234,6 +234,74 @@ final class DemoScreenshotTests: XCTestCase {
         }
     }
 
+    /// Insulin (Phase 3, ADR 0008): average, day tiles with a selected day, bolus table and evidence.
+    @MainActor
+    func testInsulinWindows() throws {
+        for (appearance, flag) in [("light", "-UITestLightMode"), ("dark", "-UITestDarkMode")] {
+            let app = launch([flag])
+            try openTab("Insulin", in: app)
+            let average = app.descendants(matching: .any)["insulinAverage"].firstMatch
+            XCTAssertTrue(average.waitForExistence(timeout: 30))
+            XCTAssertTrue(((average.value as? String) ?? "").contains("units per day"), "\(String(describing: average.value))")
+            attach(app, name: "\(appearance)-insulin-14d")
+            let partial = app.buttons.matching(NSPredicate(format: "value CONTAINS %@", "basal unknown")).firstMatch
+            scrollTo(partial, in: app)
+            XCTAssertTrue(partial.exists, "The demo has a day with unknown basal")
+            partial.tap()
+            XCTAssertTrue(app.descendants(matching: .any)["insulinDayDetail"].firstMatch.waitForExistence(timeout: 10))
+            attach(app, name: "\(appearance)-insulin-day")
+            scrollTo(app.descendants(matching: .any)["insulinDefinitionsRow"].firstMatch, in: app)
+            attach(app, name: "\(appearance)-insulin-evidence")
+            for _ in 0..<5 { app.swipeDown() }
+            app.buttons["90d"].firstMatch.tap()
+            sleep(5)
+            XCTAssertTrue(average.waitForExistence(timeout: 30))
+            attach(app, name: "\(appearance)-insulin-90d")
+            app.terminate()
+        }
+    }
+
+    /// Each Insulin detail screen opens. A weight typed in demo mode gives units per kg and is not stored.
+    @MainActor
+    func testInsulinDetails() throws {
+        let app = launch(["-UITestLightMode"])
+        try openTab("Insulin", in: app)
+        XCTAssertTrue(app.descendants(matching: .any)["insulinAverage"].firstMatch.waitForExistence(timeout: 30))
+        let screens = [("basalCompareRow", "basalHourChart", "basal"), ("insulinHourlyRow", "insulinHourlyList", "hourly"),
+                       ("dataCheckRow", "dataCheck-Boluses", "data-check"),
+                       ("insulinDefinitionsRow", "insulinDefinitionsList", "definitions"), ("weightRow", "weightField", "weight")]
+        for (row, content, name) in screens {
+            let link = app.descendants(matching: .any)[row].firstMatch
+            scrollTo(link, in: app)
+            link.tap()
+            XCTAssertTrue(app.descendants(matching: .any)[content].firstMatch.waitForExistence(timeout: 20), "\(content) not shown")
+            sleep(1)
+            attach(app, name: "insulin-\(name)")
+            if name != "weight" { app.navigationBars.buttons.element(boundBy: 0).tap() }
+        }
+        let add = app.buttons["addWeight"].firstMatch
+        XCTAssertFalse(add.isEnabled)
+        let field = app.textFields["weightField"].firstMatch
+        field.tap()
+        field.typeText("40")
+        add.tap()
+        let value = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "U/kg", "U/kg")).firstMatch
+        XCTAssertTrue(value.waitForExistence(timeout: 20), "Units per kg must update after a weight is added")
+        attach(app, name: "insulin-weight-added")
+    }
+
+    /// Without data the insulin average is unavailable, not zero.
+    @MainActor
+    func testInsulinNoData() throws {
+        let app = launch(["-UITestLightMode", "-UITestScenario", "noData"])
+        try openTab("Insulin", in: app)
+        let average = app.descendants(matching: .any)["insulinAverage"].firstMatch
+        XCTAssertTrue(average.waitForExistence(timeout: 30))
+        XCTAssertEqual(average.value as? String, "unavailable")
+        attach(app, name: "insulin-no-data")
+    }
+
     /// Export asks first: the files contain health data (ADR 0007). The test cancels, so nothing is written.
     @MainActor
     func testExportWarning() throws {

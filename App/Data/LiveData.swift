@@ -31,6 +31,10 @@ struct ReportLoader: Sendable {
     let revision: Date?
     let glucose: @Sendable (HalfOpenDateInterval) throws -> [GlucoseSample]
     let treatments: @Sendable (HalfOpenDateInterval) throws -> TreatmentLog
+    /// Everything the insulin report needs for a window, including doses that started before it.
+    let insulin: @Sendable (HalfOpenDateInterval) throws -> InsulinInputs
+    /// Which fields the window's treatment records and the profiles have. Counts only.
+    let shapes: @Sendable (HalfOpenDateInterval) throws -> TreatmentShapeSummary
 }
 
 /// Loop and pump values for the strips. Nil means not reported, never zero.
@@ -53,6 +57,7 @@ struct DeviceStatusSummary: Equatable {
 final class LiveData {
     let demo: DemoStore
     let nightscout: NightscoutStore
+    let weights = WeightStore()
 
     var unit: GlucoseUnit = .mmolL
 

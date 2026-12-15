@@ -1,16 +1,5 @@
 import SwiftUI
 
-struct InsulinView: View {
-    var body: some View {
-        PhasePlaceholder(
-            title: "Insulin",
-            heading: "Insulin reporting arrives in Phase 3",
-            systemImage: "drop",
-            description: "Total daily insulin, basal and bolus splits, and coverage will only be shown after the real Nightscout schema has been mapped. Confirmed, estimated and unknown insulin will be kept separate. No dose recommendations."
-        )
-    }
-}
-
 struct AnalysisView: View {
     var body: some View {
         PhasePlaceholder(

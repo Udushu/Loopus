@@ -118,10 +118,12 @@ struct StripCell: Identifiable {
 /// At accessibility text sizes the cells stack to two columns.
 struct RuledStrip: View {
     let cells: [StripCell]
+    /// Cells per row. All in one row when nil.
+    var perRow: Int? = nil
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        let columns = dynamicTypeSize.isAccessibilitySize ? min(2, cells.count) : cells.count
+        let columns = dynamicTypeSize.isAccessibilitySize ? min(2, cells.count) : min(perRow ?? cells.count, cells.count)
         let rows = stride(from: 0, to: cells.count, by: max(1, columns)).map {
             Array(cells[$0..<min($0 + columns, cells.count)])
         }
@@ -179,6 +181,87 @@ private struct StripCellView: View {
     private var spokenValue: String {
         let value = cell.spoken ?? [cell.value, cell.unit].compactMap { $0 }.joined(separator: " ")
         return [value, cell.note].compactMap { $0 }.joined(separator: ", ")
+    }
+}
+
+// MARK: - Report parts (Reports and Insulin)
+
+struct SectionTitle: View {
+    let title: String
+    var caption: String? = nil
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title).font(.title3.weight(.semibold)).foregroundStyle(theme.ink)
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            if let caption { Text(caption).plateLabel() }
+        }
+    }
+}
+
+struct DetailRow<Destination: View>: View {
+    let title: String
+    var value: String? = nil
+    let id: String
+    @ViewBuilder let destination: () -> Destination
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        NavigationLink {
+            destination()
+        } label: {
+            HStack {
+                Text(title).foregroundStyle(theme.ink)
+                Spacer()
+                if let value { Text(value).foregroundStyle(theme.ink2) }
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(theme.ink2)
+                    .accessibilityHidden(true)
+            }
+            .padding(.vertical, 12)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(id)
+        Hairline()
+    }
+}
+
+/// Picks whole local days for a custom report window.
+struct CustomWindowSheet: View {
+    @Binding var first: Date
+    @Binding var last: Date
+    let onShow: () -> Void
+    @Environment(\.theme) private var theme
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                DatePicker("First day", selection: $first, in: ...Date.now, displayedComponents: .date)
+                DatePicker("Last day", selection: $last, in: min(first, .now)...Date.now, displayedComponents: .date)
+                Text("Whole days in \(TimeZone.current.identifier). The last day ends now if it is today.")
+                    .font(.footnote)
+                    .foregroundStyle(theme.ink2)
+            }
+            .plateList()
+            .navigationTitle("Custom window")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Show") {
+                        onShow()
+                        dismiss()
+                    }
+                    .accessibilityIdentifier("customWindowShow")
+                }
+            }
+        }
+        .presentationDetents([.medium])
     }
 }
 

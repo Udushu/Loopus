@@ -138,6 +138,8 @@ public struct InsulinReport: Sendable {
         public let hoursCounted: Int
         public let basal: Double?
         public let bolus: Double?
+        /// The profile's scheduled basal in the same hours. Nil when it is not known for all of them.
+        public let scheduledBasal: Double?
         public var id: Int { hour }
         public var total: Double? {
             guard let basal, let bolus else { return nil }
@@ -255,7 +257,8 @@ public struct InsulinReport: Sendable {
             }
             let n = Double(count)
             return Hour(hour: hour, hoursCounted: count, basal: count > 0 ? tally.basalUnits / n : nil,
-                        bolus: count > 0 ? tally.bolusUnits / n : nil)
+                        bolus: count > 0 ? tally.bolusUnits / n : nil,
+                        scheduledBasal: count > 0 && tally.matchedTime >= tally.time - 1 ? tally.matchedScheduled / n : nil)
         }
     }
 

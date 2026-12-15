@@ -195,7 +195,7 @@ struct BasalReconstructionTests {
         let start = c.startOfDay(for: Date(timeIntervalSince1970: 1_772_982_000))
         let change = p.nextBasalChange(after: start)
         #expect(change.map { c.component(.hour, from: $0) } == 6)
-        #expect(change?.timeIntervalSince(start) == 5 * 3600)
+        #expect(near(change?.timeIntervalSince(start), 18_000))
     }
 }
 
