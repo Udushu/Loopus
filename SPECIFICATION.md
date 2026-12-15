@@ -31,7 +31,7 @@ Five tabs: Live, Reports, Insulin, Analysis, Settings. Native SwiftUI navigation
 | I01 | Insulin | Total daily insulin, basal and bolus breakdown, automatic/manual/unknown boluses, daily stacked bars, coverage and estimation status | P1 |
 | I02 | Insulin | Scheduled vs reconstructed basal, hourly delivery, suspension time, auto-bolus counts, carbohydrate totals, optional user-entered weight for U/kg | P1 |
 | A01 | Analysis | Configurable recurring time windows, overnight and school-day analysis, meal excursion summaries | P2 |
-| A02 | Analysis | Loop prediction error, settings-change comparison, data quality flags, retrospective response analysis | P2 |
+| A02 | Analysis | Loop prediction error, settings-change comparison, data quality flags, retrospective response analysis (the last one in Phase 5, ADR 0009) | P2 |
 | S01 | Settings | Site URL, read-only token, connection test, units, timezone, reporting ranges, refresh and cache preferences | P0 |
 | S02 | Settings | Data coverage by collection, last successful sync, diagnostics without secrets, CSV export, delete local data | P1 |
 | X01 | Extras | Widgets, Watch companion and Live Activities; optional supplementary notifications only after delivery limitations tested | P3 |

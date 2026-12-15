@@ -4,7 +4,7 @@
 
 ## Current phase
 
-**Phase 3 (insulin reporting, partial).** The owner asked for Phase 3 in one PR on 2026-12-14 (ADR 0008). Phase 2 (PR #23) is merged. The exit gate is the owner's: the Data check and `docs/capability-matrix.md`, then the insulin comparison in `docs/validation/external-comparison.md`. Until then insulin reporting stays labelled partial. Do not start Phase 4 until the owner confirms.
+**Phase 4 (analysis).** The owner asked for Phase 4 in one PR on 2026-12-14 (ADR 0009). Phase 3 (PR #24) is merged, but its exit gate is still open and is the owner's: the Data check and `docs/capability-matrix.md`, then the insulin comparison in `docs/validation/external-comparison.md`. Until then insulin stays labelled partial, also in Analysis. Do not start Phase 5 until the owner confirms.
 
 ## Invariants (never break these)
 

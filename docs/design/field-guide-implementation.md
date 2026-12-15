@@ -172,7 +172,9 @@ Phase 3 (ADR 0008): window picker (7d 14d 30d 90d Custom, whole local days). The
 Differences from the mock: "reported by Loop" and "estimated" replace "confirmed", and tiles show the date instead of the weekday, because windows reach 90 days.
 
 ### 7.4a Analysis (mock screen 7)
-Keep `ContentUnavailableView`, restyled: thin big-number-style title, footnote text in `ink2`, no system blue. Use the mock only as the target for later phases.
+Phase 4 (ADR 0009): a segmented picker with five parts (Windows, Meals, Forecast, Changes, Quality), then one range menu for all of them (last 14, 30 or 90 days). Each part is a section title, a ruled strip or a small table, and rows between hairlines that open a detail screen. No cards. Windows rows reuse the band bar of Reports at 12 pt. A missing result is a thin note in words, never a 0. Low and high colours appear only on low and high episodes, and always with an arrow and a word. Flags use an outline flag icon and text in `ink2`. Tables become blocks of text at accessibility sizes.
+
+Differences from the mock: Changes is a fifth part, and insulin is labelled partial.
 
 ### 7.5 Settings (mock screen 8)
 Groups in this order:

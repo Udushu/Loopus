@@ -77,6 +77,9 @@ The Pod cell (expiry) has no documented Loop field yet; it shows "not reported".
 | profile | Present or absent; one store or several; `defaultProfile`, `startDate` | to verify on device | | Profile row |
 | profile: history | More than one profile? Start date and time zone understood? | to verify on device | | Estimated basal uses the profile in effect then |
 | profile: schedules | `basal`, `target_low`, `target_high` with `timeAsSeconds`; `units`; `timezone` | to verify on device | | Scheduled basal, Loop target |
+| profile: schedules | `sens` and `carbratio` with `timeAsSeconds`? | to verify on device | | Analysis › Changes |
+| treatments: events | Sensor change, site change, exercise or notes logged? | to verify on device | | Context in Analysis |
+| devicestatus | How far back do forecasts go? (Analysis › Forecast shows the first one) | to verify on device | | Forecast error |
 
 ## Server behaviour
 
