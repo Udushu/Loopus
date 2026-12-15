@@ -155,6 +155,28 @@ final class DemoStore: LiveDataSource {
         let generatedAt = generatedAt
         let recentProfile = profile
         let empty = scenario == .noData
+        let inputs: @Sendable () -> InsulinInputs = {
+            guard !empty else { return InsulinInputs(log: .empty, profiles: .empty, activity: [], covered: nil) }
+            let older = Self.olderTreatments(before: generatedAt)
+            let log = TreatmentLog(boluses: older.boluses + recentTreatments.boluses,
+                                   carbs: older.carbs + recentTreatments.carbs,
+                                   tempBasals: older.tempBasals + recentTreatments.tempBasals,
+                                   overrides: older.overrides + recentTreatments.overrides,
+                                   unquantifiedBoluses: older.unquantifiedBoluses,
+                                   events: older.events)
+            let start = generatedAt.addingTimeInterval(-Double(Self.reportDays + 2) * 86_400)
+            let gap = Self.demoGap(before: generatedAt)
+            let activity = stride(from: 0.0, through: generatedAt.timeIntervalSince(start), by: 600)
+                .map { LoopActivity(at: start.addingTimeInterval($0)) }
+                .filter { !gap.contains($0.at) }
+            let older1 = TherapyProfile(name: "Synthetic, earlier", startAt: start, timeZone: .current,
+                                        basal: [ScheduleEntry(startSeconds: 0, value: 0.75), ScheduleEntry(startSeconds: 6 * 3600, value: 0.95)],
+                                        targets: [ScheduleEntry(startSeconds: 0, value: TargetRange(low: GlucoseValue(mgdL: 100), high: GlucoseValue(mgdL: 110)))],
+                                        sensitivities: [ScheduleEntry(startSeconds: 0, value: GlucoseValue(mgdL: 70))],
+                                        carbRatios: [ScheduleEntry(startSeconds: 0, value: 13)])
+            return InsulinInputs(log: log, profiles: ProfileHistory([older1] + (recentProfile.map { [$0] } ?? [])),
+                                 activity: activity, covered: HalfOpenDateInterval(start: start, end: generatedAt))
+        }
         return ReportLoader(
             isSynthetic: true,
             revision: generatedAt,
@@ -180,36 +202,32 @@ final class DemoStore: LiveDataSource {
                                     unquantifiedBoluses: all.unquantifiedBoluses.filter { interval.contains($0.at) },
                                     events: all.events.filter { interval.contains($0.at) })
             },
-            insulin: { _ in
-                guard !empty else { return InsulinInputs(log: .empty, profiles: .empty, activity: [], covered: nil) }
-                let older = Self.olderTreatments(before: generatedAt)
-                let log = TreatmentLog(boluses: older.boluses + recentTreatments.boluses,
-                                       carbs: older.carbs + recentTreatments.carbs,
-                                       tempBasals: older.tempBasals + recentTreatments.tempBasals,
-                                       overrides: older.overrides + recentTreatments.overrides,
-                                       unquantifiedBoluses: older.unquantifiedBoluses,
-                                       events: older.events)
-                let start = generatedAt.addingTimeInterval(-Double(Self.reportDays + 2) * 86_400)
-                let gap = Self.demoGap(before: generatedAt)
-                let activity = stride(from: 0.0, through: generatedAt.timeIntervalSince(start), by: 600)
-                    .map { LoopActivity(at: start.addingTimeInterval($0)) }
-                    .filter { !gap.contains($0.at) }
-                let older1 = TherapyProfile(name: "Synthetic, earlier", startAt: start, timeZone: .current,
-                                            basal: [ScheduleEntry(startSeconds: 0, value: 0.75), ScheduleEntry(startSeconds: 6 * 3600, value: 0.95)],
-                                            targets: [ScheduleEntry(startSeconds: 0, value: TargetRange(low: GlucoseValue(mgdL: 100), high: GlucoseValue(mgdL: 110)))],
-                                            sensitivities: [ScheduleEntry(startSeconds: 0, value: GlucoseValue(mgdL: 70))],
-                                            carbRatios: [ScheduleEntry(startSeconds: 0, value: 13)])
-                return InsulinInputs(log: log, profiles: ProfileHistory([older1] + (recentProfile.map { [$0] } ?? [])),
-                                     activity: activity, covered: HalfOpenDateInterval(start: start, end: generatedAt))
-            },
+            insulin: { _ in inputs() },
             shapes: { _ in
                 empty ? TreatmentShapeSummary(treatments: [], profiles: []) : Self.demoShapes
             },
             forecasts: { interval in
                 guard !empty else { return [] }
                 return SyntheticForecast.history(for: (Self.olderSamples(before: generatedAt) + recent).filter { interval.contains($0.measuredAt) })
+            },
+            reportedIOB: { interval in
+                empty ? [] : Self.demoIOB(inputs(), in: interval)
             }
         )
+    }
+
+    /// A made-up Loop value 5 minutes before each meal, relative to the schedule as Loop reports it.
+    nonisolated private static func demoIOB(_ inputs: InsulinInputs, in interval: HalfOpenDateInterval) -> [ReportedIOB] {
+        let curve = InsulinActionCurve(.default)
+        let wide = HalfOpenDateInterval(start: interval.start.addingTimeInterval(-curve.duration), end: interval.end)!
+        let basal = BasalReconstruction(inputs: inputs, interval: wide)
+        return inputs.log.carbs.sorted { $0.at < $1.at }.compactMap { c in
+            let at = c.at.addingTimeInterval(-300)
+            guard interval.contains(at) else { return nil }
+            let onBoard = InsulinOnBoard(at: at, curve: curve, basal: basal, inputs: inputs)
+            guard let bolus = onBoard.bolusUnits, let difference = onBoard.basalDifference else { return nil }
+            return ReportedIOB(at: at, uploadedAt: at, units: bolus + difference)
+        }
     }
 
     nonisolated static let reportDays = 90

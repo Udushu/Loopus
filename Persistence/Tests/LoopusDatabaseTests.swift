@@ -193,6 +193,29 @@ struct LoopusDatabaseTests {
         #expect(try db.forecasts(site: siteB, from: dayStart, to: .distantFuture).isEmpty)
     }
 
+    @Test func reportedIOBUsesItsOwnTimeAndKeepsNegativeValues() throws {
+        let db = try LoopusDatabase.inMemory()
+        let iso = ISO8601DateFormatter()
+        func status(_ id: String, _ minute: Double, iobMinute: Double?, iob: Double?) -> NightscoutRecord {
+            var value: [String: JSONValue] = [:]
+            if let iob { value["iob"] = .number(iob) }
+            if let iobMinute { value["timestamp"] = .string(iso.string(from: dayStart.addingTimeInterval(iobMinute * 60))) }
+            return NightscoutRecord(collection: .devicestatus, json: .object([
+                "identifier": .string(id), "created_at": .string(iso.string(from: dayStart.addingTimeInterval(minute * 60))),
+                "loop": .object(["iob": .object(value)]),
+            ]))
+        }
+        try db.ingest(site: siteA, collection: .devicestatus, records: [
+            status("b", 5, iobMinute: 4, iob: -0.4), status("a", 0, iobMinute: nil, iob: 1.25),
+            status("none", 10, iobMinute: 10, iob: nil), status("end", 15, iobMinute: 15, iob: 2),
+        ], receivedAt: received)
+        let r = try db.reportedIOB(site: siteA, from: dayStart, to: dayStart.addingTimeInterval(900))
+        #expect(r.map(\.units) == [1.25, -0.4])
+        #expect(r.map(\.at) == [dayStart, dayStart.addingTimeInterval(240)])
+        #expect(r.last?.uploadedAt == dayStart.addingTimeInterval(300))
+        #expect(try db.reportedIOB(site: siteB, from: dayStart, to: .distantFuture).isEmpty)
+    }
+
     @Test func leadingValuesReadsOnlyNumbers() {
         #expect(LoopusDatabase.leadingValues("[1,2.5,-3]", 30) == [1, 2.5, -3])
         #expect(LoopusDatabase.leadingValues("[1,2.5,-3]", 2) == [1, 2.5])

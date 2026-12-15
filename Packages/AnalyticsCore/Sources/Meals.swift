@@ -70,6 +70,8 @@ public struct MealEpisode: Sendable, Hashable, Identifiable {
     /// Median of the readings in the 15 minutes before the meal.
     public let baselineMgdL: Double?
     public let peak: Peak?
+    /// The lowest observed value after the meal.
+    public let lowestMgdL: Double?
     /// Area above the baseline in mg/dL · min. Nil unless the whole window was observed.
     public let areaAboveBaseline: Double?
     public let returnToBaseline: ReturnToBaseline
@@ -77,6 +79,8 @@ public struct MealEpisode: Sendable, Hashable, Identifiable {
     public let boluses: [BolusRecord]
     /// Insulin over the same time as `boluses`.
     public let insulin: InsulinTally
+    /// What was still active before the meal bolus (`insulin.onboard`).
+    public let insulinBefore: PreMealInsulin
     public let flags: [MealFlag]
 
     public var isFullyObserved: Bool { observedDuration >= interval.duration - 1 }
@@ -106,12 +110,19 @@ public struct MealReport: Sendable {
         comparable.filter { $0.returnToBaseline != .notWithinWindow && $0.returnToBaseline != .unknown }.count
     }
 
+    /// How far before a meal insulin still counts.
+    public static func insulinLookback(_ type: InsulinType) -> TimeInterval {
+        MealEpisode.bolusLead + InsulinActionCurve(type).duration
+    }
+
     private static func median(_ values: [Double]) -> Double? { AGP.percentile(values.sorted(), 50) }
 
     /// `interval` ends now. `samples` and `timeline` hold the same readings, `inputs` the treatments.
     /// All of them may start before the interval, so a meal just before it is seen as an overlap.
+    /// `basal` should start `insulinLookback` before it, or insulin on board is unknown for the first meals.
     public init(samples: [GlucoseSample], timeline: GlucoseTimeline, basal: BasalReconstruction, inputs: InsulinInputs,
-                interval: HalfOpenDateInterval, options: MealOptions = .default) {
+                interval: HalfOpenDateInterval, options: MealOptions = .default,
+                insulinType: InsulinType = .default, reportedIOB: [ReportedIOB] = []) {
         self.options = options
         let log = inputs.log
         let readings = GlucoseTimeline.uniqueReadings(samples)
@@ -167,9 +178,12 @@ public struct MealReport: Sendable {
             result.append(MealEpisode(
                 id: group[0].id, at: at, grams: group.reduce(0) { $0 + $1.grams }, entryCount: group.count,
                 interval: window, isFinished: finished, observedDuration: observed, baselineMgdL: baseline, peak: peak,
+                lowestMgdL: pieces.map { min($0.startMgdL, $0.endMgdL) }.min(),
                 areaAboveBaseline: area,
                 returnToBaseline: Self.returnTime(pieces, baseline: baseline, peak: peak, window: window),
-                boluses: Array(log.boluses.slice(in: doses, by: { $0.at })), insulin: tally, flags: flags))
+                boluses: Array(log.boluses.slice(in: doses, by: { $0.at })), insulin: tally,
+                insulinBefore: PreMealInsulin(mealAt: at, insulinType: insulinType, basal: basal, inputs: inputs, reportedIOB: reportedIOB),
+                flags: flags))
         }
         meals = result.reversed()
     }

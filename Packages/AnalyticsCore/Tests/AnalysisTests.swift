@@ -208,6 +208,137 @@ struct MealTests {
     }
 }
 
+@Suite("Insulin on board before meals (ADR 0010)")
+struct InsulinOnBoardTests {
+    private let curve = InsulinActionCurve(.fiasp)
+
+    /// 1 U/h scheduled, with a sign of Loop every 5 minutes, except in `quiet`.
+    private func history(_ log: TreatmentLog, quiet: Range<Double>? = nil) -> InsulinInputs {
+        let profile = TherapyProfile(name: "p", startAt: at(-10_000), timeZone: TimeZone(identifier: "UTC")!,
+                                     basal: [ScheduleEntry(startSeconds: 0, value: 1)], targets: [])
+        let signs = stride(from: -1_500.0, through: 60_000, by: 5).filter { m in !(quiet?.contains(m) ?? false) }
+        return InsulinInputs(log: log, profiles: ProfileHistory([profile]), activity: signs.map { LoopActivity(at: at($0)) },
+                             covered: span(at(-100_000), at(1_000_000)))
+    }
+
+    private func report(_ samples: [GlucoseSample], _ i: InsulinInputs, until end: Double = 1440, hours: Int = 3,
+                        type: InsulinType = .fiasp, iob: [ReportedIOB] = []) -> MealReport {
+        MealReport(samples: samples, timeline: timeline(samples),
+                   basal: BasalReconstruction(inputs: i, interval: span(at(-400), at(end))), inputs: i, interval: span(t0, at(end)),
+                   options: MealOptions(groupingMinutes: 15, observationHours: hours)!, insulinType: type, reportedIOB: iob)
+    }
+
+    @Test func curveMatchesLoop() {
+        // Calculated apart from the app with the formula and presets of LoopKit.
+        #expect(near(curve.remaining(after: 0), 1))
+        #expect(near(curve.remaining(after: 600), 1))
+        #expect(near(curve.remaining(after: 70 * 60), 0.680710, 1e-5))
+        #expect(near(curve.remaining(after: 130 * 60), 0.314382, 1e-5))
+        #expect(near(curve.remaining(after: 370 * 60), 0))
+        #expect(near(InsulinActionCurve(.rapidActing).remaining(after: 130 * 60), 0.449752, 1e-5))
+        #expect(InsulinActionCurve(.lyumjev) == curve)
+        #expect(near(curve.activeTime(from: 0, to: curve.duration) / 3600, 1.80928, 1e-3))
+        #expect(InsulinType.default == .fiasp)
+    }
+
+    @Test func splitsBySourceAndLeavesTheMealBolusOut() throws {
+        let log = TreatmentLog(
+            boluses: [bolus("old", 455, 2), bolus("auto", 515, 0.5, .automatic), bolus("meal", 585, 4), bolus("extra", 610, 1), bolus("late", 620, 1)],
+            carbs: [carb("c", 600)],
+            tempBasals: [TempBasalRecord(id: "t", start: at(525), rate: 3, durationMinutes: 60)])
+        let flat = line([(0, 100), (1440, 100)])
+        let m = try #require(report(flat, history(log)).meals.first?.insulinBefore)
+        #expect(m.at == at(585))
+        #expect(m.hasMealBolus)
+        #expect(near(m.mealBolusUnits, 5))
+        #expect(near(m.onBoard.bolus(.manual), 0.628764, 1e-4))
+        #expect(near(m.onBoard.bolus(.automatic), 0.340355, 1e-4))
+        #expect(near(m.onBoard.scheduledBasal, 1.80928, 2e-3))
+        #expect(near(m.onBoard.basalDifference, 1.84114, 2e-3))
+        #expect(near(m.onBoard.total, 4.61954, 5e-3))
+        #expect(near(m.basalBefore.reduce(0) { $0 + $1.duration }, 6 * 3600))
+        // Slower insulin leaves more on board.
+        let slow = try #require(report(flat, history(log), type: .rapidActing).meals.first?.insulinBefore.onBoard.total)
+        #expect(slow > 4.62)
+    }
+
+    @Test func basalBelowScheduleIsNegativeOnlyInTheDifference() throws {
+        let log = TreatmentLog(carbs: [carb("c", 600)], tempBasals: [TempBasalRecord(id: "t", start: at(540), rate: 0, durationMinutes: 60)])
+        let m = try #require(report([], history(log)).meals.first?.insulinBefore)
+        #expect(!m.hasMealBolus)
+        #expect(m.at == at(600))
+        #expect(near(m.mealBolusUnits, 0))
+        #expect(near(m.onBoard.basalDifference, -0.92057, 2e-3))
+        #expect(near(m.onBoard.basal, 0.88871, 2e-3))
+    }
+
+    @Test func unknownIsNeverZero() throws {
+        let log = TreatmentLog(carbs: [carb("c", 600)])
+        let gap = try #require(report([], history(log, quiet: 300..<400)).meals.first?.insulinBefore.onBoard)
+        #expect(gap.basal == nil && gap.total == nil)
+        #expect(gap.unknownBasalTime > 3600)
+        #expect(near(gap.bolusUnits, 0))
+        // A gap that ended more than the action time before does not matter.
+        #expect(report([], history(log, quiet: 100..<200)).meals.first?.insulinBefore.onBoard.total != nil)
+
+        let noAmount = TreatmentLog(carbs: [carb("c", 600)], unquantifiedBoluses: [UnquantifiedBolus(id: "u", at: at(500))])
+        let b = try #require(report([], history(noAmount)).meals.first?.insulinBefore.onBoard)
+        #expect(b.bolusUnits == nil && b.total == nil && b.basal != nil)
+
+        var notDownloaded = history(log)
+        notDownloaded.covered = span(at(400), at(2_000))
+        #expect(report([], notDownloaded).meals.first?.insulinBefore.onBoard.bolusUnits == nil)
+    }
+
+    @Test func loopsValueMustBeRecentAndBeforeTheBolus() {
+        let log = TreatmentLog(boluses: [bolus("meal", 595, 4)], carbs: [carb("c", 600)])
+        func reported(_ minutes: [Double]) -> Double? {
+            let iob = minutes.map { ReportedIOB(at: at($0), uploadedAt: at($0), units: $0) }
+            return report([], history(log), iob: iob).meals.first?.insulinBefore.reported?.units
+        }
+        #expect(reported([585, 590, 595, 600]) == 590)
+        #expect(reported([570]) == nil)
+        #expect(reported([]) == nil)
+    }
+
+    /// One meal a day. On day d the temp basal before it runs at `rate(d)`, and glucose ends at `lowest(d)`.
+    private func days(_ n: Int, rate: (Int) -> Double, start: (Int) -> Double = { _ in 120 }, lowest: (Int) -> Double) -> MealBasalComparison {
+        var samples: [GlucoseSample] = [], carbs: [CarbRecord] = [], temps: [TempBasalRecord] = []
+        for d in 0..<n {
+            let noon = Double(d) * 1440 + 720
+            samples += line([(noon - 60, start(d)), (noon, start(d)), (noon + 200, lowest(d)), (noon + 300, lowest(d))])
+            carbs.append(carb("c\(d)", noon, 40))
+            temps.append(TempBasalRecord(id: "t\(d)", start: at(noon - 120), rate: rate(d), durationMinutes: 120))
+        }
+        let i = history(TreatmentLog(carbs: carbs, tempBasals: temps))
+        return MealBasalComparison(report: report(samples, i, until: Double(n) * 1440, hours: MealBasalComparison.observationHours))
+    }
+
+    @Test func groupsByBasalAndCountsLows() {
+        // The order of days does not matter: the rate decides the group. Exactly 70 is not low.
+        let c = days(16, rate: { Double(($0 * 7) % 16) / 4 }, lowest: { ($0 * 7) % 16 >= 12 ? 60 : 70 })
+        #expect(c.usedCount == 16)
+        #expect(c.groups.map(\.level) == [.lower, .middle, .higher])
+        #expect(c.groups.map(\.count) == [5, 5, 6])
+        #expect(c.groups.map(\.lowCount) == [0, 0, 4])
+        #expect(near(c.groups[2].medianLowestMgdL, 60))
+        #expect(near(c.groups[0].medianStartMgdL, 120))
+        #expect(near(c.groups[0].medianGrams, 40))
+        #expect(c.groups[0].basalOnBoard.upperBound < c.groups[1].basalOnBoard.lowerBound)
+    }
+
+    @Test func tooFewMealsGiveNoGroups() {
+        let few = days(14, rate: { Double($0) / 4 }, lowest: { _ in 60 })
+        #expect(few.groups.isEmpty)
+        #expect(few.usedCount == 14 && few.requiredCount == 15)
+        // Meals that started low are not used.
+        let low = days(15, rate: { Double($0) / 4 }, start: { $0 == 3 ? 65 : 120 }, lowest: { _ in 90 })
+        #expect(low.usedCount == 14)
+        #expect(low.finishedCount == 15)
+        #expect(low.groups.isEmpty)
+    }
+}
+
 @Suite("Glucose episodes (ADR 0009)")
 struct EpisodeTests {
     private func lows(_ points: [(Double, Double)], without gap: Range<Double>? = nil) -> [GlucoseEpisode] {

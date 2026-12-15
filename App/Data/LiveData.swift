@@ -37,6 +37,8 @@ struct ReportLoader: Sendable {
     let shapes: @Sendable (HalfOpenDateInterval) throws -> TreatmentShapeSummary
     /// Loop's forecasts uploaded in the window, with at least the first two hours of each.
     let forecasts: @Sendable (HalfOpenDateInterval) throws -> [LoopForecast]
+    /// Insulin on board as reported by Loop in the window, by upload time.
+    let reportedIOB: @Sendable (HalfOpenDateInterval) throws -> [ReportedIOB]
 }
 
 /// Loop and pump values for the strips. Nil means not reported, never zero.

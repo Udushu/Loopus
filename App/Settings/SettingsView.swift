@@ -8,6 +8,7 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.appearance) private var appearance = AppearanceSetting.system
     @AppStorage(SettingsKey.palette) private var palette = PaletteID.default
     @AppStorage(SettingsKey.conciseChart) private var conciseChart = false
+    @AppStorage(SettingsKey.insulinType) private var insulinType = InsulinType.default
     private var ranges = StoredRanges()
     @State private var confirmDisconnect = false
 
@@ -71,6 +72,18 @@ struct SettingsView: View {
                     Text("Refresh and freshness")
                 } footer: {
                     Text("Loopus refreshes only while it is open. It never monitors in the background. Freshness labels only change how a reading's age is described. They are not alarms.")
+                }
+                .plateRows()
+
+                Section {
+                    Picker("Insulin type", selection: $insulinType) {
+                        ForEach(InsulinType.allCases) { Text($0.title).tag($0) }
+                    }
+                    .accessibilityIdentifier("insulinTypePicker")
+                } header: {
+                    Text("Insulin")
+                } footer: {
+                    Text("Choose the insulin in your pump. Loopus uses it only to estimate insulin on board in Analysis. It changes nothing in Loop.")
                 }
                 .plateRows()
 

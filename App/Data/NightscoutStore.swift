@@ -185,7 +185,7 @@ final class NightscoutStore: LiveDataSource {
             return ReportLoader(isSynthetic: false, revision: nil, glucose: { _ in [] }, treatments: { _ in .empty },
                                 insulin: { _ in InsulinInputs(log: .empty, profiles: .empty, activity: [], covered: nil) },
                                 shapes: { _ in TreatmentShapeSummary(treatments: [], profiles: []) },
-                                forecasts: { _ in [] })
+                                forecasts: { _ in [] }, reportedIOB: { _ in [] })
         }
         return ReportLoader(
             isSynthetic: false,
@@ -220,6 +220,9 @@ final class NightscoutStore: LiveDataSource {
             },
             forecasts: { interval in
                 try database.forecasts(site: site, from: interval.start, to: interval.end)
+            },
+            reportedIOB: { interval in
+                try database.reportedIOB(site: site, from: interval.start, to: interval.end)
             }
         )
     }

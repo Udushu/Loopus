@@ -330,6 +330,27 @@ public final class LoopusDatabase: Sendable {
         }
     }
 
+    /// Insulin on board as reported by Loop in uploads of `[start, end)`, by upload time. Uploads without a value are left out.
+    public func reportedIOB(site: SiteID, from start: Date, to end: Date) throws -> [ReportedIOB] {
+        try writer.read { db in
+            try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT createdAt, iobAt, loopAt, iob FROM deviceSnapshot
+                    WHERE site = ? AND iob IS NOT NULL AND createdAt >= ? AND createdAt < ?
+                    ORDER BY createdAt, sourceID
+                    """,
+                arguments: [site.rawValue, start.timeIntervalSince1970, end.timeIntervalSince1970]
+            ).map { row in
+                let createdAt: Double = row["createdAt"]
+                let iobAt: Double? = row["iobAt"]
+                let loopAt: Double? = row["loopAt"]
+                return ReportedIOB(at: Date(timeIntervalSince1970: iobAt ?? loopAt ?? createdAt),
+                                   uploadedAt: Date(timeIntervalSince1970: createdAt), units: row["iob"])
+            }
+        }
+    }
+
     public func prediction(site: SiteID, snapshotID: String) throws -> StoredPrediction? {
         try writer.read { db in
             guard let row = try Row.fetchOne(
