@@ -239,6 +239,11 @@ public struct TherapyProfile: Sendable, Hashable {
         Self.value(in: targets, at: secondsOfDay(date))
     }
 
+    /// Uploaded carb ratio (g per U) at `date`, or nil when the profile has none.
+    public func carbRatio(at date: Date) -> Double? {
+        Self.value(in: carbRatios, at: secondsOfDay(date))
+    }
+
     /// The next moment after `date` when the basal schedule changes, if it has more than one entry.
     public func nextBasalChange(after date: Date) -> Date? {
         guard basal.count > 1 else { return nil }

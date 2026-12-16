@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased: boluses and carbs of a meal
+## Unreleased: pod sites
+
+- Analysis › Changes has a new screen that compares the pod sites of the last 90 days. A site is marked "possible poor site" only when glucose ended clearly higher than Loop forecast away from meals and Loop also used clearly more insulin than the settings give for the carbs (ADR 0012). It is a pattern with several possible causes, with no advice.
+- Each site shows both signs next to your usual values, each day at the site, glucose, insulin and carbs, and what else happened. Sites that cannot be compared are listed with the reason.
+- A table shows the two signs on day 1, 2 and 3 over all compared sites.
+- `AnalyticsCore`: `analysis.sites` v1. No other metric changes. No migration.
+- Demo data: two sites at which insulin works less.
+
+## Boluses and carbs of a meal (merged, PR #27)
 
 - The chart of a meal shows every bolus and carb entry on the time axis, with the markers of Live. Tap one for details.
 - The meal lists them in time order with the clock time. Carbs and a bolus share a row when they were entered together. Carbs that count as another meal are marked, and a bolus without an amount is listed as unknown (ADR 0011).

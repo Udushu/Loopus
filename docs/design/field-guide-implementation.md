@@ -176,6 +176,8 @@ Phase 4 (ADR 0009): a segmented picker with five parts (Windows, Meals, Forecast
 
 Boluses and carbs of a meal (ADR 0011): the treatment lane of Live under the glucose chart of a meal, on the same time axis. Below the results, rows between hairlines in time order: clock time and offset, a `footnote` line with what was entered, and the amount in semibold on the right (under it at accessibility sizes).
 
+Pod sites (ADR 0012): a row at the top of Changes opens the screen. A ruled strip with three counts, a `ValueTable` by day, then rows between hairlines, newest first. Only a possible poor site has the warning icon in the high colour, always with words.
+
 Insulin before meals (ADR 0010): in the meal detail, rows between hairlines with the total in semibold, then a 130 pt basal chart with its own U/h axis (solid `ink` for basal, dashed `ink2` for the schedule, a break where it is unknown). It is never drawn over glucose. The comparison by basal is a `ValueTable` on its own screen.
 
 Differences from the mock: Changes is a fifth part, and insulin is labelled partial.

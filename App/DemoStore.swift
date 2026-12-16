@@ -211,7 +211,14 @@ final class DemoStore: LiveDataSource {
             },
             forecasts: { interval in
                 guard !empty else { return [] }
-                return SyntheticForecast.history(for: (Self.olderSamples(before: generatedAt) + recent).filter { interval.contains($0.measuredAt) })
+                let plain = SyntheticForecast.history(for: (Self.olderSamples(before: generatedAt) + recent).filter { interval.contains($0.measuredAt) })
+                let weak = Self.weakSites(before: generatedAt)
+                return plain.map { f in
+                    // At a weak site glucose ends 35 mg/dL higher an hour later than the forecast says.
+                    guard weak.contains(where: { $0.contains(f.issuedAt) }) else { return f }
+                    return LoopForecast(id: f.id, issuedAt: f.issuedAt, startAt: f.startAt, interval: f.interval,
+                                        valuesMgdL: f.valuesMgdL.enumerated().map { max(40, $0.element - 35 * Double($0.offset) / 12) })
+                }
             },
             reportedIOB: { interval in
                 empty ? [] : Self.demoIOB(inputs(), in: interval)
@@ -234,6 +241,12 @@ final class DemoStore: LiveDataSource {
     }
 
     nonisolated static let reportDays = 90
+
+    /// Two made-up sites at which insulin works less: one from the start, one after its first day.
+    nonisolated private static func weakSites(before now: Date) -> [HalfOpenDateInterval] {
+        func change(_ daysAgo: Int) -> Date { localDay(daysAgo, before: now).addingTimeInterval(16 * 3600) }
+        return [HalfOpenDateInterval(start: change(21), end: change(18))!, HalfOpenDateInterval(start: change(35), end: change(33))!]
+    }
 
     /// Synthetic readings for the 89 days before the last 24 h. A different seed from Live. Glucose rises
     /// after the meals of `olderTreatments`, and a few days have shapes for the data-quality checks.
@@ -357,6 +370,12 @@ final class DemoStore: LiveDataSource {
                 let rate = (max(0, wave) * 20).rounded() / 20
                 temps.append(TempBasalRecord(id: "demo-old-t\(day)-\(slot)", start: start.addingTimeInterval(Double(slot) * 1800), rate: rate,
                                              durationMinutes: 30, amount: rate / 2))
+            }
+        }
+        // More automatic insulin at the weak sites.
+        for (i, site) in weakSites(before: now).enumerated() {
+            for (k, hour) in stride(from: 1.0, to: site.duration / 3600, by: 2).enumerated() {
+                boluses.append(BolusRecord(id: "demo-old-w\(i)-\(k)", at: site.start.addingTimeInterval(hour * 3600 + 420), units: 1.2, kind: .automatic))
             }
         }
         // A snack close to lunch, so two meals overlap.

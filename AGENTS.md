@@ -4,7 +4,7 @@
 
 ## Current phase
 
-**Phase 4 (analysis).** The owner asked for Phase 4 in one PR on 2026-12-14 (ADR 0009). It is merged (PR #25), and insulin on board before meals (ADR 0010, PR #26) and the boluses and carbs of a meal (ADR 0011) extend it. Phase 3 (PR #24) is merged, but its exit gate is still open and is the owner's: the Data check and `docs/capability-matrix.md`, then the insulin comparison in `docs/validation/external-comparison.md`. Until then insulin stays labelled partial, also in Analysis. Do not start Phase 5 until the owner confirms.
+**Phase 4 (analysis).** The owner asked for Phase 4 in one PR on 2026-12-14 (ADR 0009). It is merged (PR #25), and insulin on board before meals (ADR 0010, PR #26) the boluses and carbs of a meal (ADR 0011, PR #27) and pod sites (ADR 0012) extend it. Phase 3 (PR #24) is merged, but its exit gate is still open and is the owner's: the Data check and `docs/capability-matrix.md`, then the insulin comparison in `docs/validation/external-comparison.md`. Until then insulin stays labelled partial, also in Analysis. Do not start Phase 5 until the owner confirms.
 
 ## Invariants (never break these)
 

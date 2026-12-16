@@ -307,6 +307,10 @@ struct AnalysisDefinitionsView: View {
         ("Forecast error", "Loop's forecast 15, 30, 60 and 120 minutes after it was made, against the glucose measured then. Mean error is the average size of the difference, RMSE gives large differences more weight, and bias is forecast minus measured. A forecast uploaded twice counts once. Readings include the effect of carbs and insulin that came later, so this is not only about Loop's model."),
         ("No later entries", "Forecasts after which no carbs and no manual bolus were logged before the compared time."),
         ("Settings change", "Two uploaded profiles that differ in basal, correction range, sensitivity, carb ratio or time zone. All changes of one day count as one. The day itself is left out, and both sides have the same number of whole days."),
+        ("Pod site", "From one uploaded pod or site change to the next. Changes within 30 minutes count as one. Only ended sites of 1 to 5 days are compared, always over the last 90 days."),
+        ("Above forecast at a site", "Glucose measured an hour after each Loop forecast, minus that forecast. Left out: forecasts with carbs in the 3 hours before or the hour after, and those with a bolus in that hour that was not automatic. A site needs 4 hours of them."),
+        ("Insulin used at a site", "Known basal and boluses as a percentage of the scheduled basal plus the logged carbs at the uploaded carb ratio. It says nothing about whether these settings are right."),
+        ("Possible poor site", "Both values are above the limit. The limit is the median of your other sites plus twice their typical spread, and at least 10 mg/dL (0.6 mmol/L) or 10 points above the median. It needs 5 other sites. It is a pattern, not a test, and it does not show a cause."),
         ("Data quality", "Gaps over 10 minutes; readings less than 30 seconds apart; times more than 5 minutes in the future; the same value for an hour; one reading at least 30 mg/dL (1.7 mmol/L) away from both neighbours; and a drop of at least 3 mg/dL (0.17 mmol/L) per minute for 10 minutes that rebounds as fast within an hour. A flag is a pattern in the data, not a diagnosis. No reading is removed."),
         ("Insulin", "Partial: as reported by Loop or estimated from the schedule. Loop's uploads do not prove delivery."),
         ("Limits", "The limits on this page are reporting rules, not clinical ones."),
@@ -319,7 +323,7 @@ struct AnalysisDefinitionsView: View {
             (MealEpisode.metricID, MealEpisode.metricVersion), (MealEntry.metricID, MealEntry.metricVersion),
             (InsulinOnBoard.metricID, InsulinOnBoard.metricVersion), (MealBasalComparison.metricID, MealBasalComparison.metricVersion),
             (ForecastEvaluation.metricID, ForecastEvaluation.metricVersion),
-            (SettingsChange.metricID, SettingsChange.metricVersion), (DataQualityReport.metricID, DataQualityReport.metricVersion),
+            (SettingsChange.metricID, SettingsChange.metricVersion), (SiteReport.metricID, SiteReport.metricVersion), (DataQualityReport.metricID, DataQualityReport.metricVersion),
         ]
         return metrics.map { "\($0.0) v\($0.1)" }.joined(separator: ", ") + "."
     }()
