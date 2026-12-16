@@ -71,7 +71,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Refresh and freshness")
                 } footer: {
-                    Text("Loopus refreshes only while it is open. It never monitors in the background. Freshness labels only change how a reading's age is described. They are not alarms.")
+                    Text("Loopus refreshes at this interval while it is open. When it is closed, iOS may let it refresh now and then, at times iOS chooses, so it opens with newer data. To turn that off, use iOS Settings › General › Background App Refresh. It is not glucose monitoring. Freshness labels only change how a reading's age is described. They are not alarms.")
                 }
                 .plateRows()
 

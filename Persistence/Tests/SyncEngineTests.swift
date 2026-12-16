@@ -13,6 +13,7 @@ private actor FakeNightscout: NightscoutReading {
     private var store: [NightscoutCollection: [String: JSONValue]] = [:]
     private(set) var queries: [(NightscoutCollection, SearchQuery)] = []
     var failAfterCalls: Int?
+    private var failing: [NightscoutCollection: NightscoutError] = [:]
     var shuffleTies = false
 
     func put(_ collection: NightscoutCollection, _ json: JSONValue) {
@@ -25,6 +26,7 @@ private actor FakeNightscout: NightscoutReading {
     }
 
     func setFailAfter(_ n: Int?) { failAfterCalls = n }
+    func setError(_ error: NightscoutError?, for collection: NightscoutCollection) { failing[collection] = error }
     func setShuffleTies(_ on: Bool) { shuffleTies = on }
 
     func search(_ collection: NightscoutCollection, _ query: SearchQuery) async throws -> [NightscoutRecord] {
@@ -32,6 +34,7 @@ private actor FakeNightscout: NightscoutReading {
         if let limit = failAfterCalls, queries.count > limit {
             throw NightscoutError.server(status: 503, retryAfter: nil)
         }
+        if let error = failing[collection] { throw error }
         func bound(_ op: SearchQuery.Operator) -> Date? {
             query.filters.first { $0.field == collection.dateField && $0.op == op }
                 .flatMap { Double($0.value) }
@@ -63,6 +66,13 @@ private final class TestClock: WallClock, @unchecked Sendable {
     init(_ d: Date) { current = d }
     var now: Date { lock.lock(); defer { lock.unlock() }; return current }
     func advance(_ seconds: TimeInterval) { lock.lock(); current += seconds; lock.unlock() }
+}
+
+/// Collects the `onStored` calls.
+private actor StoredLog {
+    private(set) var collections: [NightscoutCollection] = []
+    private(set) var newestGlucose: [Date?] = []
+    func add(_ c: NightscoutCollection, newest: Date?) { collections.append(c); newestGlucose.append(newest) }
 }
 
 // MARK: - Synthetic data
@@ -319,6 +329,104 @@ struct SyncEngineTests {
         try await engine.sync()
         let older = await server.queries.filter { $0.1.sort == .descending("created_at") }
         #expect(older.count == 1)
+    }
+
+    // MARK: Quick sync (ADR 0013)
+
+    @Test func quickSyncFetchesNewGlucoseAndTheNewestDeviceStatusOnly() async throws {
+        let server = FakeNightscout()
+        await seed(server, days: 3)
+        let db = try LoopusDatabase.inMemory()
+        let clock = TestClock(now)
+        let engine = SyncEngine(site: site, source: server, database: db, clock: clock, configuration: config())
+        try await syncUntilComplete(engine)
+
+        for i in 1...3 {
+            let t = now.addingTimeInterval(Double(i) * 300)
+            await server.put(.entries, entryJSON("new-\(i)", at: t, sgv: 120))
+            await server.put(.devicestatus, statusJSON("dnew-\(i)", at: t))
+        }
+        clock.advance(900)
+        let before = await server.callCount
+        try await engine.quickSync()
+
+        let queries = await Array(server.queries.dropFirst(before))
+        #expect(queries.map(\.0) == [.entries, .devicestatus])
+        #expect(queries[0].1.filters.first { $0.op == .gte }?.value == "\(Int(now.timeIntervalSince1970 * 1000))")
+        #expect(queries[1].1.limit == 1)
+        #expect(try db.latestGlucoseSample(site: site)?.id == "new-3")
+        #expect(try allSamples(db).filter { $0.id.hasPrefix("new-") }.count == 3)
+        #expect(try db.latestDeviceSnapshot(site: site)?.sourceID == "dnew-3")
+    }
+
+    @Test func quickSyncLeavesTheCheckpointsSoTheFullPassFillsTheGap() async throws {
+        let server = FakeNightscout()
+        await seed(server, days: 3)
+        let db = try LoopusDatabase.inMemory()
+        let clock = TestClock(now)
+        let engine = SyncEngine(site: site, source: server, database: db, clock: clock, configuration: config())
+        try await syncUntilComplete(engine)
+        let entries = try db.syncState(site: site, collection: .entries)
+        let statuses = try db.syncState(site: site, collection: .devicestatus)
+
+        // Closed for 5 days: longer than any overlap. Data arrives every hour.
+        for h in 1...120 {
+            let t = now.addingTimeInterval(Double(h) * 3600)
+            await server.put(.entries, entryJSON("gap-\(h)", at: t, sgv: 110))
+            await server.put(.devicestatus, statusJSON("dgap-\(h)", at: t))
+        }
+        clock.advance(5 * day)
+        try await engine.quickSync()
+        #expect(try allSamples(db).filter { $0.id.hasPrefix("gap-") }.count == 25) // the last 24 h only
+        #expect(try db.syncState(site: site, collection: .entries) == entries)
+        #expect(try db.syncState(site: site, collection: .devicestatus) == statuses)
+
+        try await engine.sync()
+        #expect(try allSamples(db).filter { $0.id.hasPrefix("gap-") }.count == 120)
+        let activity = try db.loopActivity(site: site, from: now.addingTimeInterval(1), to: .distantFuture)
+        #expect(activity.count == 120)
+    }
+
+    @Test func quickSyncOnAnEmptyCacheLeavesTheFirstSyncComplete() async throws {
+        let server = FakeNightscout()
+        await seed(server, days: 3)
+        let db = try LoopusDatabase.inMemory()
+        let engine = SyncEngine(site: site, source: server, database: db, clock: TestClock(now), configuration: config())
+        try await engine.quickSync()
+        #expect(try db.latestGlucoseSample(site: site)?.measuredAt == now)
+        #expect(try db.syncState(site: site, collection: .entries) == nil)
+        try await syncUntilComplete(engine)
+        #expect(try allSamples(db).count == 3 * 96)
+    }
+
+    @Test func storedHandlerSeesNewGlucoseBeforeTheOtherCollections() async throws {
+        let server = FakeNightscout()
+        await seed(server, days: 1)
+        let db = try LoopusDatabase.inMemory()
+        let engine = SyncEngine(site: site, source: server, database: db, clock: TestClock(now), configuration: config())
+        let log = StoredLog()
+        try await engine.sync(quickFirst: true) { c in
+            await log.add(c, newest: try? db.latestGlucoseSample(site: site)?.measuredAt)
+        }
+        #expect(await log.collections == [.entries, .devicestatus, .entries, .devicestatus])
+        #expect(await log.newestGlucose.first == .some(now))
+    }
+
+    @Test func fullPassRunsWhenDeviceStatusIsForbiddenButNotWhenTheServerIsDown() async throws {
+        let server = FakeNightscout()
+        await seed(server, days: 1)
+        let db = try LoopusDatabase.inMemory()
+        let engine = SyncEngine(site: site, source: server, database: db, clock: TestClock(now), configuration: config())
+
+        await server.setError(.server(status: 503, retryAfter: 30), for: .entries)
+        await #expect(throws: NightscoutError.server(status: 503, retryAfter: 30)) { try await engine.sync(quickFirst: true) }
+        #expect(await server.callCount == 1) // no second attempt at a busy server
+
+        await server.setError(nil, for: .entries)
+        await server.setError(.forbidden, for: .devicestatus)
+        await #expect(throws: NightscoutError.forbidden) { try await engine.sync(quickFirst: true) }
+        #expect(try db.syncState(site: site, collection: .entries)?.lastSuccessAt == now)
+        #expect(try db.syncState(site: site, collection: .devicestatus)?.lastError != nil)
     }
 
     @Test func runawayPagingStops() async throws {

@@ -32,7 +32,7 @@ Success: the parent trusts what they see. Every number shows where it comes from
 
 - iPhone, iOS 17 or later, single site and single patient. Light and dark mode.
 - Glances happen at any hour, often one-handed and at night in the dark. Weekly reviews are seated and unhurried.
-- Used next to the primary safety tools: the Dexcom app, the Loop app and the Omnipod. Loopus is not an alarm app and does not monitor in the background. Freshness thresholds are display only.
+- Used next to the primary safety tools: the Dexcom app, the Loop app and the Omnipod. Loopus is not an alarm app and does not monitor in the background; iOS may let it refresh occasionally so it opens with newer data (ADR 0013). Freshness thresholds are display only.
 - The developer works on Windows without a Mac. GitHub Actions and TestFlight are the only build and verification path.
 
 ## Capabilities and Constraints

@@ -97,7 +97,7 @@ public extension FreshnessPolicy {
     var staleMinutes: Int { Int((staleAfter / 60).rounded()) }
 }
 
-/// How often the app refreshes while it is in the foreground. Never in the background: not an alarm.
+/// How often the app refreshes while it is in the foreground. Background refreshes do not use it: iOS picks their time (ADR 0013).
 public enum PollingInterval: Int, CaseIterable, Sendable, Codable {
     case seconds30 = 30
     case seconds60 = 60

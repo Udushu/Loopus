@@ -26,6 +26,8 @@ final class NightscoutStore: LiveDataSource {
     private(set) var treatments: TreatmentLog = .empty
     private(set) var profile: TherapyProfile?
     private(set) var lastSuccessfulSync: Date?
+    /// Changes when a pass ends, not when glucose arrives: reports also need that pass's treatments.
+    private var reportRevision: Date?
     /// Redacted, user-facing text of the last failed refresh.
     private(set) var lastError: String?
     private(set) var isOffline = false
@@ -35,6 +37,7 @@ final class NightscoutStore: LiveDataSource {
 
     @ObservationIgnored private var database: LoopusDatabase?
     @ObservationIgnored private var engine: SyncEngine?
+    @ObservationIgnored private let usesSavedConnection: Bool
 
     /// How much recent glucose Live keeps in memory (the chart shows up to 24 h).
     private let memoryWindow: TimeInterval = 25 * 3600
@@ -54,7 +57,14 @@ final class NightscoutStore: LiveDataSource {
 
     /// `loadSaved: false` keeps UI tests in demo mode whatever the simulator has stored.
     init(loadSaved: Bool = true) {
-        if loadSaved, let text = UserDefaults.standard.string(forKey: SettingsKey.nightscoutSite),
+        usesSavedConnection = loadSaved
+        loadSavedConnection()
+    }
+
+    /// Connects to the saved site, if there is one and it is not connected yet. Called again when the app
+    /// becomes active: iOS can start the app before the first unlock, when the token cannot be read.
+    func loadSavedConnection() {
+        if usesSavedConnection, engine == nil, let text = UserDefaults.standard.string(forKey: SettingsKey.nightscoutSite),
            let url = URL(string: text), KeychainTokenStore.hasToken {
             configure(url)
         }
@@ -117,6 +127,7 @@ final class NightscoutStore: LiveDataSource {
         treatments = .empty
         profile = nil
         lastSuccessfulSync = nil
+        reportRevision = nil
         lastError = nil
         lastFailure = nil
         isOffline = false
@@ -137,13 +148,24 @@ final class NightscoutStore: LiveDataSource {
 
     // MARK: Refresh
 
-    /// One sync pass, then reloads Live from the cache. Cached data stays on failure.
-    func refresh() async {
+    /// The refresh when the app opens. A background refresh, or a pass that is still being cancelled, may
+    /// hold the sync; wait for it instead of skipping to the next poll.
+    func refreshOnOpen() async {
+        while isSyncing {
+            try? await Task.sleep(for: .milliseconds(100))
+            if Task.isCancelled { return }
+        }
+        await refresh(quickFirst: true)
+    }
+
+    /// One sync pass. Live shows each collection as it arrives, then everything is reloaded from the
+    /// cache. Cached data stays on failure. `quickFirst` gets the newest glucose and device status first.
+    func refresh(quickFirst: Bool = false) async {
         guard let engine, !isSyncing else { return }
         isSyncing = true
         defer { isSyncing = false }
         do {
-            try await engine.sync()
+            try await engine.sync(quickFirst: quickFirst) { [weak self] in await self?.reload($0) }
             lastError = nil
             lastFailure = nil
             isOffline = false
@@ -157,18 +179,50 @@ final class NightscoutStore: LiveDataSource {
         reload()
     }
 
+    /// A quick sync in the time iOS gives a background refresh (ADR 0013). A failure is not shown: the
+    /// app syncs again when it opens. Never an alarm.
+    func refreshInBackground() async {
+        guard let engine, !isSyncing else { return }
+        isSyncing = true
+        defer { isSyncing = false }
+        try? await engine.quickSync { [weak self] in await self?.reload($0) }
+    }
+
+    /// Everything, at the end of a pass.
     private func reload() {
         guard let database, let site else { return }
-        let now = Date()
-        samples = (try? database.glucoseSamples(site: site, from: now.addingTimeInterval(-memoryWindow), to: now.addingTimeInterval(3600))) ?? []
         lastSuccessfulSync = (try? database.syncState(site: site, collection: .entries))?.lastSuccessAt
+        reportRevision = lastSuccessfulSync
+        for collection in NightscoutCollection.allCases { reload(collection) }
+    }
+
+    /// What Live shows from one collection.
+    private func reload(_ collection: NightscoutCollection) {
+        guard let database, let site else { return }
+        let now = Date()
+        switch collection {
+        case .entries: reloadGlucose(database, site, now)
+        case .devicestatus: reloadDeviceStatus(database, site)
+        case .treatments: reloadTreatments(database, site, now)
+        case .profile:
+            // A few recent profile records cover one that starts later than it was uploaded.
+            profile = ProfileDecoding.active((try? database.latestRecords(site: site, collection: .profile, limit: 5)) ?? [], now: now)
+        }
+    }
+
+    private func reloadGlucose(_ database: LoopusDatabase, _ site: SiteID, _ now: Date) {
+        samples = (try? database.glucoseSamples(site: site, from: now.addingTimeInterval(-memoryWindow), to: now.addingTimeInterval(3600))) ?? []
+    }
+
+    private func reloadTreatments(_ database: LoopusDatabase, _ site: SiteID, _ now: Date) {
         // Treatments are cached raw; decode the recent ones. A wider window than the chart keeps
         // long overrides and the 24 h list complete.
         let treatmentRecords = (try? database.records(site: site, collection: .treatments,
                                                       from: now.addingTimeInterval(-treatmentWindow), to: now.addingTimeInterval(3600))) ?? []
         treatments = TreatmentDecoding.log(treatmentRecords)
-        // A few recent profile records cover one that starts later than it was uploaded.
-        profile = ProfileDecoding.active((try? database.latestRecords(site: site, collection: .profile, limit: 5)) ?? [], now: now)
+    }
+
+    private func reloadDeviceStatus(_ database: LoopusDatabase, _ site: SiteID) {
         guard let snapshot = try? database.latestDeviceSnapshot(site: site) else {
             deviceStatus = nil
             forecast = []
@@ -189,7 +243,7 @@ final class NightscoutStore: LiveDataSource {
         }
         return ReportLoader(
             isSynthetic: false,
-            revision: lastSuccessfulSync,
+            revision: reportRevision,
             glucose: { interval in
                 try database.glucoseSamples(site: site, from: interval.start, to: interval.end)
             },
