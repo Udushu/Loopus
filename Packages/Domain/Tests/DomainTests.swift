@@ -2,6 +2,103 @@ import Foundation
 import Testing
 @testable import Domain
 
+@Suite("Chart scale")
+struct ChartScaleTests {
+    private func mmol(_ values: Double...) -> [GlucoseValue] { values.map { GlucoseValue(mmolL: $0) } }
+    private let rangeUpper = GlucoseValue(mmolL: 10)
+
+    private func domain(_ scale: ChartScale, readings: [GlucoseValue], forecast: [GlucoseValue] = [],
+                        labelRoom: Double? = nil) -> (low: Double, high: Double) {
+        let d = scale.domain(readings: readings, forecast: forecast, rangeUpper: rangeUpper, labelRoom: labelRoom)
+        return (GlucoseValue(mgdL: d.lowerBound).mmolL, GlucoseValue(mgdL: d.upperBound).mmolL)
+    }
+
+    @Test func fixedScalesDoNotMoveWithReadings() {
+        for readings in [mmol(), mmol(5, 6), mmol(2.5, 15.9)] {
+            let small = domain(.upTo16, readings: readings)
+            #expect(abs(small.low - 2) < 1e-9 && abs(small.high - 16) < 1e-9)
+            let large = domain(.upTo22, readings: readings)
+            #expect(abs(large.low - 2) < 1e-9 && abs(large.high - 22) < 1e-9)
+        }
+    }
+
+    @Test func labelRoomIsTheSameForAllReadings() {
+        let a = domain(.upTo16, readings: mmol(5, 6), labelRoom: 0.2)
+        let b = domain(.upTo16, readings: mmol(2.1, 15), labelRoom: 0.2)
+        #expect(a.low == b.low && a.high == b.high)
+        // One fifth of the height is below the lower limit.
+        #expect(abs((2 - a.low) / (a.high - a.low) - 0.2) < 1e-9)
+    }
+
+    @Test func valuesOutsideStretchAFixedScale() {
+        #expect(abs(domain(.upTo16, readings: mmol(1.8, 19)).high - 19) < 1e-9)
+        #expect(abs(domain(.upTo16, readings: mmol(1.8, 19)).low - 1.8) < 1e-9)
+        #expect(abs(domain(.upTo16, readings: mmol(9), forecast: mmol(17)).high - 17) < 1e-9)
+    }
+
+    @Test func automaticHoldsEveryValue() {
+        let d = domain(.automatic, readings: mmol(2.2, 21), forecast: mmol(1.5), labelRoom: 0.17)
+        #expect(d.low < 1.5 && d.high > 21)
+        // Without readings it still shows the usual view.
+        let empty = ChartScale.automatic.domain(readings: [], forecast: [], rangeUpper: rangeUpper, labelRoom: 0.17)
+        #expect(empty == 40...265)
+    }
+
+    @Test func labels() {
+        #expect(ChartScale.upTo16.limits?.label(in: .mmolL) == "2–16")
+        #expect(ChartScale.upTo22.limits?.label(in: .mgdL) == "36–396")
+        #expect(ChartScale.automatic.limits == nil)
+    }
+
+    @Test(arguments: ChartScale.allCases)
+    func ticksNeverTouch(scale: ChartScale) {
+        let d = scale.domain(readings: mmol(4, 12), forecast: [], rangeUpper: rangeUpper, labelRoom: 0.17)
+        let ticks = scale.ticks(rangeLower: GlucoseValue(mmolL: 3.9), rangeUpper: rangeUpper, tightUpper: GlucoseValue(mmolL: 8),
+                                in: d, minimumGap: 0.115)
+        let gap = (d.upperBound - d.lowerBound) * 0.115
+        #expect(zip(ticks, ticks.dropFirst()).allSatisfy { $1 - $0 >= gap })
+        // The user's range is always labelled.
+        #expect(ticks.contains(GlucoseValue(mmolL: 3.9).mgdL) && ticks.contains(rangeUpper.mgdL))
+        if let top = scale.limits?.upper.mgdL { #expect(ticks.contains(top)) }
+    }
+}
+
+@Suite("Chart time axis")
+struct ChartTimeAxisTests {
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    private func hours(_ window: Double, forecast: Double, age: Double = 3, step: Int) -> [Int] {
+        ChartTimeAxis.hours(from: now.addingTimeInterval(-window * 3600), to: now.addingTimeInterval(forecast * 3600),
+                            zero: now.addingTimeInterval(-age * 60), step: step)
+    }
+
+    @Test func countsFromTheReading() {
+        #expect(hours(3, forecast: 1.5, step: 1) == [-2, -1, 0, 1])
+        #expect(hours(3, forecast: 1.5, age: 0, step: 1) == [-3, -2, -1, 0, 1])
+        // Longer views skip hours but keep 0.
+        #expect(hours(24, forecast: 6, step: 4) == [-20, -16, -12, -8, -4, 0, 4])
+        #expect(hours(6, forecast: 0, step: 1) == [-5, -4, -3, -2, -1, 0])
+    }
+
+    @Test func invalidInputGivesNoHours() {
+        #expect(hours(3, forecast: 1, step: 0).isEmpty)
+        #expect(hours(-3, forecast: 1, step: 1).isEmpty)
+    }
+
+    @Test func staleReadingCountsFromNow() {
+        let latest = now.addingTimeInterval(-7200)
+        #expect(ChartTimeAxis.zero(latest: latest, freshness: .stale, now: now) == now)
+        #expect(ChartTimeAxis.zero(latest: nil, freshness: .noData, now: now) == now)
+        let recent = now.addingTimeInterval(-240)
+        #expect(ChartTimeAxis.zero(latest: recent, freshness: .current, now: now) == recent)
+        #expect(ChartTimeAxis.zero(latest: recent, freshness: .warning, now: now) == recent)
+    }
+
+    @Test func labels() {
+        #expect([-3, 0, 1].map(ChartTimeAxis.label(hours:)) == ["−3h", "0", "+1h"])
+    }
+}
+
 @Suite("Glucose units")
 struct GlucoseUnitTests {
     @Test func conversionUses18_018() {

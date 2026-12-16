@@ -131,7 +131,8 @@ This rejects the rounded health card, the hospital chart, the fitness dashboard 
 **Key Characteristics:**
 - One thin numeral per screen carries the main reading. Everything else is smaller and quieter.
 - One-pixel hairline rules and ruled strips divide the content. No boxes and no cards.
-- Leader lines with small-caps labels attach the explanation to the chart point it explains.
+- Leader lines with small-caps labels attach an explanation to the chart point it explains, only when nothing else on the screen says it.
+- The normal state is silent. Status text appears when something is wrong.
 - Neutral greys with a green cast, one muted sage accent, and rust and ochre only where glucose is low or high.
 - Missing data is drawn as hatching, never as a blank or a zero.
 
@@ -199,7 +200,7 @@ The thin display numeral is the signature: the reading reads as a measurement wr
 
 Native iOS structure: navigation bar with a large title, a five-tab bar (Live, Reports, Insulin, Analysis, Settings), segmented controls for the time window, inset grouped lists in Settings and sheets. Content sits on a 20 pt screen margin. Grouped lists use a 16 pt inset and a 22 pt gap above each group title.
 
-Data groups are **ruled strips**: two to four equal columns separated by vertical hairlines, with a hairline above and below. The first viewport on Live holds, in order: the numeral with unit, trend and age; the freshness ring; the status line; the last few hours chart; the window segment; and the Loop strip (IOB, COB, eventual, last cycle). Reports leads with time in bands, then coverage, the user's ranges, statistics and the AGP.
+Data groups are **ruled strips**: two to four equal columns separated by vertical hairlines, with a hairline above and below. The first viewport on Live holds, in order: the numeral with unit, trend and age; the freshness ring; the range status; the freshness line, only when the reading is not current; the last few hours chart; the window segment; and the Loop strip (IOB, COB, eventual, last cycle). Reports leads with time in bands, then coverage, the user's ranges, statistics and the AGP.
 
 Touch targets are 44 pt or larger.
 
@@ -217,7 +218,7 @@ Corner radii follow iOS: 12 pt for grouped lists and buttons, 9 pt for segmented
 
 **Freshness ring.** The signature component, taken from the logo's open ring. A thin sage arc around the trend arrow, open at the upper left (centred about 10 o'clock), as in the logo. The gap widens as the reading ages: 48° when current, 95° from 10 minutes, 150° and dashed from 15 minutes, when the arrow is replaced by the age ("23m"). Display only: it is never an alarm.
 
-**Plate chart.** Range tints behind the line (in range light, tight range darker). Solid wolf-ink observed line, dashed forecast labelled "Loop forecast", hatched gaps labelled "No data 35 min", whole-hour ticks, and value labels on the right. At most four leader labels per chart, each in plate-label type with a one-pixel leader.
+**Plate chart.** Range tints behind the line (in range light, tight range darker). Solid wolf-ink observed line, dashed forecast named "Loop forecast" in the legend, hatched gaps labelled "No data 35 min", whole-hour ticks, and value labels on the right. On Live only gaps carry leader labels, two at most: the numeral and the Eventual cell already state the latest reading and the forecast. Each label is in plate-label type with a one-pixel leader.
 
 **Ruled strip.** Two to four columns: plate label, title-size value with a small unit, and a footnote line (source, age, or "negative is valid").
 
@@ -237,7 +238,7 @@ Corner radii follow iOS: 12 pt for grouped lists and buttons, 9 pt for segmented
 
 ### Do:
 - **Do** keep one thin numeral (weight 200) per screen and let everything else step down.
-- **Do** label the source and age of every reading ("Dexcom 09:39", "27 min old").
+- **Do** show the age of every reading ("27 min ago"). Live does not name the sensor.
 - **Do** draw missing time as hatching with a label, and show unavailable values as "—" with "unavailable".
 - **Do** shade the user's in range lightly and the tight range darker on top, on every glucose chart.
 - **Do** keep every token's dark value from the Night Plate set.

@@ -47,6 +47,33 @@ struct SyntheticTests {
     }
 }
 
+@Suite("Glucose extremes")
+struct GlucoseExtremesTests {
+    @Test func noReadingsGiveNoExtremes() {
+        #expect(GlucoseExtremes([]) == nil)
+    }
+
+    @Test func findsLowestAndHighest() {
+        let e = GlucoseExtremes([sample(0, 120), sample(5, 64), sample(10, 210), sample(15, 150)])
+        #expect(e?.lowest.id == "s5")
+        #expect(e?.highest.id == "s10")
+    }
+
+    @Test func newestWinsATieInAnyOrder() {
+        let samples = [sample(0, 64), sample(5, 210), sample(10, 64), sample(15, 210)]
+        for input in [samples, samples.reversed()] {
+            let e = GlucoseExtremes(input)
+            #expect(e?.lowest.id == "s10")
+            #expect(e?.highest.id == "s15")
+        }
+    }
+
+    @Test func oneReadingIsBoth() {
+        let e = GlucoseExtremes([sample(0, 100)])
+        #expect(e?.lowest == e?.highest)
+    }
+}
+
 @Suite("Timeline gap policy")
 struct TimelineTests {
     @Test func tenMinuteGapIsBridgedLongerIsNot() {

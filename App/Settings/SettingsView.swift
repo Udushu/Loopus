@@ -8,6 +8,10 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.appearance) private var appearance = AppearanceSetting.system
     @AppStorage(SettingsKey.palette) private var palette = PaletteID.default
     @AppStorage(SettingsKey.conciseChart) private var conciseChart = false
+    @AppStorage(SettingsKey.chartScale) private var chartScale = ChartScale.automatic
+    @AppStorage(SettingsKey.chartTime) private var chartTime = ChartTimeAxis.clock
+    @AppStorage(SettingsKey.readingDots) private var readingDots = true
+    @AppStorage(SettingsKey.highLowValues) private var highLowValues = true
     @AppStorage(SettingsKey.insulinType) private var insulinType = InsulinType.default
     private var ranges = StoredRanges()
     @State private var confirmDisconnect = false
@@ -32,8 +36,6 @@ struct SettingsView: View {
                     } label: {
                         LabeledContent("Your tight range", value: "\(ranges.tightRange.label(in: store.unit)) \(store.unit.symbol)")
                     }
-                    Toggle("Concise chart", isOn: $conciseChart)
-                        .accessibilityIdentifier("conciseChartToggle")
                     Picker("Appearance", selection: $appearance) {
                         ForEach(AppearanceSetting.allCases) { Text($0.title).tag($0) }
                     }
@@ -51,7 +53,32 @@ struct SettingsView: View {
                 } header: {
                     Text("Display")
                 } footer: {
-                    Text("Charts shade your range lightly and your tight range darker. Your range also sets the high and low status on Live. Standard time in range in Reports stays 3.9–10.0. Concise chart hides the legend and the No data labels on Live; missing time stays hatched, and VoiceOver still reads it.")
+                    Text("Charts shade your range lightly and your tight range darker. Your range also sets the high and low status on Live. Standard time in range in Reports stays 3.9–10.0.")
+                }
+                .plateRows()
+
+                Section {
+                    Picker("Glucose scale", selection: $chartScale) {
+                        ForEach(ChartScale.allCases, id: \.self) { scale in
+                            Text(scale.limits.map { "\($0.label(in: store.unit)) \(store.unit.symbol)" } ?? "Auto").tag(scale)
+                        }
+                    }
+                    .accessibilityIdentifier("chartScalePicker")
+                    Picker("Time axis", selection: $chartTime) {
+                        Text("Clock time").tag(ChartTimeAxis.clock)
+                        Text("Relative").tag(ChartTimeAxis.relative)
+                    }
+                    .accessibilityIdentifier("chartTimePicker")
+                    Toggle("Reading dots", isOn: $readingDots)
+                        .accessibilityIdentifier("readingDotsToggle")
+                    Toggle("High and low values", isOn: $highLowValues)
+                        .accessibilityIdentifier("highLowValuesToggle")
+                    Toggle("Concise chart", isOn: $conciseChart)
+                        .accessibilityIdentifier("conciseChartToggle")
+                } header: {
+                    Text("Live chart")
+                } footer: {
+                    Text("Auto fits the scale to the readings. The two fixed scales stretch only when a reading or the forecast goes past them, so nothing is cut off. Relative time counts hours from the current reading: minus is the past, plus is the forecast. Reading dots show in the 3 h view only; in longer views they would run together. High and low values mark the highest and lowest reading in view. Concise chart hides the legend and the No data labels; missing time stays hatched, and VoiceOver still reads it.")
                 }
                 .plateRows()
 

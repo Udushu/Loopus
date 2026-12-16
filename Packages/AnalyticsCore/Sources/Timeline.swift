@@ -20,6 +20,25 @@ public struct ContinuousSegment: Sendable, Hashable, Identifiable {
     public let samples: [GlucoseSample]
 }
 
+/// The lowest and highest measured readings of a set. Observed values only, never interpolated.
+public struct GlucoseExtremes: Sendable, Hashable {
+    public let lowest: GlucoseSample
+    public let highest: GlucoseSample
+
+    /// Nil without readings. When several readings share a value, the newest counts.
+    public init?(_ samples: [GlucoseSample]) {
+        guard var low = samples.first else { return nil }
+        var high = low
+        for s in samples.dropFirst() {
+            let g = s.glucose.mgdL
+            if g < low.glucose.mgdL || (g == low.glucose.mgdL && s.measuredAt > low.measuredAt) { low = s }
+            if g > high.glucose.mgdL || (g == high.glucose.mgdL && s.measuredAt > high.measuredAt) { high = s }
+        }
+        lowest = low
+        highest = high
+    }
+}
+
 public enum Timeline {
     /// Splits time-ordered samples into continuous segments. Charts draw one line per segment,
     /// so a gap is never bridged visually. Input is sorted by time; equal timestamps stay together.

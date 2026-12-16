@@ -26,6 +26,7 @@ Five tabs: Live, Reports, Insulin, Analysis, Settings. Native SwiftUI navigation
 | L04 | Live | Range status under the current reading, in words and an icon: below, in or above your range; very low and very high by the standard limits. Hidden when stale. Display only, not an alarm (ADR 0006) | P0 |
 | L05 | Loop telemetry | Loop target (correction range) with its source, profile schedule or override; active profile name and start, or "none found" (ADR 0006) | P1 |
 | L06 | Live | Concise chart setting: hides the chart legend and gap labels, keeps the gap hatching and the accessible summary (ADR 0006) | P1 |
+| L07 | Live | Chart settings: a dot on each reading in the 3 h view, and the values of the highest and lowest reading in view; vertical scale auto, 2–16 or 2–22 mmol/L, never cutting off a reading; time axis as clock hours or hours from the current reading (ADR 0006) | P1 |
 | R01 | Reports | 1/3/7/14/30/90 days and custom date ranges; mean, SD, CV, GMI, TIR/TAR/TBR, coverage | P0 |
 | R02 | Reports | Daily glucose overlays, AGP percentiles, hourly distribution, weekday/weekend and period comparison | P1 |
 | I01 | Insulin | Total daily insulin, basal and bolus breakdown, automatic/manual/unknown boluses, daily stacked bars, coverage and estimation status | P1 |

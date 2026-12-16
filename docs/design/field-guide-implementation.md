@@ -27,7 +27,7 @@ Rules for using the mock:
 - Missing data is never zero. Unavailable values show "—" with the word "unavailable" (or the existing explicit texts).
 - Glucose stays in mg/dL. Convert only for display with `GlucoseValue.formatted(in:)`.
 - Forecasts are dashed and labelled "Loop forecast". Never style a forecast like a measurement.
-- Freshness labels are display only. Keep the text "Display only, not an alarm".
+- Freshness labels are display only. Keep the text "Display only, not an alarm" on the freshness line when it shows (§7.1).
 - Demo data must stay labelled as synthetic on every screen (see §6.1, demo marker).
 - Colour never carries meaning alone. Every colour has a label, an icon, a pattern or a position.
 - Keep these accessibility identifiers and texts, because `UITests/DemoScreenshotTests.swift` uses them: `demoBadge`, `currentGlucose`, `freshness`, `glucoseChart`, `unitPicker`, `demoStateMenu`, `bandsUnavailable`, "No glucose data", "No readings in this range", and the five tab names.
@@ -108,15 +108,15 @@ The mock omits it, but the app must keep it. Replace the yellow capsule with a q
 - Decorative for VoiceOver (`accessibilityHidden(true)`). The header's combined label already says the trend and age.
 
 ### 6.3 Live chart (Swift Charts)
-- Plot height 150 pt plus a 48 pt label lane above and a marker lane below. Right-side y labels only at your range limits, your tight range upper limit and 13.9 mmol/L (250 mg/dL), in the current unit.
+- Plot height 120 pt, with the lanes below it and no label lane above (ADR 0006). Right-side y labels only at your range limits, your tight range upper limit and 13.9 mmol/L (250 mg/dL), in the current unit.
 - Shading: full-width `RectangleMark` for your range in `range`, and your tight range in `tight` drawn on top.
 - Observed line: `ink`, 1.8 pt, solid, one series per `ContinuousSegment`, so gaps stay open.
 - Gaps: a hatched rectangle over the gap interval. Swift Charts has no pattern fill, so draw it in `chartOverlay` with `Canvas`, using `ChartProxy.position(forX:)` for the gap edges. Label it "NO DATA 35 MIN" with a leader into the marker lane.
-- Forecast: `ink`, 1.4 pt, dashed (3, 3), starting at the latest reading. Leader label "LOOP FORECAST 7.6" (the last forecast value). The forecast is drawn up to half the window past now, so it never takes more than a third of the plot width (ADR 0006). When it is cut, the label adds the time of the drawn end: "LOOP FORECAST 5.6 AT 17:40".
+- Forecast: `ink`, 1.4 pt, dashed (3, 3), starting at the latest reading. No label on the chart: the Eventual cell gives the last forecast value. The forecast is drawn up to half the window past now, so it never takes more than a third of the plot width (ADR 0006).
 - Under the plot, in this order: hour labels, treatment markers, basal panel. The hour labels touch both the plot and the markers.
 - Live has no title bar. Problems (offline, failed refresh, stale reading) are notes at the top of the content; the normal state says nothing.
-- Latest reading: a filled `ink` dot, ringed in `ground`, with the leader label "LATEST 8.4 · DEXCOM 09:39" (source and time from the sample).
-- At most four leader labels on the chart. Labels use plate-label style with a 1 px `ink` leader line. Lay them out in fixed rows of the label lane so they never overlap: forecast label in row 1, latest label in row 2.
+- Latest reading: a filled `ink` dot, ringed in `ground`, without a label: the header states it.
+- Only gaps have leader labels, two at most. Labels use plate-label style with a 1 px `ink` leader line.
 - X axis: whole-hour ticks only, labelled "04", "05", and so on, in `ink2`.
 - Legend under the chart: Observed, Loop forecast, Range a–b, Tight a–b, each with its line or swatch, `nowrap` items.
 - Keep `accessibilityIdentifier("glucoseChart")` and the existing accessibility summary. Add the range limits to the summary.
@@ -127,7 +127,11 @@ The mock omits it, but the app must keep it. Replace the yellow capsule with a q
 - **Concise chart** (`SettingsKey.conciseChart`, off by default): no `ChartLegend` and no gap leader labels; the gap hatching and the accessibility summary stay. UI tests force it with `-UITestConciseChart`.
 - **Basal panel** (PR C): under the plot, same x scale, own U/h scale (0 at the floor, labelled at the right). Temp basals set by Loop: stepped area, `ink` at about 13 % with a 1.2 pt `ink` edge. Scheduled: dashed (2, 2.5) `ink2` step line. Own plate label "Basal U/h · set by Loop ···· Scheduled". Suspensions hatched across the lane. No rate labels on steps; a tap outlines the step in `accent` and uses the same detail line as the markers. As built (50 pt), it sits under the hour labels and above the marker lane; the scale grows past 2 U/h only when a rate needs it.
 - **Treatment markers** (PR B): a lane under the hour labels on the plot’s time axis (34 pt; the mock drew them inside the plot foot, but a real lane under Swift Charts keeps taps reliable and labels off the glucose line). Row 1: carbs △ (`ground` fill, `ink` edge) with "45 g". Row 2: manual bolus ▼ (`ink`) with "4.0 U", unknown type ▽ (outlined), automatic boluses as short `ink2` ticks without labels. Labels that would collide are skipped. A tap rings the marker in `accent` and shows one detail line under the lanes, between hairlines: "Bolus 4.0 U · manual" and "07:08 · uploaded by Loop"; tap it to close. The legend adds Carbs, Bolus and Automatic bolus when markers are shown.
-- **Key rows** (PR C) for Basal, Loop target and Profile: a 92 pt plate-label column, the value in `.body` medium, and a footnote line that names the source ("set by Loop", "scheduled", "from profile Default", "override …"). They stack at accessibility sizes.
+- **Reading dots** (`SettingsKey.readingDots`, on by default): `ink` dots of about 4 pt on each reading in the 3 h view only, with a 1.2 pt line.
+- **High and low values** (`SettingsKey.highLowValues`, on by default): `.caption2` semibold `ink` numbers, 5 pt above the highest and below the lowest reading, no leader line, kept inside the plot.
+- **Glucose scale** (`SettingsKey.chartScale`, auto by default): auto, 2–16 or 2–22 mmol/L. No custom scale. A fixed scale stretches for values past it. Axis labels closer than about 14 pt are left out.
+- **Time axis** (`SettingsKey.chartTime`, clock by default): clock hours, or hours from the current reading ("−3h", "0", "+1h"). On a stale reading 0 is now.
+- **Key rows** for Basal, Loop target and Profile: one line each. A 92 pt plate-label column, the value in `.subheadline` semibold, and beside it a `.footnote` detail in `ink2` ("until 6:44 · scheduled 0.25", "scheduled", "override · until 7:30 PM"). The detail drops below the value when it does not fit, and the label stacks on top at accessibility sizes. VoiceOver gets the full wording with the source.
 
 ### 6.4 Ruled strip
 A grid of two to four equal columns, a hairline above and below, vertical hairlines between columns. Each cell: plate label, value with a smaller unit in `ink2`, and a footnote line (for example "negative is valid", "27 min old", "unavailable"). The first column has no leading padding; other cells have 12 pt. 11 pt vertical padding. Combine each cell for VoiceOver ("IOB, minus 0.15 units, negative is valid").
@@ -156,7 +160,7 @@ Order, top to bottom, all in the first viewport on an iPhone 15/16/17 at the def
 3. Header row: numeral + unit on the left, freshness ring on the right. When stale, strike through the numeral (keep the current `strikethrough`).
 3a. Range status line (§6.3a), not when stale.
 4. Trend line: "Rising slowly" (semibold) + measured slope "+0.3 per 5 min" + age "2 min ago". Hide the trend words when stale.
-5. Status line: check icon + "Current", "Synced 9:40", "Display only, not an alarm". When stale: a warning icon + "Older than 15 min — check the Dexcom app." Keep `freshness` on this line.
+5. Freshness line, only when the reading is not current: an icon, the status ("Getting old: 10 min or more", "Older than 15 min — check the Dexcom app", "No data"), "Synced 9:40" and "Display only, not an alarm". Keep `freshness` on this line.
 6. Chart (§6.3), then the 3/6/12/24 h segmented picker.
 7. Loop strip: IOB, COB, Eventual, Loop (cycle age). Then the Basal, Loop target and Profile key rows (PR C). Then a strip: Reservoir, Pod. Values the demo does not have show "—" and "unavailable" or "not reported". A device-status footnote follows the strips.
 
