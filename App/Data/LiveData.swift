@@ -133,8 +133,10 @@ final class LiveData {
     /// the foreground. Never a background monitor, never an alarm.
     func pollWhileActive() async {
         var failures = 0
+        var isFirst = true
         while !Task.isCancelled, !isDemo {
-            await nightscout.refresh()
+            if isFirst { await nightscout.refreshOnOpen() } else { await nightscout.refresh() }
+            isFirst = false
             if Task.isCancelled { return }
             failures = nightscout.lastError == nil ? 0 : failures + 1
             let delay = RefreshBackoff(interval: pollingInterval.seconds)
@@ -146,6 +148,6 @@ final class LiveData {
     /// Manual refresh. Demo data needs none.
     func refresh() async {
         guard !isDemo else { return }
-        await nightscout.refresh()
+        await nightscout.refresh(quickFirst: true)
     }
 }

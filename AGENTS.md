@@ -12,7 +12,7 @@
 - Only HTTP GET to the allowlisted Nightscout endpoints in `Packages/NightscoutClient/Sources/ReadOnlyPolicy.swift`. Every request goes through `PolicyEnforcingTransport`.
 - No generic write API, no POST/PUT/PATCH/DELETE, no direct database access, no admin secret.
 - Never send commands to Loop, change pump settings, create treatments, deliver insulin, or calculate recommended doses or therapy settings. Analytics are descriptive and retrospective.
-- Not an alarm app. Freshness thresholds are display only. Never claim continuous background monitoring.
+- Not an alarm app. Freshness thresholds are display only. Never claim continuous background monitoring: the background refresh (ADR 0013) runs only when iOS allows it and must never notify.
 
 ### Privacy and secrets
 - No real patient data, Nightscout URLs, tokens or exports in the repository, CI logs, CI artifacts, issues, PRs or AI prompts. Fixtures are synthetic and carry `"synthetic": true`.

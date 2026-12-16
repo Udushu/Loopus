@@ -30,7 +30,24 @@ struct LoopusApp: App {
                 guard scenePhase == .active, !store.isDemo else { return }
                 await store.pollWhileActive()
             }
+            .onChange(of: scenePhase) { _, phase in
+                switch phase {
+                case .active: store.nightscout.loadSavedConnection()
+                case .background: BackgroundRefresh.schedule(connected: !store.isDemo)
+                default: break
+                }
+            }
         }
+        .backgroundTask(.appRefresh(BackgroundRefresh.identifier)) {
+            await runBackgroundRefresh()
+        }
+    }
+
+    /// One quick sync. Asks for the next one first, because iOS can end this one at any time.
+    private func runBackgroundRefresh() async {
+        store.nightscout.loadSavedConnection()
+        BackgroundRefresh.schedule(connected: !store.isDemo)
+        await store.nightscout.refreshInBackground()
     }
 }
 

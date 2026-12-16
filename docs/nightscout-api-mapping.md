@@ -72,6 +72,8 @@ Whether every document on a given site has `identifier` is **to verify on device
 - For documents not written through v3, `srvModified` is taken from `date` (entries) or `created_at` (other collections). [swagger]
 - **Decision (PR 4): HISTORY is not used in Phase 1.** Incremental sync re-reads an overlap window (24 h for entries, 48 h for the others), which picks up late arrivals and edits. Deletions are therefore not mirrored: a record deleted on the server stays in the cache until the user deletes local data. HISTORY can be added later as its own allowlist entry, with its own matcher and tests.
 
+- **Quick sync (ADR 0013):** when the app opens, on a manual refresh and in a background refresh, one SEARCH for entries since the newest cached reading (at most 24 h) and one for the newest device status. It does not change the sync checkpoints.
+
 ## 6. Entries (glucose)
 
 | Field | Type | Notes | Source |

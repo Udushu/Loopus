@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased: dark logo
+## Unreleased: faster opening and background refresh
+
+- Live shows new glucose as soon as it arrives. Before, it waited until device status, treatments and the profile were also fetched.
+- When the app opens, and on pull to refresh, a quick sync first gets the glucose since the last reading and the newest device status. The full sync follows and fills everything else.
+- Background refresh: iOS may let Loopus run the quick sync while it is closed, at times iOS chooses (ADR 0013). No notifications and no alarms. Turn it off in iOS Settings › General › Background App Refresh.
+- Opening the app while another sync is ending no longer waits a full refresh interval.
+- `Persistence`: `SyncEngine.quickSync`. No new endpoint, no migration. No metric changes.
+
+## Dark logo (merged, PR #29)
 
 - Dark version of the logo: a dark Home Screen icon (iOS 18 and later) and a dark logo on first launch and in Settings › About. Asset catalog only, no code change. See `docs/brand/README.md`.
 

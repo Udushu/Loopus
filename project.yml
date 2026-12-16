@@ -45,6 +45,9 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         LSRequiresIPhoneOS: true
         UILaunchScreen: {}
+        # Opportunistic refresh (ADR 0013). The identifier is BackgroundRefresh.identifier.
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers: [loopus.refresh]
         UIApplicationSupportsIndirectInputEvents: true
         UIRequiredDeviceCapabilities: [arm64]
         UISupportedInterfaceOrientations:

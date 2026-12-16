@@ -63,6 +63,8 @@ public enum SyncError: Error, Equatable, Sendable, CustomStringConvertible {
 /// 3. **Older profile**: once per engine, after the profile backfill, the newest profile from before the
 ///    retention limit. Loop uploads a profile only when it changes, so the one in effect can be older.
 ///
+/// `quickSync()` is a small extra fetch so Live is current before the full pass ends (ADR 0013).
+///
 /// Pages are sorted ascending by event time. The next page starts at the newest time of the previous one
 /// (inclusive), so equal timestamps across a page boundary are re-fetched rather than lost; when a whole
 /// page shares one time, `skip` moves past it. Deletions are never inferred from a short page.
@@ -88,10 +90,61 @@ public actor SyncEngine {
         self.config = configuration
     }
 
-    /// Runs one pass. On failure, the error is recorded in each collection's `SyncState.lastError`
+    /// Called after new records of a collection are in the cache, so the app can show them at once.
+    public typealias StoredHandler = @Sendable (NightscoutCollection) async -> Void
+
+    /// Fetches only what Live needs first: glucose since the newest cached reading (at most the last
+    /// 24 h) and the newest device status. At most one request each.
+    ///
+    /// It never reads or writes a `SyncState`: these fetches can leave gaps (device statuses between two
+    /// quick syncs, late arrivals), and the next full pass must still start from its own checkpoint to fill them.
+    public func quickSync(onStored: StoredHandler? = nil) async throws {
+        let now = clock.now
+        let to = now.addingTimeInterval(config.futureTolerance)
+        if config.collections.contains(.entries) {
+            let floor = now.addingTimeInterval(-config.initialWindow)
+            let newest = try database.latestGlucoseSample(site: site)?.measuredAt
+            // A reading dated in the future (clock skew) must not hide the ones before it.
+            let from = max(floor, min(newest ?? floor, now))
+            try await fetchNewest(.entries, from: from, to: to, limit: config.pageLimit)
+            await onStored?(.entries)
+        }
+        if config.collections.contains(.devicestatus) {
+            try Task.checkCancellation()
+            try await fetchNewest(.devicestatus, from: now.addingTimeInterval(-config.initialWindow), to: to, limit: 1)
+            await onStored?(.devicestatus)
+        }
+    }
+
+    /// The newest records in `[from, to)`, one page, stored without a checkpoint.
+    private func fetchNewest(_ c: NightscoutCollection, from: Date, to: Date, limit: Int) async throws {
+        let query = SearchQuery(limit: limit, sort: .descending(c.dateField),
+                                filters: [.date(c.dateField, .gte, from), .date(c.dateField, .lt, to)])
+        let page = try await source.search(c, query)
+        try database.ingest(site: site, collection: c, records: page, receivedAt: clock.now)
+    }
+
+    /// True when a full pass may still get data after this quick-sync error, e.g. when the token may not
+    /// read device statuses. Not when the server is unreachable, busy or refused the token.
+    private static func allowsFullPass(after error: NightscoutError) -> Bool {
+        switch error {
+        case .forbidden, .notFound, .unexpectedStatus, .malformedResponse: true
+        default: false
+        }
+    }
+
+    /// Runs one pass, after a `quickSync()` when `quickFirst` is set. `onStored` is called for each
+    /// collection once its recent window is stored, before its backfill. On failure, the error is recorded in each collection's `SyncState.lastError`
     /// (a redacted, user-facing text), cached data is kept, and the error is rethrown.
     @discardableResult
-    public func sync() async throws -> SyncReport {
+    public func sync(quickFirst: Bool = false, onStored: StoredHandler? = nil) async throws -> SyncReport {
+        if quickFirst {
+            do {
+                try await quickSync(onStored: onStored)
+            } catch let error as NightscoutError where Self.allowsFullPass(after: error) {
+                // The full pass reports the error if it is still there.
+            }
+        }
         var report = SyncReport()
         for collection in config.collections {
             try Task.checkCancellation()
@@ -100,6 +153,7 @@ public actor SyncEngine {
             state.lastAttemptAt = clock.now
             do {
                 try await syncRecent(collection, state: &state, report: &report)
+                await onStored?(collection)
                 try await backfill(collection, state: &state, report: &report)
                 if collection == .profile, state.backfillComplete, !didFetchOlderProfile {
                     try await fetchOlderProfile(report: &report)
