@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased: pod sites
+## Unreleased: dark logo
+
+- Dark version of the logo: a dark Home Screen icon (iOS 18 and later) and a dark logo on first launch and in Settings › About. Asset catalog only, no code change. See `docs/brand/README.md`.
+
+## Pod sites (merged, PR #28)
 
 - Analysis › Changes has a new screen that compares the pod sites of the last 90 days. A site is marked "possible poor site" only when glucose ended clearly higher than Loop forecast away from meals and Loop also used clearly more insulin than the settings give for the carbs (ADR 0012). It is a pattern with several possible causes, with no advice.
 - Each site shows both signs next to your usual values, each day at the site, glucose, insulin and carbs, and what else happened. Sites that cannot be compared are listed with the reason.
