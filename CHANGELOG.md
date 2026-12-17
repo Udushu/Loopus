@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased: quieter Live screen
+## Unreleased: Atlas
+
+- Analysis has a new screen, Atlas. It compares every whole day of the last 90 with every other by glucose, insulin and carbs, and draws them as a map on which days that were alike lie close together (ADR 0014).
+- Tap a day, or step from day to day, to see its glucose and its three closest days, each with the night that followed. The map can mark night lows, weekends or the last 14 days. Days unlike all others are marked.
+- Everything is calculated on the phone when the screen opens. Nothing new is downloaded, stored or sent. It describes past days. It predicts nothing and gives no advice.
+- `AnalyticsCore`: `analysis.atlas` v1. Demo data has more varied days. No other metric changes.
+
+## Quieter Live screen (merged, PR #31)
 
 - The glucose chart on Live has no more labels for the latest reading and the Loop forecast. The big number and the Eventual cell already show them. The sensor name is gone with them.
 - The line "Current · Synced · Display only, not an alarm" shows only when something is wrong: the reading is getting old, is stale, or is missing. The last sync time is always in Settings.

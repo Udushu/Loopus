@@ -8,6 +8,7 @@ import SwiftUI
 struct AnalysisView: View {
     @Environment(LiveData.self) private var store
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var model = AnalysisModel()
     @State private var settings = AnalysisSettings()
     @State private var segment: AnalysisSegment = .windows
@@ -26,6 +27,10 @@ struct AnalysisView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     DemoBadge()
+                    VStack(spacing: 0) {
+                        Hairline()
+                        DetailRow(title: "Atlas", value: dynamicTypeSize.isAccessibilitySize ? nil : "days that were alike", id: "atlasRow") { AtlasView() }
+                    }
                     Picker("Analysis part", selection: $segment) {
                         ForEach(AnalysisSegment.allCases) { Text($0.title).tag($0) }
                     }
@@ -311,6 +316,9 @@ struct AnalysisDefinitionsView: View {
         ("Above forecast at a site", "Glucose measured an hour after each Loop forecast, minus that forecast. Left out: forecasts with carbs in the 3 hours before or the hour after, and those with a bolus in that hour that was not automatic. A site needs 4 hours of them."),
         ("Insulin used at a site", "Known basal and boluses as a percentage of the scheduled basal plus the logged carbs at the uploaded carb ratio. It says nothing about whether these settings are right."),
         ("Possible poor site", "Both values are above the limit. The limit is the median of your other sites plus twice their typical spread, and at least 10 mg/dL (0.6 mmol/L) or 10 points above the median. It needs 5 other sites. It is a pattern, not a test, and it does not show a cause."),
+        ("Atlas", "Whole days of the last 90 with at least 70% coverage, each compared with every other. Glucose counts for 60%, insulin above the scheduled basal and logged carbs for 20% each. Glucose is compared in half hours, and a pattern may be up to an hour earlier or later. What is not known for a day is left out of its comparisons. The map needs 28 days and closest days need 14."),
+        ("Map of days", "Distances on the map follow how different the days were, as well as a flat drawing can. It is not exact, so closest days come from the full comparison, not from the map. Directions have no meaning. The lines mark where many days lie. They are not groups."),
+        ("Unlike the others", "Even the closest day differs clearly more than is usual: above the median plus twice the typical spread, and at least 1.5 times the median."),
         ("Data quality", "Gaps over 10 minutes; readings less than 30 seconds apart; times more than 5 minutes in the future; the same value for an hour; one reading at least 30 mg/dL (1.7 mmol/L) away from both neighbours; and a drop of at least 3 mg/dL (0.17 mmol/L) per minute for 10 minutes that rebounds as fast within an hour. A flag is a pattern in the data, not a diagnosis. No reading is removed."),
         ("Insulin", "Partial: as reported by Loop or estimated from the schedule. Loop's uploads do not prove delivery."),
         ("Limits", "The limits on this page are reporting rules, not clinical ones."),
@@ -324,6 +332,7 @@ struct AnalysisDefinitionsView: View {
             (InsulinOnBoard.metricID, InsulinOnBoard.metricVersion), (MealBasalComparison.metricID, MealBasalComparison.metricVersion),
             (ForecastEvaluation.metricID, ForecastEvaluation.metricVersion),
             (SettingsChange.metricID, SettingsChange.metricVersion), (SiteReport.metricID, SiteReport.metricVersion), (DataQualityReport.metricID, DataQualityReport.metricVersion),
+            (AtlasReport.metricID, AtlasReport.metricVersion),
         ]
         return metrics.map { "\($0.0) v\($0.1)" }.joined(separator: ", ") + "."
     }()

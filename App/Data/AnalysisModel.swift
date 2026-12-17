@@ -50,6 +50,11 @@ struct SitesResult: Sendable {
     let timeZone: TimeZone
 }
 
+struct AtlasResult: Sendable {
+    let report: AtlasReport
+    let timeZone: TimeZone
+}
+
 /// Runs one part of the analysis at a time in a cancellable background task and keeps recent
 /// results, like `InsulinModel`.
 @MainActor
@@ -58,6 +63,8 @@ final class AnalysisModel {
     static let rangeChoices = [14, 30, 90]
     /// Sites are always compared over this time: a shorter one holds too few of them.
     static let siteDays = 90
+    /// Atlas uses all the time the cache keeps.
+    static let atlasDays = 90
 
     private(set) var result: AnalysisResult?
     private(set) var isComputing = false
@@ -234,6 +241,21 @@ final class AnalysisModel {
         let report = SiteReport(timeline: timeline, forecasts: forecasts, basal: BasalReconstruction(inputs: inputs, interval: interval),
                                 inputs: inputs, interval: interval, calendar: calendar, inRange: inRange)
         return SitesResult(report: report, timeZone: timeZone)
+    }
+
+    /// Whole days compared with each other. Calculated when the screen opens; nothing is stored.
+    nonisolated static func atlas(loader: ReportLoader, timeZone: TimeZone, now: Date) throws -> AtlasResult {
+        let calendar = ReportModel.calendar(timeZone)
+        // Today is not used, so one more day gives 90 whole ones.
+        let interval = ReportWindow.wholeDays(atlasDays + 1, now: now, calendar: calendar)
+        let fetch = ReportWindow.fetchInterval(for: interval)
+        let timeline = GlucoseTimeline(samples: try loader.glucose(fetch), interval: fetch)
+        try Task.checkCancellation()
+        let inputs = try loader.insulin(interval)
+        try Task.checkCancellation()
+        let report = AtlasReport(timeline: timeline, basal: BasalReconstruction(inputs: inputs, interval: interval), inputs: inputs,
+                                 interval: interval, calendar: calendar)
+        return AtlasResult(report: report, timeZone: timeZone)
     }
 
     /// The days before and after one change. Calculated when its screen opens.

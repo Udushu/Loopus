@@ -261,7 +261,29 @@ final class DemoStore: LiveDataSource {
         func minute(_ date: Date, _ daysAgo: Int) -> Double {
             date.timeIntervalSince(midnights[daysAgo] ?? .distantPast) / 60
         }
-        return plain.map { shaped($0, minute: minute) } + repeated(plain, minute: minute)
+        let varied = withKinds(plain, before: now)
+        return varied.map { shaped($0, minute: minute) } + repeated(varied, minute: minute)
+    }
+
+    /// Made-up kinds of days for Atlas: two evenings a week with a late rise, and some of the nights after them
+    /// with a slow low.
+    nonisolated private static func withKinds(_ samples: [GlucoseSample], before now: Date) -> [GlucoseSample] {
+        let today = localDay(0, before: now)
+        return samples.map { s in
+            let daysAgo = Int((today.timeIntervalSince(s.measuredAt) / 86_400).rounded(.up))
+            let hour = 24 * Double(daysAgo) - today.timeIntervalSince(s.measuredAt) / 3600
+            var value = s.glucose.mgdL
+            if daysAgo % 7 == 2 || daysAgo % 7 == 3 {
+                let d = (hour - 21.5) / 0.9
+                value += 80 * exp(-0.5 * d * d)
+            }
+            if daysAgo > 10, daysAgo % 14 == 1 || daysAgo % 23 == 12, (1.5..<5).contains(hour) {
+                // An hour down, an hour and a half low, an hour up.
+                value += (60 - value) * min(1, min(hour - 1.5, 5 - hour))
+            }
+            guard value != s.glucose.mgdL else { return s }
+            return GlucoseSample(id: s.id, measuredAt: s.measuredAt, glucose: GlucoseValue(mgdL: value.rounded()), trend: s.trend, source: s.source)
+        }
     }
 
     /// Four made-up shapes: a fast drop and rebound at night, a slow low in the afternoon, one jump and
