@@ -266,20 +266,9 @@ private struct AtlasDaySection: View {
     }
 
     private func stepButton(_ image: String, _ label: String, _ by: Int, id: String) -> some View {
-        let isPossible = entries.indices.contains(index + by)
-        return Button {
-            if isPossible { selected = entries[index + by].id }
-        } label: {
-            Image(systemName: image)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(isPossible ? theme.ink : theme.hair)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+        StepButton(systemImage: image, label: label, isPossible: entries.indices.contains(index + by), id: id) {
+            if entries.indices.contains(index + by) { selected = entries[index + by].id }
         }
-        .buttonStyle(.plain)
-        .disabled(!isPossible)
-        .accessibilityLabel(label)
-        .accessibilityIdentifier(id)
     }
 }
 
