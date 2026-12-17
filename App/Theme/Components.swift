@@ -58,7 +58,7 @@ struct Hatch: View {
     }
 
     /// The lines for an area of this size, from its top left corner. Clip them to the area.
-    static func path(in size: CGSize, spacing: CGFloat, rising: Bool) -> Path {
+    nonisolated static func path(in size: CGSize, spacing: CGFloat, rising: Bool) -> Path {
         var path = Path()
         let span = size.width + size.height
         var x = -size.height

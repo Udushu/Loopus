@@ -105,7 +105,8 @@ struct DailyRangeTests {
         #expect(daily.weeks.map(\.days.count) == [2, 7, 2])
         #expect(daily.weeks.map(\.isWholeWeek) == [false, true, false])
         #expect(daily.weeks[1].id == at(day: 7))
-        #expect(near(daily.weeks[0].report.aboveRangePercent, 100, 0.1))
+        // The line falls from 200 to 100 in the last 5 minutes, and 4 of them are at or below 180.
+        #expect(near(daily.weeks[0].report.aboveRangePercent, (2880.0 - 4) / 2880 * 100))
         #expect(near(daily.weeks[1].report.bandPercent(.inRange), 100))
     }
 
