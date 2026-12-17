@@ -77,12 +77,15 @@ final class DemoScreenshotTests: XCTestCase {
         let app = launch(["-UITestLightMode"])
         try openTab("Settings", in: app)
         XCTAssertTrue(app.descendants(matching: .any)["unitPicker"].firstMatch.waitForExistence(timeout: 20))
-        let toggle = app.descendants(matching: .any)["conciseChartToggle"].firstMatch
-        scrollTo(toggle, in: app)
-        XCTAssertTrue(toggle.exists)
-        for id in ["chartScalePicker", "chartTimePicker", "readingDotsToggle", "highLowValuesToggle"] {
-            XCTAssertTrue(app.descendants(matching: .any)[id].firstMatch.exists, id)
+        // The form only holds rows near the screen, so look for them before and after scrolling.
+        let rows = ["chartScalePicker", "chartTimePicker", "readingDotsToggle", "highLowValuesToggle", "conciseChartToggle"]
+        func visibleRows() -> Set<String> {
+            Set(rows.filter { app.descendants(matching: .any)[$0].firstMatch.exists })
         }
+        var seen = visibleRows()
+        scrollTo(app.descendants(matching: .any)["conciseChartToggle"].firstMatch, in: app)
+        seen.formUnion(visibleRows())
+        XCTAssertEqual(seen, Set(rows))
         attach(app, name: "settings-concise-chart")
     }
 
