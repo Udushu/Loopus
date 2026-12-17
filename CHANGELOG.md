@@ -1,6 +1,17 @@
 # Changelog
 
-## Unreleased: faster opening and background refresh
+## Unreleased: quieter Live screen
+
+- The glucose chart on Live has no more labels for the latest reading and the Loop forecast. The big number and the Eventual cell already show them. The sensor name is gone with them.
+- The line "Current · Synced · Display only, not an alarm" shows only when something is wrong: the reading is getting old, is stale, or is missing. The last sync time is always in Settings.
+- The Basal, Loop target and Profile rows are one line each: what applies now, then when it ends and what is scheduled. Profile shows its name only. While an override runs, it shows the override and its end.
+- The chart shows the values of the highest and lowest reading next to the line, and a dot on each reading in the 3 h view. Both have a switch in the new Settings › Live chart group, which now also holds Concise chart.
+- The scale of the chart is a setting: Auto (as before, the default), 2–16 mmol/L or 2–22 mmol/L. A fixed scale stretches only when a reading or the forecast goes past it. Axis labels that would touch are left out.
+- The time axis of the chart is a setting: Clock time (as before, the default) or Relative, with hours counted from the current reading (−3h, 0, +1h).
+- `Domain`: `ChartScale` and `ChartTimeAxis`. `AnalyticsCore`: `GlucoseExtremes`, the lowest and highest reading. No metric definition changes.
+- The chart and the Loop values move up by about 55 points. No metric changes.
+
+## Faster opening and background refresh (merged, PR #30)
 
 - Live shows new glucose as soon as it arrives. Before, it waited until device status, treatments and the profile were also fetched.
 - When the app opens, and on pull to refresh, a quick sync first gets the glucose since the last reading and the newest device status. The full sync follows and fills everything else.

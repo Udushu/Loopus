@@ -107,6 +107,14 @@ enum SettingsKey {
     static let pollingSeconds = "pollingSeconds"
     /// Live chart without the legend and the "No data" labels (ADR 0006). Off by default.
     static let conciseChart = "conciseChart"
+    /// Live chart: a dot on each reading in the 3 h view, and the values of the highest and lowest
+    /// reading (ADR 0006). Both on by default.
+    static let readingDots = "chartReadingDots"
+    static let highLowValues = "chartHighLowValues"
+    /// Vertical scale of the Live chart (ADR 0006): automatic by default, or one of two fixed scales.
+    static let chartScale = "chartScale"
+    /// Time labels of the Live chart (ADR 0006): clock hours by default, or hours from the current reading.
+    static let chartTime = "chartTime"
     /// Analysis time windows and meal options (ADR 0009).
     static let timeWindows = "analysisTimeWindows"
     static let mealOptions = "analysisMealOptions"

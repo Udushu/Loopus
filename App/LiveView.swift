@@ -18,6 +18,7 @@ struct LiveView: View {
                         LiveNotes(freshness: freshness, now: now)
                         CurrentGlucoseHeader(freshness: freshness, now: now)
                         GlucoseChart(hours: hours, now: now)
+                            .padding(.top, 8)
                         Picker("Chart window", selection: $hours) {
                             ForEach([3, 6, 12, 24], id: \.self) { Text("\($0) h").tag($0) }
                         }
@@ -138,7 +139,10 @@ private struct CurrentGlucoseHeader: View {
                     .font(.subheadline)
                     .foregroundStyle(theme.ink2)
             }
-            FreshnessLabel(freshness: freshness, policy: store.freshnessPolicy, syncedAt: store.lastSuccessfulSync)
+            // A current reading is the expected state: the age above already says it (ADR 0006).
+            if freshness != .current {
+                FreshnessLabel(freshness: freshness, policy: store.freshnessPolicy, syncedAt: store.lastSuccessfulSync)
+            }
         }
     }
 
@@ -264,6 +268,7 @@ private struct RangeStatusLabelStyle: LabelStyle {
 }
 
 /// Freshness shown with icon and words, never colour alone. Display only, not an alarm.
+/// Live shows it only when the reading is not current.
 struct FreshnessLabel: View {
     let freshness: Freshness
     let policy: FreshnessPolicy
@@ -410,10 +415,16 @@ private struct GlucoseChart: View {
     @Environment(LiveData.self) private var store
     @Environment(\.theme) private var theme
     private var ranges = StoredRanges()
-    /// Concise chart (Settings › Display, ADR 0006): hides the legend and the "No data" labels.
+    @AppStorage(SettingsKey.chartScale) private var scale = ChartScale.automatic
+    @AppStorage(SettingsKey.chartTime) private var timeAxis = ChartTimeAxis.clock
+    /// Concise chart (Settings › Live chart, ADR 0006): hides the legend and the "No data" labels.
     /// The gap hatching and the chart summary for VoiceOver stay.
     @AppStorage(SettingsKey.conciseChart) private var conciseSetting = false
     private var concise: Bool { conciseSetting || LaunchOptions.conciseChart }
+    @AppStorage(SettingsKey.readingDots) private var readingDots = true
+    @AppStorage(SettingsKey.highLowValues) private var highLowValues = true
+    /// Space for a high or low value between its reading and the edge of the plot.
+    @ScaledMetric(relativeTo: .caption2) private var valueRoom: CGFloat = 20
     /// The plot's horizontal frame, reported by the overlay, so the lanes below share its time axis.
     @State private var plotX: PlotX?
     /// The tapped marker, shown in one detail line under the lanes.
@@ -421,8 +432,6 @@ private struct GlucoseChart: View {
     let hours: Int
     let now: Date
 
-    /// Height of the lane above the plot that holds the forecast and latest labels.
-    private let labelLane: CGFloat = 40
     private let plotHeight: CGFloat = 120
 
     init(hours: Int, now: Date) {
@@ -435,20 +444,26 @@ private struct GlucoseChart: View {
         let samples = store.samples(lastHours: hours, now: now)
         let segments = Timeline.continuousSegments(samples)
         // The forecast gets at most a third of the plot width: half the window past now (ADR 0006).
-        // Loop's full forecast stays in Eventual below.
-        let fullForecast = store.forecast
+        // The end of Loop's full forecast is in Eventual below, so the chart does not label it.
         let forecastLimit = now.addingTimeInterval(Double(hours) * 3600 / 2)
-        let forecast = fullForecast.filter { $0.date <= forecastLimit }
-        let forecastCut = forecast.count < fullForecast.count
+        let forecast = store.forecast.filter { $0.date <= forecastLimit }
         let start = now.addingTimeInterval(-Double(hours) * 3600)
         let end = max(now, forecast.last?.date ?? now)
         let inRange = ranges.inRange
         let tight = ranges.tightRange
         let gaps = ChartGap.find(segments: segments, latest: samples.last, hasForecast: !forecast.isEmpty, now: now)
-        let yDomain = makeYDomain(samples: samples, forecast: forecast, inRange: inRange, unit: unit)
-        let yTicks = [inRange.lower, tight.upper, inRange.upper, GlucoseValue(mgdL: 250)]
-            .map { $0.value(in: unit) }
-            .filter { yDomain.contains($0) }
+        let extremes = highLowValues ? GlucoseExtremes(samples) : nil
+        // Readings are 5 minutes apart: about 6 pt in the 3 h view, too close for dots in longer ones.
+        let showsDots = readingDots && hours <= 3
+        let limits = scale.domain(readings: samples.map(\.glucose), forecast: forecast.map(\.glucose), rangeUpper: inRange.upper,
+                                  labelRoom: extremes == nil ? nil : Double(min(valueRoom, 28) / plotHeight))
+        let yDomain = GlucoseValue(mgdL: limits.lowerBound).value(in: unit)...GlucoseValue(mgdL: limits.upperBound).value(in: unit)
+        // Labels need about 14 pt each.
+        let yTicks = scale.ticks(rangeLower: inRange.lower, rangeUpper: inRange.upper, tightUpper: tight.upper,
+                                 in: limits, minimumGap: Double(14 / plotHeight))
+            .map { GlucoseValue(mgdL: $0).value(in: unit) }
+        // The shading stops at the edge of the plot when a range is wider than a fixed scale.
+        let shaded = { (value: GlucoseValue) in min(max(value.value(in: unit), yDomain.lowerBound), yDomain.upperBound) }
         let boluses = store.treatments.boluses(from: start, to: now.addingTimeInterval(60))
         let carbs = store.treatments.carbs(from: start, to: now.addingTimeInterval(60))
         let hasTreatments = !boluses.isEmpty || !carbs.isEmpty
@@ -470,18 +485,17 @@ private struct GlucoseChart: View {
                 }
                 .frame(height: 220)
             } else {
-                // The label lanes are separate views, not padding on the chart: padding shifted the
+                // The lanes are separate views, not padding on the chart: padding shifted the
                 // overlay's drawing against the plot frame by the padding height.
                 VStack(spacing: 0) {
-                    Color.clear.frame(height: labelLane)
                     Chart {
                         RectangleMark(xStart: .value("Start", start), xEnd: .value("End", end),
-                                      yStart: .value("Range low", inRange.lower.value(in: unit)),
-                                      yEnd: .value("Range high", inRange.upper.value(in: unit)))
+                                      yStart: .value("Range low", shaded(inRange.lower)),
+                                      yEnd: .value("Range high", shaded(inRange.upper)))
                             .foregroundStyle(theme.range)
                         RectangleMark(xStart: .value("Start", start), xEnd: .value("End", end),
-                                      yStart: .value("Tight low", tight.lower.value(in: unit)),
-                                      yEnd: .value("Tight high", tight.upper.value(in: unit)))
+                                      yStart: .value("Tight low", shaded(tight.lower)),
+                                      yEnd: .value("Tight high", shaded(tight.upper)))
                             .foregroundStyle(theme.tight)
                         // One series per continuous segment, so a gap is never bridged.
                         ForEach(segments) { segment in
@@ -490,7 +504,15 @@ private struct GlucoseChart: View {
                                          y: .value("Glucose", s.glucose.value(in: unit)),
                                          series: .value("Series", "Observed \(segment.id)"))
                                     .foregroundStyle(theme.ink)
-                                    .lineStyle(StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+                                    .lineStyle(StrokeStyle(lineWidth: showsDots ? 1.2 : 1.8, lineCap: .round, lineJoin: .round))
+                            }
+                        }
+                        // The line gets thinner under the dots, so each reading stands out.
+                        if showsDots {
+                            ForEach(samples) { s in
+                                PointMark(x: .value("Time", s.measuredAt), y: .value("Glucose", s.glucose.value(in: unit)))
+                                    .symbolSize(14)
+                                    .foregroundStyle(theme.ink)
                             }
                         }
                         ForEach(forecast) { p in
@@ -511,14 +533,7 @@ private struct GlucoseChart: View {
                     }
                     .chartXScale(domain: start...end)
                     .chartYScale(domain: yDomain)
-                    .chartXAxis {
-                        // `.aligned` keeps the first and last labels inside the plot instead of clipping them.
-                        AxisMarks(preset: .aligned, values: .stride(by: .hour, count: hours >= 24 ? 4 : hours >= 12 ? 2 : 1)) { _ in
-                            AxisTick().foregroundStyle(theme.hair)
-                            AxisValueLabel(format: .dateTime.hour(.twoDigits(amPM: .omitted)))
-                                .foregroundStyle(theme.ink2)
-                        }
-                    }
+                    .chartXAxis { timeMarks(start: start, end: end, latest: samples.last?.measuredAt) }
                     .chartYAxis {
                         AxisMarks(position: .trailing, values: yTicks) { value in
                             AxisGridLine().foregroundStyle(theme.hair)
@@ -529,9 +544,7 @@ private struct GlucoseChart: View {
                         }
                     }
                     .chartOverlay { proxy in
-                        ChartAnnotations(proxy: proxy, unit: unit, gaps: gaps,
-                                         latest: samples.last, forecastEnd: forecast.last, forecastCut: forecastCut,
-                                         labelLane: labelLane,
+                        ChartAnnotations(proxy: proxy, unit: unit, gaps: gaps, extremes: extremes,
                                          showsGapLabels: !concise, lanesBelow: lanesBelow)
                     }
                     .frame(height: plotHeight + 24)
@@ -579,10 +592,30 @@ private struct GlucoseChart: View {
         .onChange(of: hours) { selection = nil }
     }
 
-    private func makeYDomain(samples: [GlucoseSample], forecast: [ForecastPoint], inRange: UserRange, unit: GlucoseUnit) -> ClosedRange<Double> {
-        let highest = (samples.map(\.glucose.mgdL) + forecast.map(\.glucose.mgdL) + [inRange.upper.mgdL, 250]).max() ?? 250
-        let lowest = min(40, samples.map(\.glucose.mgdL).min() ?? 40)
-        return GlucoseValue(mgdL: lowest).value(in: unit)...GlucoseValue(mgdL: highest * 1.06).value(in: unit)
+    /// Clock hours, or hours from the current reading (Settings › Live chart › Time axis).
+    @AxisContentBuilder
+    private func timeMarks(start: Date, end: Date, latest: Date?) -> some AxisContent {
+        let step = hours >= 24 ? 4 : hours >= 12 ? 2 : 1
+        // `.aligned` keeps the first and last labels inside the plot instead of clipping them.
+        if timeAxis == .relative {
+            let zero = ChartTimeAxis.zero(latest: latest, freshness: store.freshnessPolicy.classify(sourceTimestamp: latest, now: now), now: now)
+            let dates = ChartTimeAxis.hours(from: start, to: end, zero: zero, step: step).map { zero.addingTimeInterval(Double($0) * 3600) }
+            AxisMarks(preset: .aligned, values: dates) { value in
+                AxisTick().foregroundStyle(theme.hair)
+                AxisValueLabel {
+                    if let date = value.as(Date.self) {
+                        Text(ChartTimeAxis.label(hours: Int((date.timeIntervalSince(zero) / 3600).rounded())))
+                    }
+                }
+                .foregroundStyle(theme.ink2)
+            }
+        } else {
+            AxisMarks(preset: .aligned, values: .stride(by: .hour, count: step)) { _ in
+                AxisTick().foregroundStyle(theme.hair)
+                AxisValueLabel(format: .dateTime.hour(.twoDigits(amPM: .omitted)))
+                    .foregroundStyle(theme.ink2)
+            }
+        }
     }
 
     private func axisLabel(_ v: Double?, unit: GlucoseUnit) -> String {
@@ -591,9 +624,8 @@ private struct GlucoseChart: View {
     }
 
     private func summary(samples: [GlucoseSample], gaps: Int, inRange: UserRange, tight: UserRange, unit: GlucoseUnit) -> String {
-        guard let minS = samples.min(by: { $0.glucose < $1.glucose }),
-              let maxS = samples.max(by: { $0.glucose < $1.glucose }) else { return "No readings" }
-        return "\(samples.count) readings, lowest \(minS.glucose.formatted(in: unit)), highest \(maxS.glucose.formatted(in: unit)) \(unit.symbol), \(gaps) gaps. Your range \(inRange.label(in: unit)), your tight range \(tight.label(in: unit)) \(unit.symbol)."
+        guard let extremes = GlucoseExtremes(samples) else { return "No readings" }
+        return "\(samples.count) readings, lowest \(extremes.lowest.glucose.formatted(in: unit)), highest \(extremes.highest.glucose.formatted(in: unit)) \(unit.symbol), \(gaps) gaps. Your range \(inRange.label(in: unit)), your tight range \(tight.label(in: unit)) \(unit.symbol)."
     }
 }
 
@@ -619,16 +651,14 @@ private struct ChartGap: Identifiable {
     }
 }
 
-/// Hatched gaps and leader labels, drawn over the plot. At most four labels, in fixed rows, so they never overlap.
+/// Hatched gaps with their labels, and the highest and lowest values, drawn over the plot. The latest reading and the forecast have no label
+/// here: the header and the Eventual cell already state them (ADR 0006, owner feedback 2026-12-16).
 private struct ChartAnnotations: View {
     let proxy: ChartProxy
     let unit: GlucoseUnit
     let gaps: [ChartGap]
-    let latest: GlucoseSample?
-    let forecastEnd: ForecastPoint?
-    /// True when the forecast runs past the drawn part; the label then names the time of its end.
-    let forecastCut: Bool
-    let labelLane: CGFloat
+    /// Nil when Settings › Live chart › High and low values is off.
+    let extremes: GlucoseExtremes?
     /// False in concise mode: the gaps stay hatched but carry no "No data" label.
     let showsGapLabels: Bool
     /// Height of the lanes between the chart and the gap labels (treatment markers, basal panel).
@@ -636,15 +666,14 @@ private struct ChartAnnotations: View {
     @Environment(\.theme) private var theme
     @Environment(\.displayScale) private var displayScale
 
-    private struct Leader: Identifiable {
-        let id: String
+    private struct GapLabel: Identifiable {
+        let id: Date
         let text: String
         let x: CGFloat
-        /// Top of the label.
-        let labelY: CGFloat
-        /// Where the leader line ends.
+        /// Where the leader line starts: the bottom of the plot.
         let lineFrom: CGFloat
-        let lineTo: CGFloat
+        /// Top of the label, where the leader line ends.
+        let labelY: CGFloat
     }
 
     var body: some View {
@@ -652,7 +681,7 @@ private struct ChartAnnotations: View {
             if let frame = proxy.plotFrame {
                 let plot = geo[frame]
                 let hatches = gaps.compactMap { rect(for: $0, in: plot) }
-                let leaders = makeLeaders(plot: plot, height: geo.size.height)
+                let labels = makeLabels(plot: plot, height: geo.size.height)
                 ZStack(alignment: .topLeading) {
                     ForEach(hatches.indices, id: \.self) { i in
                         MissingHatch()
@@ -660,16 +689,15 @@ private struct ChartAnnotations: View {
                             .offset(x: hatches[i].minX, y: hatches[i].minY)
                     }
                     Path { p in
-                        for l in leaders {
+                        for l in labels {
                             p.move(to: CGPoint(x: l.x, y: l.lineFrom))
-                            p.addLine(to: CGPoint(x: l.x, y: l.lineTo))
+                            p.addLine(to: CGPoint(x: l.x, y: l.labelY))
                         }
                     }
                     .stroke(theme.ink, lineWidth: 1 / displayScale)
-                    // Each label sits in an overlay on a clear view of the chart's size. Labels outside the
-                    // plot (above it, or in the marker lane below) then cannot grow the ZStack, which would
-                    // shift every hatch, line and label down by the overflow.
-                    ForEach(leaders) { l in
+                    // Each label sits in an overlay on a clear view of the chart's size. Labels below the
+                    // plot then cannot grow the ZStack, which would shift every hatch, line and label.
+                    ForEach(labels) { l in
                         Color.clear.overlay(alignment: .topLeading) {
                             Text(l.text)
                                 .plateLabel()
@@ -682,12 +710,43 @@ private struct ChartAnnotations: View {
                                 .alignmentGuide(.top) { _ in -l.labelY }
                         }
                     }
+                    if let extremes {
+                        valueLabel(extremes.highest, above: true, in: plot)
+                        // A flat line has one value, so it gets one label.
+                        if extremes.lowest.glucose.formatted(in: unit) != extremes.highest.glucose.formatted(in: unit) {
+                            valueLabel(extremes.lowest, above: false, in: plot)
+                        }
+                    }
                 }
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
                 .preference(key: PlotXKey.self, value: PlotX(minX: plot.minX, width: plot.width))
             }
         }
         .accessibilityHidden(true)
+    }
+
+    /// A plain value right above or below its reading, centred on it and kept inside the plot's width.
+    @ViewBuilder
+    private func valueLabel(_ sample: GlucoseSample, above: Bool, in plot: CGRect) -> some View {
+        if let x = proxy.position(forX: sample.measuredAt),
+           let y = proxy.position(forY: sample.glucose.value(in: unit)) {
+            let offset: CGFloat = 5
+            Color.clear.overlay(alignment: .topLeading) {
+                Text(sample.glucose.formatted(in: unit))
+                    .font(.caption2.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(theme.ink)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    .alignmentGuide(.leading) { d in
+                        -min(max(plot.minX + x - d.width / 2, plot.minX), max(plot.maxX - d.width, plot.minX))
+                    }
+                    .alignmentGuide(.top) { d in
+                        -(plot.minY + y + (above ? -offset - d.height : offset))
+                    }
+            }
+        }
     }
 
     private func rect(for gap: ChartGap, in plot: CGRect) -> CGRect? {
@@ -697,35 +756,14 @@ private struct ChartAnnotations: View {
         return CGRect(x: plot.minX + lo, y: plot.minY, width: hi - lo, height: plot.height)
     }
 
-    private func point(_ date: Date, _ value: GlucoseValue, in plot: CGRect) -> CGPoint? {
-        guard let x = proxy.position(forX: date), let y = proxy.position(forY: value.value(in: unit)) else { return nil }
-        return CGPoint(x: plot.minX + x, y: plot.minY + y)
-    }
-
-    private func makeLeaders(plot: CGRect, height: CGFloat) -> [Leader] {
-        var result: [Leader] = []
-        let row1 = plot.minY - labelLane + 2
-        let row2 = plot.minY - labelLane + 20
-        if let f = forecastEnd, let p = point(f.date, f.glucose, in: plot) {
-            let text = forecastCut
-                ? "Loop forecast \(f.glucose.formatted(in: unit)) at \(f.date.formatted(date: .omitted, time: .shortened))"
-                : "Loop forecast \(f.glucose.formatted(in: unit))"
-            result.append(Leader(id: "forecast", text: text,
-                                 x: p.x, labelY: row1, lineFrom: row1 + 14, lineTo: p.y - 3))
+    /// Gap labels sit in their own lane below the others. Newest two at most.
+    private func makeLabels(plot: CGRect, height: CGFloat) -> [GapLabel] {
+        guard showsGapLabels else { return [] }
+        return gaps.suffix(2).compactMap { gap in
+            guard let r = rect(for: gap, in: plot) else { return nil }
+            return GapLabel(id: gap.start, text: "No data \(gap.minutes) min",
+                            x: r.midX, lineFrom: plot.maxY, labelY: height + lanesBelow + 6)
         }
-        if let s = latest, let p = point(s.measuredAt, s.glucose, in: plot) {
-            let time = s.measuredAt.formatted(date: .omitted, time: .shortened)
-            result.append(Leader(id: "latest", text: "Latest \(s.glucose.formatted(in: unit)) · \(s.source) \(time)",
-                                 x: p.x - 1, labelY: row2, lineFrom: row2 + 14, lineTo: p.y - 5))
-        }
-        // Gap labels sit in the marker lane below the axis. Newest two at most.
-        for gap in gaps.suffix(showsGapLabels ? 2 : 0) {
-            guard let r = rect(for: gap, in: plot) else { continue }
-            let labelY = height + lanesBelow + 6
-            result.append(Leader(id: "gap-\(gap.start.timeIntervalSince1970)", text: "No data \(gap.minutes) min",
-                                 x: r.midX, labelY: labelY, lineFrom: plot.maxY, lineTo: labelY))
-        }
-        return result
     }
 }
 
@@ -934,44 +972,67 @@ private struct LoopKeyRows: View {
         .overlay(alignment: .top) { Hairline() }
     }
 
-    private typealias Line = (value: String, detail: String)
+    /// What applies now, then a short detail beside it. VoiceOver gets the full wording, because it
+    /// cannot see the rows together.
+    private struct Line {
+        let value: String
+        var detail: String?
+        let spoken: String
+    }
+
+    private static let notReported = Line(value: "—", detail: "not reported", spoken: "not reported")
 
     private var basal: Line {
         switch BasalTimeline.state(at: now, log: store.treatments, profile: store.profile) {
         case .suspended(let since):
-            return ("Suspended", "since \(LiveFormat.time(since)), as reported by Loop")
+            return Line(value: "Suspended", detail: "since \(LiveFormat.time(since))",
+                        spoken: "Suspended since \(LiveFormat.time(since)), as reported by Loop")
         case .temp(let rate, _, let endsAt, let scheduled):
-            var detail = "temp, set by Loop · until \(LiveFormat.time(endsAt))"
-            if let scheduled { detail += " · scheduled \(LiveFormat.rate(scheduled))" }
-            return ("\(LiveFormat.rate(rate)) U/h", detail)
+            let value = "\(LiveFormat.rate(rate)) U/h"
+            let plan = scheduled.map { "scheduled \(LiveFormat.rate($0))" }
+            return Line(value: value,
+                        detail: ["until \(LiveFormat.shortTime(endsAt))", plan].compactMap { $0 }.joined(separator: " · "),
+                        spoken: ["\(value), temp, set by Loop", "until \(LiveFormat.time(endsAt))", plan].compactMap { $0 }.joined(separator: ", "))
         case .scheduled(let rate, _):
-            return ("\(LiveFormat.rate(rate)) U/h", "scheduled · no temp basal running")
+            let value = "\(LiveFormat.rate(rate)) U/h"
+            return Line(value: value, detail: "scheduled", spoken: "\(value), scheduled, no temp basal running")
         case .unknown:
-            if let rate = store.deviceStatus?.tempBasalUnitsPerHour {
-                return ("\(LiveFormat.rate(rate)) U/h", "temp, from Loop status · schedule not reported")
-            }
-            return ("—", "not reported")
+            guard let rate = store.deviceStatus?.tempBasalUnitsPerHour else { return Self.notReported }
+            let value = "\(LiveFormat.rate(rate)) U/h"
+            return Line(value: value, detail: "temp · schedule not reported",
+                        spoken: "\(value), temp, from Loop status, schedule not reported")
         }
     }
 
     private var target: Line {
         let unit = store.unit
         switch LoopTarget.at(now, log: store.treatments, profile: store.profile) {
-        case .override(let name, let range, let endsAt, let scheduled):
-            var detail = "override\(name.map { " \($0)" } ?? "") · \(endsAt.map { "until \(LiveFormat.time($0))" } ?? "no end set")"
-            if let scheduled { detail += " · profile \(scheduled.label(in: unit))" }
-            return (range.map { "\($0.label(in: unit)) \(unit.symbol)" } ?? "range not reported", detail)
+        case .override(let name, let range, _, let scheduled):
+            // The Profile row names the override and says when it ends.
+            let value = range.map { "\($0.label(in: unit)) \(unit.symbol)" }
+            let plan = scheduled.map { "scheduled \($0.label(in: unit))" }
+            return Line(value: value ?? "—",
+                        detail: [value == nil ? "not reported" : nil, plan ?? "override"].compactMap { $0 }.joined(separator: " · "),
+                        spoken: [value ?? "range not reported", "override\(name.map { " \($0)" } ?? "")", plan].compactMap { $0 }.joined(separator: ", "))
         case .profile(let range, _):
-            return ("\(range.label(in: unit)) \(unit.symbol)", "from the profile · not your range")
+            let value = "\(range.label(in: unit)) \(unit.symbol)"
+            return Line(value: value, detail: "scheduled", spoken: "\(value), scheduled, from the profile")
         case .unknown:
-            return ("—", "not reported")
+            return Self.notReported
         }
     }
 
+    /// The profile by name alone. A Nightscout profile has no end time: what ends is an override, so a
+    /// running override takes the row and says when.
     private var profile: Line {
-        guard let p = store.profile else { return ("—", "not reported") }
-        let since = p.startAt.map { "active since \($0.formatted(date: .abbreviated, time: .omitted))" } ?? "start not reported"
-        return (p.name, since + " · as uploaded by Loop")
+        if case .override(let name, _, let endsAt, _) = LoopTarget.at(now, log: store.treatments, profile: store.profile) {
+            let end = endsAt.map { "until \(LiveFormat.time($0))" } ?? "no end set"
+            let over = store.profile.map { ", over profile \($0.name)" } ?? ""
+            return Line(value: name ?? "Override", detail: name == nil ? end : "override · \(end)",
+                        spoken: "\(name.map { "\($0), override" } ?? "Override"), \(end)\(over)")
+        }
+        guard let p = store.profile else { return Self.notReported }
+        return Line(value: p.name, spoken: p.name)
     }
 
     @ViewBuilder
@@ -979,12 +1040,21 @@ private struct LoopKeyRows: View {
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 3))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10))
+        let value = Text(line.value).font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(theme.ink)
+        let detail = line.detail.map { Text($0).font(.footnote).monospacedDigit().foregroundStyle(theme.ink2) }
         layout {
             Text(label).plateLabel()
                 .frame(minWidth: dynamicTypeSize.isAccessibilitySize ? nil : 92, alignment: .leading)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(line.value).font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(theme.ink)
-                Text(line.detail).font(.footnote).foregroundStyle(theme.ink2)
+            // One line. Larger text or a long name puts the detail below instead of cutting it off.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    value.fixedSize()
+                    detail?.fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    value
+                    detail
+                }
             }
             Spacer(minLength: 0)
         }
@@ -992,7 +1062,7 @@ private struct LoopKeyRows: View {
         .overlay(alignment: .bottom) { Hairline() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
-        .accessibilityValue("\(line.value), \(line.detail)")
+        .accessibilityValue(line.spoken)
         .accessibilityIdentifier(id)
     }
 }

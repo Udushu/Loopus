@@ -34,7 +34,8 @@ final class DemoScreenshotTests: XCTestCase {
         let app = launch([])
         XCTAssertTrue(app.descendants(matching: .any)["demoBadge"].firstMatch.waitForExistence(timeout: 10))
         XCTAssertTrue(app.descendants(matching: .any)["currentGlucose"].firstMatch.exists)
-        XCTAssertTrue(app.descendants(matching: .any)["freshness"].firstMatch.exists)
+        // A current reading needs no freshness line; testStaleReadingHasNoTrend checks that it returns.
+        XCTAssertFalse(app.descendants(matching: .any)["freshness"].firstMatch.exists)
         // Concise chart is off by default, so the legend shows. There is no refresh button (ADR 0006).
         XCTAssertTrue(app.descendants(matching: .any)["chartLegend"].firstMatch.exists)
         XCTAssertFalse(app.descendants(matching: .any)["refreshButton"].firstMatch.exists)
@@ -75,8 +76,49 @@ final class DemoScreenshotTests: XCTestCase {
         }
         let app = launch(["-UITestLightMode"])
         try openTab("Settings", in: app)
-        XCTAssertTrue(app.descendants(matching: .any)["conciseChartToggle"].firstMatch.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.descendants(matching: .any)["unitPicker"].firstMatch.waitForExistence(timeout: 20))
+        // The form only holds rows near the screen, so look for them before and after scrolling.
+        let rows = ["chartScalePicker", "chartTimePicker", "readingDotsToggle", "highLowValuesToggle", "conciseChartToggle"]
+        func visibleRows() -> Set<String> {
+            Set(rows.filter { app.descendants(matching: .any)[$0].firstMatch.exists })
+        }
+        var seen = visibleRows()
+        scrollTo(app.descendants(matching: .any)["conciseChartToggle"].firstMatch, in: app)
+        seen.formUnion(visibleRows())
+        XCTAssertEqual(seen, Set(rows))
         attach(app, name: "settings-concise-chart")
+    }
+
+    /// Each chart scale with a high and a low reading. The setting comes from the launch arguments
+    /// (`-chartScale`), so nothing is saved.
+    @MainActor
+    func testChartScales() throws {
+        for scale in ["upTo16", "upTo22"] {
+            for scenario in ["high", "low"] {
+                let app = launch(["-UITestLightMode", "-UITestScenario", scenario, "-chartScale", scale])
+                try openTab("Live", in: app)
+                XCTAssertTrue(app.descendants(matching: .any)["glucoseChart"].firstMatch.waitForExistence(timeout: 10))
+                sleep(1)
+                attach(app, name: "live-scale-\(scale)-\(scenario)")
+                app.terminate()
+            }
+        }
+    }
+
+    /// Relative time in every window, and on a stale reading. From the launch arguments, so nothing is saved.
+    @MainActor
+    func testRelativeTimeAxis() throws {
+        for scenario in ["fresh", "stale"] {
+            let app = launch(["-UITestLightMode", "-UITestScenario", scenario, "-chartTime", "relative"])
+            try openTab("Live", in: app)
+            XCTAssertTrue(app.descendants(matching: .any)["glucoseChart"].firstMatch.waitForExistence(timeout: 10))
+            for window in ["3 h", "6 h", "12 h", "24 h"] {
+                app.buttons[window].firstMatch.tap()
+                sleep(1)
+                attach(app, name: "live-relative-\(scenario)-\(window.replacingOccurrences(of: " ", with: ""))")
+            }
+            app.terminate()
+        }
     }
 
     /// Basal panel and the Basal, Loop target and Profile rows (ADR 0006, PR C). Synthetic profile.
@@ -103,7 +145,11 @@ final class DemoScreenshotTests: XCTestCase {
                 XCTAssertTrue(target.contains("from the profile"), target)
             }
             let profile = (app.descendants(matching: .any)["profileRow"].firstMatch.value as? String) ?? ""
-            XCTAssertTrue(profile.contains("Synthetic"), profile)
+            if scenario == "low" {
+                XCTAssertTrue(profile.contains("Exercise, override, until"), profile)
+            } else {
+                XCTAssertEqual(profile, "Synthetic")
+            }
             attach(app, name: "\(appearance)-live-basal-target-\(scenario)")
             app.terminate()
         }
@@ -573,9 +619,11 @@ final class DemoScreenshotTests: XCTestCase {
     func testSettingsRefreshAndConnect() throws {
         let app = launch(["-UITestLightMode"])
         try openTab("Settings", in: app)
-        let picker = app.descendants(matching: .any)["pollingPicker"].firstMatch
-        XCTAssertTrue(picker.waitForExistence(timeout: 20))
-        XCTAssertTrue(app.descendants(matching: .any)["warningStepper"].firstMatch.exists)
+        XCTAssertTrue(app.descendants(matching: .any)["unitPicker"].firstMatch.waitForExistence(timeout: 20))
+        let stepper = app.descendants(matching: .any)["warningStepper"].firstMatch
+        scrollTo(stepper, in: app)
+        XCTAssertTrue(stepper.exists)
+        XCTAssertTrue(app.descendants(matching: .any)["pollingPicker"].firstMatch.exists)
         attach(app, name: "settings-refresh")
         let connect = app.descendants(matching: .any)["connectRow"].firstMatch
         var swipes = 0

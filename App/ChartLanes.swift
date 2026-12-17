@@ -61,6 +61,11 @@ enum LiveFormat {
 
     static func time(_ d: Date) -> String { d.formatted(date: .omitted, time: .shortened) }
 
+    /// Without AM or PM, for a time that is always near, such as the end of a temp basal.
+    static func shortTime(_ d: Date) -> String {
+        d.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)).minute())
+    }
+
     static func duration(minutes m: Double) -> String {
         let total = Int(m.rounded())
         let h = total / 60, mm = total % 60
