@@ -117,9 +117,9 @@ enum AtlasLens: String, CaseIterable, Identifiable {
             let unknownText = unknown > 0 ? " For \(unknown) the night is not known." : ""
             return "Triangles: \(shown) of \(entries.count) days were followed by a low between 00:00 and 06:00." + unknownText
         case .weekends:
-            return "Dark marks: \(shown) of \(entries.count) days are a Saturday or Sunday."
+            return "Large marks: \(shown) of \(entries.count) days are a Saturday or Sunday."
         case .recent:
-            return "Dark marks: the last \(shown) compared days."
+            return "Large marks: the last \(shown) compared days."
         }
     }
 }
