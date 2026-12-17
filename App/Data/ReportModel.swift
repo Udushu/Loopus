@@ -19,6 +19,8 @@ struct ReportResult: Sendable {
     let agp: AGP
     let hourly: HourlyDistribution
     let split: WeekdayWeekendSplit
+    /// Time in range for each whole local day (ADR 0015). A preset of N days gives today and the N − 1 days before.
+    let daily: DailyRange
     /// Daily overlays, newest last. At most `ReportModel.overlayDayLimit` days, so the chart stays fast.
     let traces: [DailyTrace]
     let tracesTruncated: Bool
@@ -49,7 +51,7 @@ final class ReportModel {
         let timeZone: String
         let revision: Date?
         let isSynthetic: Bool
-        let versions = [GlucoseReport.metricVersion, AGP.metricVersion, GlucoseTimeline.policyVersion]
+        let versions = [GlucoseReport.metricVersion, AGP.metricVersion, DailyRange.metricVersion, GlucoseTimeline.policyVersion]
     }
 
     /// Recomputes when the key changed. A preset window ends at the time it is computed.
@@ -116,14 +118,27 @@ final class ReportModel {
         }
     }
 
+    /// Whole local days for the daily figures. A custom window already is.
+    nonisolated static func dailyInterval(for selection: ReportSelection, now: Date, calendar: Calendar) -> HalfOpenDateInterval {
+        switch selection {
+        case .preset(let p): ReportWindow.wholeDays(p.days, now: now, calendar: calendar)
+        case .custom: interval(for: selection, now: now, calendar: calendar)
+        }
+    }
+
     nonisolated static func compute(selection: ReportSelection, loader: ReportLoader, inRange: UserRange,
                                     tightRange: UserRange, timeZone: TimeZone, now: Date) throws -> ReportResult {
         let calendar = Self.calendar(timeZone)
         let interval = Self.interval(for: selection, now: now, calendar: calendar)
         let previousInterval = ReportWindow.previous(interval)
-        // One read covers both windows, with a gap length either side for clipping.
         let fetch = ReportWindow.fetchInterval(for: HalfOpenDateInterval(start: previousInterval.start, end: interval.end)!)
-        let samples = try loader.glucose(fetch)
+        let dailyInterval = Self.dailyInterval(for: selection, now: now, calendar: calendar)
+        let dailyFetch = DailyRange.fetchInterval(for: dailyInterval, calendar: calendar)
+        // One read covers both windows, with a gap length either side for clipping, and the daily figures.
+        let allSamples = try loader.glucose(HalfOpenDateInterval(start: min(fetch.start, dailyFetch.start),
+                                                                 end: max(fetch.end, dailyFetch.end))!)
+        // Days read only for the running figure must not change the count of repeated readings.
+        let samples = allSamples.filter { fetch.contains($0.measuredAt) }
         try Task.checkCancellation()
 
         let timeline = GlucoseTimeline(samples: samples, interval: interval)
@@ -136,13 +151,15 @@ final class ReportModel {
         let hourly = HourlyDistribution(timeline: timeline, calendar: calendar)
         let split = WeekdayWeekendSplit(timeline: timeline, calendar: calendar, inRange: inRange, tightRange: tightRange)
         try Task.checkCancellation()
+        let daily = DailyRange(samples: allSamples, interval: dailyInterval, calendar: calendar, inRange: inRange, tightRange: tightRange)
+        try Task.checkCancellation()
         let days = ReportWindow.localDays(in: interval, calendar: calendar)
         let shownDays = days.suffix(overlayDayLimit)
         let overlayStart = shownDays.first?.start ?? interval.start
         let traces = DailyTrace.traces(
             timeline.restricted(to: [HalfOpenDateInterval(start: overlayStart, end: interval.end)!]), calendar: calendar)
         return ReportResult(interval: interval, timeZone: timeZone, report: report, previous: previous, agp: agp,
-                            hourly: hourly, split: split, traces: traces, tracesTruncated: days.count > shownDays.count,
+                            hourly: hourly, split: split, daily: daily, traces: traces, tracesTruncated: days.count > shownDays.count,
                             isSynthetic: loader.isSynthetic)
     }
 

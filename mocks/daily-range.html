@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<!-- Loopus "Each day" mock-up. THROWAWAY PROTOTYPE. All values are SYNTHETIC. They do not come from a real person. -->
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loopus, time in range each day: mock-up</title>
+<style>
+  /* ===== Tokens: light (fog) ===== */
+  :root, [data-theme="light"] {
+    --ground: #EEF0EC;      /* screen background */
+    --plate: #F7F8F5;       /* grouped rows, sheets */
+    --ink: #1B2629;         /* wolf ink: primary text, observed line */
+    --ink-2: #55625D;       /* secondary text */
+    --hair: #C6CDC7;        /* one-pixel rules */
+    --range: #DCE3DB;       /* your in range */
+    --tight: #C2CFC3;       /* your tight range */
+    --sage: #4F7559;        /* tint from the logo ring, muted */
+    --sage-soft: #7F9C86;
+    --low: #8E4A3E;   --low-wash: #EAD5CE;
+    --high: #7A6230;  --high-wash: #ECE3CC;
+    --tabbar: rgba(238, 240, 236, 0.82);
+    --board: #DCDFDA;
+    color-scheme: light;
+  }
+  /* ===== Tokens: dark (night forest) ===== */
+  [data-theme="dark"] {
+    --ground: #0D1315;
+    --plate: #151D20;
+    --ink: #E3E8E4;
+    --ink-2: #9AA6A0;
+    --hair: #2A3538;
+    --range: #16211D;
+    --tight: #25392E;
+    --sage: #93B79D;
+    --sage-soft: #5F7F68;
+    --low: #D69384;   --low-wash: #3A2521;
+    --high: #CDB17A;  --high-wash: #352E20;
+    --tabbar: rgba(13, 19, 21, 0.82);
+    --board: #050809;
+    color-scheme: dark;
+  }
+  :root {
+    --font: -apple-system, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    --font-display: -apple-system, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --fs-cap: 0.6875rem;   /* 11 pt plate label */
+    --fs-foot: 0.8125rem;  /* 13 pt footnote */
+    --fs-sub: 0.9375rem;   /* 15 pt subheadline */
+    --fs-body: 1.0625rem;  /* 17 pt body */
+    --fs-title: 1.375rem;  /* 22 pt title 2 */
+    --fs-large: 2.125rem;  /* 34 pt large title */
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: var(--board); color: var(--ink); line-height: 1.35; -webkit-font-smoothing: antialiased; }
+  ::selection { background: var(--ink); color: var(--ground); }
+  :focus-visible { outline: 2px solid var(--sage); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  @media (prefers-reduced-motion: no-preference) { .phone { transition: background-color .25s ease-out, color .25s ease-out; } }
+
+  /* ===== Review chrome ===== */
+  .review-bar { position: sticky; top: 0; z-index: 5; background: var(--ink); color: var(--ground); }
+  .review-bar .inner { max-width: 1400px; margin: 0 auto; padding: .5rem 1.5rem; display: flex; gap: .75rem 1.25rem; align-items: center; flex-wrap: wrap; font-size: var(--fs-sub); }
+  .review-bar strong { font-weight: 600; letter-spacing: -.01em; }
+  .review-bar button, .theme-switch label { min-height: 40px; padding: 0 .9rem; border-radius: 9px; border: 1px solid color-mix(in srgb, var(--ground) 45%, transparent); background: transparent; color: inherit; font: inherit; cursor: pointer; display: inline-flex; align-items: center; }
+  .theme-switch { display: inline-flex; gap: 0; border-radius: 10px; overflow: hidden; }
+  .theme-switch input { position: absolute; opacity: 0; pointer-events: none; }
+  .theme-switch label { border-radius: 0; margin-left: -1px; }
+  .theme-switch label:first-of-type { border-radius: 9px 0 0 9px; margin-left: 0; }
+  .theme-switch label:last-of-type { border-radius: 0 9px 9px 0; }
+  .theme-switch input:checked + label { background: var(--ground); color: var(--ink); }
+  .theme-switch input:focus-visible + label { outline: 2px solid var(--sage); outline-offset: 2px; }
+  .page-head { max-width: 1400px; margin: 0 auto; padding: 2.5rem 1.5rem 1rem; display: grid; grid-template-columns: auto 1fr; gap: 1.25rem; align-items: start; }
+  .page-head img { width: 64px; height: 64px; border-radius: 14px; }
+  .page-head h1 { font-family: var(--font-display); font-size: 1.75rem; font-weight: 600; letter-spacing: -.02em; }
+  .page-head p { color: var(--ink-2); max-width: 70ch; margin-top: .4rem; font-size: var(--fs-sub); }
+  .board { max-width: 1400px; margin: 0 auto; padding: 1rem 1.5rem 4rem; display: flex; flex-wrap: wrap; gap: 3rem 2rem; }
+  figure.screen { width: 400px; display: flex; flex-direction: column; gap: .75rem; }
+  figure.screen > header { min-height: 6.25rem; }
+  figure.screen > header h2 { font-size: var(--fs-body); font-weight: 600; letter-spacing: -.01em; }
+  figure.screen > header p { font-size: var(--fs-foot); color: var(--ink-2); margin-top: .15rem; }
+  .req { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .4rem; }
+  .req span { font-size: var(--fs-cap); letter-spacing: .04em; border: 1px solid var(--hair); border-radius: 999px; padding: 0 .5rem; color: var(--ink-2); }
+  .review { border: 1px solid var(--hair); border-radius: 12px; padding: .75rem; display: grid; gap: .5rem; background: color-mix(in srgb, var(--ground) 60%, transparent); }
+  .review fieldset { border: 0; display: flex; gap: .5rem; }
+  .review legend { font-size: var(--fs-foot); font-weight: 600; margin-bottom: .35rem; }
+  .review label.choice { flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: .4rem; border: 1px solid var(--hair); border-radius: 10px; cursor: pointer; font-size: var(--fs-foot); }
+  .review label.choice:has(input:checked) { background: var(--ink); color: var(--ground); border-color: var(--ink); }
+  .review input[type=radio] { accent-color: var(--sage); }
+  .review textarea { width: 100%; min-height: 60px; font: inherit; font-size: var(--fs-foot); padding: .5rem; border: 1px solid var(--hair); border-radius: 8px; resize: vertical; background: var(--plate); color: var(--ink); }
+
+  /* ===== Phone ===== */
+  .phone { width: 400px; min-height: 860px; border: 10px solid #101415; border-radius: 56px; background: var(--ground); color: var(--ink); overflow: hidden; display: flex; flex-direction: column; position: relative; font-size: var(--fs-body); }
+  .statusbar { height: 50px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 6px 30px 0; font-size: var(--fs-sub); font-weight: 600; }
+  .statusbar .island { width: 112px; height: 32px; border-radius: 20px; background: #101415; }
+  .statusbar .i { width: 46px; height: 14px; }
+  .navbar { flex: none; padding: 0 12px 4px 20px; }
+  .toolbar { min-height: 44px; display: flex; justify-content: flex-end; align-items: center; gap: 4px; }
+  .navbar h3 { font-family: var(--font-display); font-size: var(--fs-large); font-weight: 700; letter-spacing: -.025em; line-height: 1.1; }
+  .navbtn { min-width: 44px; min-height: 44px; display: grid; place-items: center; font-size: 1.375rem; color: var(--sage); }
+  .navbtn.text { font-size: var(--fs-body); padding: 0 8px; }
+  .content { flex: 1; padding: 0 20px 24px; display: flex; flex-direction: column; gap: 18px; }
+  .tabbar { flex: none; position: sticky; bottom: 0; height: 84px; border-top: 1px solid var(--hair); display: grid; grid-template-columns: repeat(5, 1fr); padding: 7px 4px 28px; background: var(--tabbar); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4); }
+  .tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10px; font-weight: 500; color: var(--ink-2); min-height: 44px; }
+  .tab .i { font-size: 25px; stroke-width: 1.6; }
+  .tab.on { color: var(--sage); }
+  .tab.on .i { stroke-width: 2.2; }
+
+  /* ===== Field-guide components ===== */
+  .i { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.14em; }
+  .cap { font-size: var(--fs-cap); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+  .muted { color: var(--ink-2); }
+  .foot { font-size: var(--fs-foot); color: var(--ink-2); }
+  .num { font-variant-numeric: tabular-nums; }
+  .rule { border-top: 1px solid var(--hair); }
+  .section-title { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 8px; border-bottom: 1px solid var(--hair); }
+  .section-title h4 { font-size: var(--fs-sub); font-weight: 600; letter-spacing: -.01em; }
+
+  .reading { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 8px; }
+  .numeral { font-family: var(--font-display); font-size: 6rem; font-weight: 200; letter-spacing: -.045em; line-height: .86; font-variant-numeric: tabular-nums; }
+  .numeral .unit { font-family: var(--font); font-size: var(--fs-body); font-weight: 400; letter-spacing: 0; color: var(--ink-2); margin-left: 8px; }
+  .numeral.stale { color: var(--ink-2); }
+  .numeral .struck { text-decoration: line-through; text-decoration-thickness: 2px; }
+  .ring { width: 68px; height: 68px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--fs-sub); color: var(--ink-2); margin-top: 10px; }
+  .meta b { color: var(--ink); font-weight: 600; }
+  .status-line { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: var(--fs-foot); color: var(--ink-2); align-items: center; }
+  .status-line .i { color: var(--sage); }
+  .status-line.warn .i { color: var(--high); }
+
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: color-mix(in srgb, var(--ink) 7%, transparent); border-radius: 9px; padding: 2px; }
+  .seg span { min-height: 32px; padding: 0 6px; display: grid; place-items: center; font-size: var(--fs-foot); font-weight: 500; border-radius: 7px; color: var(--ink); }
+  .seg span.on { background: var(--plate); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 .5px var(--hair); }
+
+  .strip { display: grid; grid-template-columns: repeat(var(--cols, 4), 1fr); border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
+  .strip > div { padding: 11px 0 11px 12px; }
+  .strip > div:first-child { padding-left: 0; }
+  .strip > div + div { border-left: 1px solid var(--hair); }
+  .strip .v { font-size: var(--fs-title); font-weight: 400; letter-spacing: -.01em; margin-top: 4px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .strip .v small { font-size: var(--fs-foot); color: var(--ink-2); margin-left: 2px; }
+  .strip .n { font-size: var(--fs-cap); color: var(--ink-2); margin-top: 3px; }
+  .strip .v.dim { color: var(--ink-2); }
+
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 11px; font-size: var(--fs-cap); color: var(--ink-2); margin-top: 6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .sw { width: 16px; height: 10px; display: inline-block; border: 1px solid var(--hair); }
+
+  .note { border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); padding: 10px 0; display: grid; grid-template-columns: auto 1fr; gap: 10px; font-size: var(--fs-foot); }
+  .note b { display: block; font-size: var(--fs-sub); font-weight: 600; }
+  .note > .i { font-size: 20px; margin-top: 1px; color: var(--high); }
+  .note.error > .i { color: var(--low); }
+
+  /* grouped lists (iOS inset grouped, Field guide surface) */
+  .content.grouped { gap: 0; }
+  .group-title { font-size: var(--fs-cap); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); padding: 22px 16px 7px; }
+  .group { background: var(--plate); border-radius: 12px; border: 1px solid color-mix(in srgb, var(--hair) 60%, transparent); }
+  .row { min-height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; font-size: var(--fs-sub); }
+  .row + .row { border-top: 1px solid var(--hair); }
+  .row .val { color: var(--ink-2); text-align: right; display: inline-flex; align-items: center; gap: 4px; }
+  .row .chev { color: var(--ink-2); opacity: .55; font-size: 1rem; stroke-width: 2.5; }
+  .row.action { justify-content: center; color: var(--sage); font-weight: 600; }
+  .row.danger { justify-content: center; color: var(--low); font-weight: 600; }
+  .row .lead { display: inline-flex; align-items: center; gap: 12px; }
+  .row .lead img { width: 30px; height: 30px; border-radius: 7px; }
+  .group-foot { font-size: var(--fs-foot); color: var(--ink-2); padding: 7px 16px 0; display: flex; gap: 6px; align-items: baseline; }
+  .group-foot .i { color: var(--sage); }
+  /* palette picker */
+  .row.pal { width: 100%; background: none; border: 0; border-radius: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; justify-content: flex-start; gap: 14px; padding: 10px 16px; }
+  .group > .row.pal:first-child { border-radius: 12px 12px 0 0; }
+  .group > .row.pal:last-child { border-radius: 0 0 12px 12px; }
+  .row.pal + .row.pal { border-top: 1px solid var(--hair); }
+  .row.pal:focus-visible { outline: 2px solid var(--sage); outline-offset: -2px; }
+  .row.pal .name { display: grid; gap: 1px; flex: 1; }
+  .row.pal .name small { font-size: var(--fs-foot); color: var(--ink-2); }
+  .row.pal .tick { color: var(--sage); font-size: 1.25rem; stroke-width: 2.4; visibility: hidden; }
+  .row.pal[aria-checked="true"] .tick { visibility: visible; }
+  .swatch { flex: none; width: 46px; height: 30px; border-radius: 8px; display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; box-shadow: 0 0 0 1px var(--hair); }
+  .swatch span { display: grid; place-items: center; }
+  .swatch i { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 3px var(--ring); }
+  .val .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--sage); margin-right: 6px; vertical-align: -1px; }
+  .specimen { margin-top: 6px; }
+  .specimen svg { display: block; width: 100%; height: auto; }
+  .review-bar select { min-height: 40px; padding: 0 .6rem; border-radius: 9px; border: 1px solid color-mix(in srgb, var(--ground) 45%, transparent); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  .review-bar select option { color: #1B2629; background: #F7F8F5; }
+  .review-bar .pal-pick { display: inline-flex; align-items: center; gap: .5rem; }
+  .toggle { width: 51px; height: 31px; border-radius: 16px; background: var(--sage); position: relative; flex: none; }
+  .toggle::after { content: ""; position: absolute; right: 2px; top: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.2); }
+  .toggle.off { background: color-mix(in srgb, var(--ink) 14%, transparent); }
+  .toggle.off::after { right: auto; left: 2px; }
+
+  table.t { width: 100%; border-collapse: collapse; font-size: var(--fs-foot); font-variant-numeric: tabular-nums; }
+  table.t th, table.t td { padding: 8px 4px; text-align: right; border-bottom: 1px solid var(--hair); }
+  table.t th:first-child, table.t td:first-child { text-align: left; padding-left: 0; }
+  table.t th:last-child, table.t td:last-child { padding-right: 0; }
+  table.t th { font-size: var(--fs-cap); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+  table.t td .i { color: var(--high); font-size: .9em; }
+
+  /* standard bands: wash + engraved hatching, never colour alone */
+  .b-vlow { background: repeating-linear-gradient(45deg, var(--low) 0 1px, transparent 1px 3px), repeating-linear-gradient(-45deg, var(--low) 0 1px, var(--low-wash) 1px 3px); }
+  .b-low { background: repeating-linear-gradient(45deg, var(--low) 0 1px, var(--low-wash) 1px 4px); }
+  .b-in { background: var(--range); }
+  .b-high { background: repeating-linear-gradient(-45deg, var(--high) 0 1px, var(--high-wash) 1px 4px); }
+  .b-vhigh { background: repeating-linear-gradient(45deg, var(--high) 0 1px, transparent 1px 3px), repeating-linear-gradient(-45deg, var(--high) 0 1px, var(--high-wash) 1px 3px); }
+  .bandbar { display: flex; height: 26px; border: 1px solid var(--ink); }
+  .bandbar div + div { border-left: 1px solid var(--ink); }
+  .bandrow { display: grid; grid-template-columns: 16px 1fr auto 64px; gap: 10px; align-items: center; font-size: var(--fs-sub); padding: 8px 0; border-bottom: 1px solid var(--hair); }
+  .bandrow .sw { width: 16px; height: 16px; border-color: var(--ink-2); }
+  .bandrow .pct { font-variant-numeric: tabular-nums; font-weight: 500; }
+  .bandrow .dur { font-size: var(--fs-foot); color: var(--ink-2); text-align: right; font-variant-numeric: tabular-nums; }
+  .bandrow.key .pct { font-weight: 700; }
+
+  .bignum { font-family: var(--font-display); font-size: 3.5rem; font-weight: 200; letter-spacing: -.04em; line-height: .95; font-variant-numeric: tabular-nums; }
+  .bignum small { font-family: var(--font); font-size: var(--fs-sub); font-weight: 400; letter-spacing: 0; color: var(--ink-2); margin-left: 6px; }
+
+  /* insulin day tiles: whole cells */
+  .days { display: grid; grid-template-columns: repeat(7, 1fr); border-top: 1px solid var(--hair); border-left: 1px solid var(--hair); }
+  .day { border-right: 1px solid var(--hair); border-bottom: 1px solid var(--hair); padding: 6px 5px 7px; display: flex; flex-direction: column; gap: 4px; min-height: 76px; }
+  .day .d { font-size: 10px; color: var(--ink-2); font-weight: 600; letter-spacing: .04em; }
+  .day .tot { font-size: var(--fs-sub); font-variant-numeric: tabular-nums; font-weight: 500; }
+  .day .split { margin-top: auto; height: 22px; display: flex; flex-direction: column-reverse; border: 1px solid var(--ink-2); }
+  .day.partial .split { border-style: dashed; }
+  .day.partial .tot { color: var(--ink-2); }
+  .day.today { background: color-mix(in srgb, var(--sage) 8%, transparent); }
+  .f-basal { background: var(--ink); }
+  .f-auto { background: repeating-linear-gradient(90deg, var(--ink-2) 0 1px, transparent 1px 3px); }
+  .f-manual { background: var(--plate); }
+  .f-unknown { background: repeating-linear-gradient(45deg, var(--low) 0 1px, transparent 1px 3px); }
+
+  .meal { padding: 10px 0; border-bottom: 1px solid var(--hair); display: grid; gap: 3px; }
+  .meal-head { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--fs-sub); font-weight: 600; }
+  .meal-head .chev { color: var(--ink-2); opacity: .55; stroke-width: 2.5; }
+  .flag { justify-self: start; display: inline-flex; gap: 5px; align-items: center; font-size: var(--fs-cap); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--high); border: 1px solid currentColor; padding: 1px 7px; border-radius: 4px; }
+
+  .launch { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 28px; gap: 20px; }
+  .launch img { width: 112px; height: 112px; border-radius: 26px; box-shadow: 0 12px 32px rgba(0,0,0,.14), 0 0 0 1px var(--hair); }
+  .wordmark { font-family: var(--font-display); font-size: 2.5rem; font-weight: 200; letter-spacing: -.03em; }
+  .btn { min-height: 50px; width: 100%; display: grid; place-items: center; border-radius: 12px; font-weight: 600; font-size: var(--fs-body); }
+  .btn.primary { background: var(--ink); color: var(--ground); }
+  .btn.secondary { border: 1px solid var(--ink); color: var(--ink); }
+
+  .sheet-wrap { flex: 1; margin-top: 8px; background: var(--ground); border-radius: 14px 14px 0 0; display: flex; flex-direction: column; }
+  .sheet-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 10px 16px; font-size: var(--fs-body); }
+  .sheet-bar .l { color: var(--sage); }
+  .sheet-bar .r { color: var(--ink-2); text-align: right; }
+  .grab { width: 36px; height: 5px; border-radius: 3px; background: var(--hair); margin: 6px auto 0; }
+
+  @media (max-width: 480px) {
+    .board { padding: 1rem .75rem 3rem; }
+    figure.screen { width: 100%; }
+    figure.screen > header { min-height: 0; }
+    .phone { zoom: .86; }
+    .review-bar { position: static; }
+    .page-head { grid-template-columns: 1fr; }
+  }
+
+  /* ===== This mock ===== */
+  .phone button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: inherit; }
+  .seg button { min-height: 32px; font-size: var(--fs-foot); font-weight: 500; border-radius: 7px; text-align: center; }
+  .seg button[aria-pressed=true] { background: var(--plate); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 .5px var(--hair); }
+  .demo { margin-top: 6px; align-self: flex-start; font-size: var(--fs-cap); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); border: 1px solid var(--hair); border-radius: 4px; padding: 3px 7px; }
+  .plot { display: block; width: 340px; height: auto; margin-top: 10px; touch-action: pan-y; }
+  .plot text { font-size: 10.5px; fill: var(--ink-2); font-family: var(--font); font-variant-numeric: tabular-nums; }
+  .plot .val { fill: var(--ink); font-size: 11px; font-weight: 600; }
+  .plot .today { fill: var(--ink); font-weight: 600; }
+  .plot .hit { fill: transparent; cursor: pointer; }
+  .plot .hit:focus-visible { outline: none; stroke: var(--sage); stroke-width: 2; }
+  .lg { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--fs-foot); color: var(--ink-2); margin-top: 8px; }
+  .lg span { display: inline-flex; gap: 6px; align-items: center; }
+  .dayhead { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+  .dayhead b { font-size: var(--fs-body); font-weight: 600; }
+  .dayhead button { width: 44px; height: 44px; display: grid; place-items: center; color: var(--sage); }
+  .dayhead button:disabled { opacity: .3; cursor: default; }
+  .dayhead .prev svg { transform: rotate(180deg); }
+  .daybig { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+  .daybig .v { font-family: var(--font-display); font-size: 2.75rem; font-weight: 200; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .thin { height: 14px; flex: 1; }
+  .drow { display: grid; grid-template-columns: 58px 1fr 54px; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--hair); font-size: var(--fs-foot); font-variant-numeric: tabular-nums; }
+  .drow .p { text-align: right; font-size: var(--fs-sub); font-weight: 600; }
+  .drow .p.weak { font-weight: 400; color: var(--ink-2); }
+  .drow small { grid-column: 2 / 4; color: var(--ink-2); font-size: var(--fs-foot); margin-top: -5px; }
+  .wk { display: flex; justify-content: space-between; align-items: baseline; padding: 18px 0 7px; border-bottom: 1px solid var(--hair); }
+  .wk b { font-size: var(--fs-sub); }
+  .void { height: 14px; background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--ink-2) 35%, transparent) 0 1px, transparent 1px 4px); }
+  .rowbtn { width: 100%; }
+  .inl { height: 44px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 12px; font-size: var(--fs-body); }
+  .inl .back { color: var(--sage); display: inline-flex; align-items: center; gap: 2px; min-height: 44px; }
+  .inl .back svg { transform: rotate(180deg); }
+  .inl b { font-weight: 600; }
+  .new { outline: 1.5px dashed var(--sage); outline-offset: 8px; border-radius: 2px; }
+  .nomark .new { outline: 0; }
+  .content.scroll { gap: 18px; }
+  .page-head { grid-template-columns: 1fr; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="p-gap" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" style="stroke:var(--hair)" stroke-width="1.2"/></pattern>
+  </defs>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7.5 7.5 12 3l4.5 4.5"/><path d="M6 12H5v9h14v-9h-1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5"/><path d="M12 17.5v.01"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-cloud-off" viewBox="0 0 24 24"><path d="m3 3 18 18"/><path d="M7 18h10.5a3.5 3.5 0 0 0 1.6-6.6A6 6 0 0 0 9.3 6.8"/><path d="M5.5 9.5A4.5 4.5 0 0 0 7 18"/></symbol>
+  <symbol id="i-loop" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-4-6.93"/><path d="M16 2v4h4"/></symbol>
+  <symbol id="i-tab-live" viewBox="0 0 24 24"><path d="M2 12h4l3-7 5 14 3-7h5"/></symbol>
+  <symbol id="i-tab-reports" viewBox="0 0 24 24"><path d="M5 20v-8M12 20V5M19 20v-5"/><path d="M3 21h18"/></symbol>
+  <symbol id="i-tab-insulin" viewBox="0 0 24 24"><path d="M12 3s6 7 6 11.5a6 6 0 0 1-12 0C6 10 12 3 12 3z"/></symbol>
+  <symbol id="i-tab-analysis" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></symbol>
+  <symbol id="i-tab-settings" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+  <symbol id="i-status" viewBox="0 0 46 14"><g fill="currentColor" stroke="none"><rect x="0" y="9" width="3" height="5" rx="1"/><rect x="5" y="6" width="3" height="8" rx="1"/><rect x="10" y="3" width="3" height="11" rx="1"/><rect x="15" y="0" width="3" height="14" rx="1"/><rect x="26" y="3" width="15" height="8" rx="1.5"/></g><rect x="23.5" y=".75" width="20" height="12.5" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.25"/><rect x="44.5" y="5" width="1.5" height="4" rx=".75" fill="currentColor" stroke="none"/></symbol>
+</svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <pattern id="h-low" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" style="fill:var(--low-wash)"/><line x1="0" y1="0" x2="0" y2="4" style="stroke:var(--low)" stroke-width="2"/></pattern>
+  <pattern id="h-low-d" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#3A2521"/><line x1="0" y1="0" x2="0" y2="4" stroke="#D69384" stroke-width="2"/></pattern>
+  <pattern id="h-gap" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="4" stroke="#7d8984" stroke-opacity=".55" stroke-width="1"/></pattern>
+</defs></svg>
+<div class="review-bar"><div class="inner">
+  <strong>Each day: throwaway mock-up</strong>
+  <button type="button" id="theme">Dark mode</button>
+  <button type="button" id="mark">Hide the "new" outline</button>
+</div></div>
+<div class="page-head"><div>
+  <h1>Time in range, each day</h1>
+  <p>Proposed for Reports, directly under Time in bands. The dashed outline marks what is new. Screen 1 works: change the window, tap a column, step through days, open All days. All data is synthetic.</p>
+</div></div>
+<main class="board">
+  <figure class="screen"><header><h2>1. Reports, with Each day</h2><p>One column per day, all standing on the same line, so heights compare. Time low hangs below it.</p></header><div class="phone" id="a"></div></figure>
+  <figure class="screen"><header><h2>2. All days</h2><p>Opened from the row under the chart. The exact figures, newest first, with each week's own total.</p></header><div class="phone" id="b"></div></figure>
+  <figure class="screen"><header><h2>3. 90 days, dark</h2><p>At this length the columns go quiet and the running 7-day line carries the story.</p></header><div class="phone" id="c" data-theme="dark"></div></figure>
+</main>
+<script>
+// ---- Synthetic 5-minute readings (mmol/L). Every number on the page is counted from these. ----
+let seed = 20261217; const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const gauss = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
+const N = 100, NOW = 116, TODAY = new Date(2026, 11, 17); // now = 09:41
+const days = []; let g = 7.5, mood = 0;
+for (let i = 0; i < N; i++) {
+  const date = new Date(TODAY); date.setDate(date.getDate() - (N - 1 - i));
+  mood = .72 * mood + .75 * gauss(); const trend = 1.1 * Math.cos(i / N * 5.2);
+  const meals = [[84, 4.2], [152, 3.4], [222, 5]].map(([t, a]) => [t + gauss() * 6, a * (.55 + rnd() * .95)]);
+  const r = []; const dip = rnd() < .55 ? Math.floor(rnd() * 280) : -99;
+  for (let k = 0; k < 288; k++) {
+    let target = 7.1 + trend + mood * .8; for (const [t, a] of meals) { const x = (k - t) / 12; if (x > 0) target += a * x * Math.exp(1 - x); }
+    if (k > dip && k < dip + 14) target -= 8;
+    g += (target - g) * .16 + gauss() * .24; g = Math.max(2.4, Math.min(19, g)); r.push(g);
+  }
+  if (i === N - 10) for (let k = 60; k < 205; k++) r[k] = null;   // sensor change, half the day missing
+  if (i === N - 24) r.fill(null);                                   // no data at all
+  if (i === N - 1) for (let k = NOW; k < 288; k++) r[k] = undefined; // not happened yet
+  days.push({ i, date, r, today: i === N - 1 });
+}
+const B = ["vlow", "low", "in", "high", "vhigh"], band = v => v < 2.997 ? 0 : v < 3.885 ? 1 : v <= 9.99 ? 2 : v <= 13.88 ? 3 : 4;
+function stats(rs) { const asked = rs.filter(v => v !== undefined), o = asked.filter(v => v !== null), n = [0, 0, 0, 0, 0]; let s = 0, y = 0, t = 0;
+  for (const v of o) { n[band(v)]++; s += v; if (v >= 4 && v <= 10) y++; if (v >= 4 && v <= 8) t++; }
+  const p = x => o.length ? x / o.length * 100 : null;
+  return { obs: o.length, asked: asked.length, cov: asked.length ? o.length / asked.length * 100 : null, b: n.map(p), mins: n.map(x => x * 5), mean: o.length ? s / o.length : null, your: p(y), yourM: y * 5, tight: p(t), tightM: t * 5 }; }
+for (const d of days) d.s = stats(d.r);
+for (const d of days) if (d.i >= 6) { const w = stats(days.slice(d.i - 6, d.i + 1).flatMap(x => x.r)); d.run = w.cov >= 70 ? w.b[2] : null; }
+const all = days.flatMap(d => d.r).filter(v => v !== undefined);
+
+const pc = v => v == null ? "—" : v.toFixed(1) + "%", dur = m => { const d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), q = m % 60; return d ? `${d} d ${h} h` : h ? `${h} h ${q} min` : `${q} min`; };
+const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MO = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const dm = d => `${d.getDate()} ${MO[d.getMonth()]}`, full = d => `${WD[d.getDay()]} ${dm(d)}`, weak = d => d.today || d.s.cov < 70;
+const bar = (b, c = "") => `<div class="bandbar ${c}">${B.map((n, i) => b[i] > 0 ? `<div class="b-${n}" style="width:${b[i]}%"></div>` : "").join("")}</div>`;
+const ic = n => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+
+function chart(win, sel, dark) {
+  const ds = days.slice(-win), L = 26, W = 340, top = 8, H = 150, y0 = top + H, sw = (W - L) / win, gap = win > 40 ? 1 : win > 20 ? 2 : 4;
+  const floor = Math.max(8, ...ds.map(d => d.s.obs ? d.s.b[0] + d.s.b[1] : 0)), yb = y0 + floor * H / 100 + 4, y = v => y0 - v * H / 100;
+  let o = "";
+  for (const t of [50, 100]) o += `<line x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}" style="stroke:var(--hair)"/>`;
+  for (const t of [0, 50, 100]) o += `<text x="${L - 5}" y="${y(t) + 3.5}" text-anchor="end">${t}${t == 100 ? "" : ""}</text>`;
+  ds.forEach((d, k) => { const x = L + k * sw + gap / 2, w = sw - gap, cx = x + w / 2, on = d.i === sel;
+    if (on) o += `<rect x="${x - gap / 2}" y="${top - 6}" width="${sw}" height="${yb - top + 24}" rx="3" style="fill:var(--ink)" opacity=".09"/>`;
+    if (!d.s.obs) o += `<rect x="${x}" y="${top}" width="${w}" height="${H}" fill="url(#h-gap)"/>`;
+    else { const h = d.s.b[2] * H / 100, lo = (d.s.b[0] + d.s.b[1]) * H / 100, q = weak(d), thin = win > 40;
+      o += thin ? `<rect x="${x}" y="${y0 - h}" width="${w}" height="${h}" style="fill:var(--sage-soft)" opacity="${q ? .3 : .6}"/>`
+        : `<rect x="${x + .5}" y="${y0 - h}" width="${w - 1}" height="${h}" style="fill:${q ? "none" : "var(--tight)"};stroke:var(--sage-soft)" ${q ? 'stroke-dasharray="3 2"' : ""}/>`;
+      if (lo > 0) o += `<rect x="${x}" y="${y0 + 1}" width="${w}" height="${Math.max(1, lo)}" ${thin ? 'style="fill:var(--low)"' : `fill="url(#h-low${dark ? "-d" : ""})"`}/>`;
+      if (win <= 14) o += `<text class="val" x="${cx}" y="${y0 - 6}" text-anchor="middle">${Math.round(d.s.b[2])}</text>`; }
+    const dt = d.date, lab = win <= 7 ? `${WD[dt.getDay()]}` : win <= 14 ? dt.getDate() : win <= 30 ? (dt.getDay() === 1 ? dm(dt) : "") : (dt.getDate() === 1 ? MO[dt.getMonth()] : "");
+    if (lab !== "") o += `<text x="${cx}" y="${yb + 13}" text-anchor="middle" class="${d.today ? "today" : ""}">${d.today && win <= 7 ? "Today" : lab}</text>`;
+  });
+  o += `<line x1="${L}" x2="${W}" y1="${y0}" y2="${y0}" style="stroke:var(--ink-2)"/>`;
+  let path = "", pen = false, last; ds.forEach((d, k) => { if (d.run == null) { pen = false; return; } last = [L + (k + .5) * sw, y(d.run)]; path += `${pen ? "L" : "M"}${last.map(v => v.toFixed(1))}`; pen = true; });
+  o += `<path d="${path}" fill="none" style="stroke:var(--ground)" stroke-width="5" stroke-linejoin="round" opacity=".7"/><path d="${path}" fill="none" style="stroke:var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  if (last) o += `<circle cx="${last[0]}" cy="${last[1]}" r="3.5" style="fill:var(--ink);stroke:var(--ground)" stroke-width="1.5"/>`;
+  ds.forEach((d, k) => o += `<rect class="hit" data-day="${d.i}" x="${L + k * sw}" y="0" width="${sw}" height="${yb + 18}"><title>${full(d.date)}: ${d.s.obs ? pc(d.s.b[2]) + " in range" : "no readings"}</title></rect>`);
+  return `<svg class="plot" viewBox="0 0 ${W} ${yb + 18}" role="img" aria-label="Time in range for each of the last ${win} days, with the running 7-day figure">${o}</svg>`;
+}
+function eachDay(st, dark) {
+  const d = days[st.sel], s = d.s, end = days[N - 1].run;
+  const lg = (f, t) => `<span><svg width="14" height="14" aria-hidden="true">${f}</svg>${t}</span>`;
+  const ds = days.slice(-st.win), partial = ds.some(weak), none = ds.some(x => !x.s.obs);
+  return `<section class="new"><div class="section-title"><h4>Each day</h4><span class="cap">% in range 3.9–10.0</span></div>
+    ${chart(st.win, st.sel, dark)}
+    <div class="lg">${lg('<path d="M0 7h14" style="stroke:var(--ink)" stroke-width="2"/>', `Running 7 days, now ${pc(end)}`)}${lg(`<rect width="14" height="14" ${st.win > 40 ? 'style="fill:var(--low)"' : `fill="url(#h-low${dark ? "-d" : ""})"`}/>`, "Time low")}${partial && st.win <= 40 ? lg('<rect x=".5" y=".5" width="13" height="13" fill="none" style="stroke:var(--sage-soft)" stroke-dasharray="3 2"/>', "Partial day") : ""}${none ? lg('<rect width="14" height="14" fill="url(#h-gap)"/>', "No readings") : ""}</div>
+    <div class="dayhead rule" style="margin-top:12px"><button class="prev" data-step="-1" aria-label="Day before" ${st.sel <= N - st.win ? "disabled" : ""}>${ic("chevron")}</button><b>${d.today ? "Today so far" : d.i === N - 2 ? "Yesterday, " + dm(d.date) : full(d.date)}</b><button data-step="1" aria-label="Day after" ${d.today ? "disabled" : ""}>${ic("chevron")}</button></div>
+    ${s.obs ? `<div class="daybig"><span class="v">${pc(s.b[2])}</span><span class="foot">in range, ${dur(s.mins[2])}</span></div>${bar(s.b)}
+    <div class="strip" style="border-top:0;margin-top:4px"><div><div class="cap">Low</div><div class="v">${pc(s.b[0] + s.b[1])}</div></div><div><div class="cap">High</div><div class="v">${pc(s.b[3] + s.b[4])}</div></div><div><div class="cap">Mean</div><div class="v">${s.mean.toFixed(1)}</div></div><div><div class="cap">Coverage</div><div class="v">${Math.round(s.cov)}%</div></div></div>
+    <p class="foot" style="margin-top:8px">Your range 4.0–10.0: ${pc(s.your)}. Tight 4.0–8.0: ${pc(s.tight)}.${!d.today && s.cov < 70 ? " Low coverage: less than 70% of this day has readings." : ""}</p>` : `<p class="foot" style="padding-bottom:12px">Unavailable: no readings on this day. Not shown as 0%.</p>`}
+    <button class="row rowbtn rule" data-go="list" style="padding:10px 0;margin-top:10px;border-bottom:1px solid var(--hair)">All days <span class="val">${st.win} ${ic("chevron")}</span></button></section>`;
+}
+const tabs = `<nav class="tabbar" aria-label="Tabs">${["live", "reports", "insulin", "analysis", "settings"].map(t => `<span class="tab ${t === "reports" ? "on" : ""}">${ic("tab-" + t)}${t[0].toUpperCase() + t.slice(1)}</span>`).join("")}</nav>`;
+const status = `<div class="statusbar"><span>9:41</span><span class="island"></span><svg class="i" aria-hidden="true"><use href="#i-status"/></svg></div>`;
+const names = ["Very low", "Low", "In range", "High", "Very high"], lims = ["<3.0", "3.0–3.9", "3.9–10.0", "10.0–13.9", ">13.9"];
+function reports(st, dark) {
+  const w = stats(all.slice(-st.win * 288)), from = new Date(TODAY); from.setDate(from.getDate() - st.win);
+  return `${status}<div class="navbar"><div class="toolbar"><span class="navbtn">${ic("share")}</span></div><h3>Reports</h3></div><div class="content">
+  <span class="demo">Demo · synthetic data, not a real person</span>
+  <div class="seg">${[1, 7, 14, 30, 90].map(n => `<button data-win="${n}" aria-pressed="${n === st.win}">${n}d</button>`).join("")}<button disabled style="cursor:default">Custom</button></div>
+  <section><div class="section-title"><h4>Time in bands</h4><span class="cap">standard · fixed</span></div><div style="height:12px"></div>${bar(w.b)}<div style="margin-top:4px">${[4, 3, 2, 1, 0].map(i => `<div class="bandrow ${i === 2 ? "key" : ""}"><span class="sw b-${B[i]}"></span><span>${i === 2 ? "<b>In range</b>" : names[i]} <span class="foot">${lims[i]}</span></span><span class="pct">${pc(w.b[i])}</span><span class="dur">${dur(w.mins[i]).replace(/ (\d+) min$/, (m, x) => w.mins[i] >= 600 ? "" : m)}</span></div>`).join("")}</div></section>
+  ${st.win > 1 ? eachDay(st, dark) : ""}
+  <section><p class="foot">${dm(from)} – ${dm(TODAY)}, Europe/London. Missing time is left out of every percentage.</p><div class="strip" style="--cols:3;margin-top:8px"><div><div class="cap">Coverage</div><div class="v">${pc(w.cov)}</div><div class="n">of ${st.win} days</div></div><div><div class="cap">Observed</div><div class="v">${dur(w.obs * 5).replace(/ \d+ min$/, "")}</div><div class="n">${w.obs.toLocaleString("en")} readings</div></div><div><div class="cap">Missing</div><div class="v">${dur((w.asked - w.obs) * 5).replace(/ \d+ min$/, "")}</div><div class="n">not counted</div></div></div></section>
+  <section><div class="section-title"><h4>Your ranges</h4><span class="cap">set in settings</span></div><div class="strip" style="--cols:2;border-top:0"><div><div class="cap">Your range 4.0–10.0</div><div class="v">${pc(w.your)}</div></div><div><div class="cap">Tight 4.0–8.0</div><div class="v">${pc(w.tight)}</div></div></div></section>
+  <p class="foot">The rest of Reports continues as today: statistics, AGP, Daily overlays, Hourly distribution and so on.</p></div>${tabs}`;
+}
+function list(st) {
+  const ds = days.slice(-st.win).reverse(), weeks = []; let key;
+  for (const d of ds) { const m = new Date(d.date); m.setDate(m.getDate() - (m.getDay() + 6) % 7); if (key !== +m) { key = +m; weeks.push({ m, ds: [] }); } weeks.at(-1).ds.push(d); }
+  return `${status}<div class="inl"><button class="back" data-go="reports">${ic("chevron")}Reports</button><b>All days</b><span></span></div><div class="content" style="gap:0"><span class="demo" style="margin:8px 0 10px">Demo · synthetic data, not a real person</span><p class="foot">Time in the standard bands for each day. Very low on the left, very high on the right. Right column: time in range, 3.9–10.0 mmol/L.</p>
+  ${weeks.map(w => { const s = stats(w.ds.flatMap(d => d.r)); return `<div class="wk"><b>${w.ds.length < 7 ? `${dm(w.ds.at(-1).date)} – ${dm(w.ds[0].date)}` : `Week of ${dm(w.m)}`}</b><span class="foot">${w.ds.length < 7 ? `${w.ds.length} days` : "7 days"}, ${pc(s.b[2])}</span></div>` + w.ds.map(d => `<div class="drow"><span>${WD[d.date.getDay()]} ${d.date.getDate()}</span>${d.s.obs ? bar(d.s.b, "thin") : '<div class="void"></div>'}<span class="p ${weak(d) ? "weak" : ""}">${pc(d.s.b[2])}</span>${d.today ? "<small>Today so far</small>" : !d.s.obs ? "<small>No readings</small>" : d.s.cov < 70 ? `<small>Low coverage, ${Math.round(d.s.cov)}% of the day</small>` : ""}</div>`).join(""); }).join("")}
+  <p class="foot" style="margin-top:14px">Whole days by the local calendar. Each week is calculated from all its readings, not by averaging the days.</p></div>${tabs}`;
+}
+function mount(id, st) { const el = document.getElementById(id), draw = () => { const dark = !!el.closest("[data-theme=dark]"); el.innerHTML = st.view === "list" ? list(st) : reports(st, dark); };
+  el.addEventListener("click", e => { const t = e.target.closest("[data-win],[data-day],[data-step],[data-go]"); if (!t || t.disabled) return; const d = t.dataset;
+    if (d.win) { st.win = +d.win; if (st.sel < N - st.win) st.sel = N - 2; } if (d.day) st.sel = +d.day; if (d.step) st.sel = Math.min(N - 1, Math.max(N - st.win, st.sel + +d.step)); if (d.go) st.view = d.go; draw();
+    if (d.step) el.querySelector(`[data-step="${d.step}"]`)?.focus({ preventScroll: true }); if (d.go) el.scrollIntoView({ block: "start" }); });
+  draw(); return draw; }
+const draws = [mount("a", { view: "reports", win: 14, sel: N - 2 }), mount("b", { view: "list", win: 14, sel: N - 2 }), mount("c", { view: "reports", win: 90, sel: N - 2 })];
+document.getElementById("theme").onclick = e => { const r = document.documentElement, d = r.dataset.theme !== "dark"; r.dataset.theme = d ? "dark" : "light"; e.target.textContent = d ? "Light mode" : "Dark mode"; draws.forEach(f => f()); };
+document.getElementById("mark").onclick = e => { const h = document.body.classList.toggle("nomark"); e.target.textContent = h ? 'Show the "new" outline' : 'Hide the "new" outline'; };
+</script>
+</body></html>

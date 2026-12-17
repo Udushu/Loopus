@@ -7,9 +7,11 @@ import SwiftUI
 // computes a statistic.
 
 /// A scrolling detail screen with the demo badge and a window footnote.
-private struct DetailScreen<Content: View>: View {
+struct DetailScreen<Content: View>: View {
     let title: String
     let result: ReportResult
+    /// The time shown, when it is not the window of the report.
+    var interval: HalfOpenDateInterval? = nil
     @ViewBuilder let content: () -> Content
     @Environment(\.theme) private var theme
 
@@ -17,7 +19,7 @@ private struct DetailScreen<Content: View>: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 DemoBadge()
-                Text("\(ReportFormat.window(result.interval, timeZone: result.timeZone)), \(result.timeZone.identifier).")
+                Text("\(ReportFormat.window(interval ?? result.interval, timeZone: result.timeZone)), \(result.timeZone.identifier).")
                     .font(.footnote)
                     .foregroundStyle(theme.ink2)
                 content()
@@ -302,8 +304,9 @@ struct DefinitionsView: View {
         ("Mean, SD, CV", "Mean and SD of the joined line over observed time. CV = SD ÷ mean × 100."),
         ("GMI", "3.31 + 0.02392 × mean (mg/dL). An estimate, not HbA1c. Shown only for windows of 14 days or more with at least 70% coverage."),
         ("AGP", "Each day is read at every 5-minute clock time. Percentiles 5, 25, 50, 75 and 95 across days use linear interpolation (type 7). A slot needs at least \(AGP.minimumDays) days. On a DST change, a skipped clock time gives no value and a repeated one is read once, at its first occurrence."),
+        ("Each day", "Time in the standard range for each local day, midnight to midnight, by the same method. Today counts up to now. The running line takes all readings of a day and the \(DailyRange.runningDays - 1) days before it together; it is not an average of daily percentages, and it stops where those days have less than 70% coverage."),
         ("Windows", "Presets end now and start at the same clock time N days before, so a DST change makes a window one hour shorter or longer. Custom windows are whole local days. Start included, end excluded."),
-        ("Versions", "\(GlucoseReport.metricID) v\(GlucoseReport.metricVersion), \(AGP.metricID) v\(AGP.metricVersion), \(HourlyDistribution.metricID) v\(HourlyDistribution.metricVersion). Descriptive and retrospective only; not treatment advice."),
+        ("Versions", "\(GlucoseReport.metricID) v\(GlucoseReport.metricVersion), \(AGP.metricID) v\(AGP.metricVersion), \(HourlyDistribution.metricID) v\(HourlyDistribution.metricVersion), \(DailyRange.metricID) v\(DailyRange.metricVersion). Descriptive and retrospective only; not treatment advice."),
     ]
 
     var body: some View {

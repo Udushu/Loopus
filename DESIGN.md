@@ -200,7 +200,7 @@ The thin display numeral is the signature: the reading reads as a measurement wr
 
 Native iOS structure: navigation bar with a large title, a five-tab bar (Live, Reports, Insulin, Analysis, Settings), segmented controls for the time window, inset grouped lists in Settings and sheets. Content sits on a 20 pt screen margin. Grouped lists use a 16 pt inset and a 22 pt gap above each group title.
 
-Data groups are **ruled strips**: two to four equal columns separated by vertical hairlines, with a hairline above and below. The first viewport on Live holds, in order: the numeral with unit, trend and age; the freshness ring; the range status; the freshness line, only when the reading is not current; the last few hours chart; the window segment; and the Loop strip (IOB, COB, eventual, last cycle). Reports leads with time in bands, then coverage, the user's ranges, statistics and the AGP.
+Data groups are **ruled strips**: two to four equal columns separated by vertical hairlines, with a hairline above and below. The first viewport on Live holds, in order: the numeral with unit, trend and age; the freshness ring; the range status; the freshness line, only when the reading is not current; the last few hours chart; the window segment; and the Loop strip (IOB, COB, eventual, last cycle). Reports leads with time in bands, then each day, coverage, the user's ranges, statistics and the AGP.
 
 Touch targets are 44 pt or larger.
 

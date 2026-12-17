@@ -241,23 +241,43 @@ final class DemoScreenshotTests: XCTestCase {
             XCTAssertTrue(app.descendants(matching: .any)["statsStrip"].firstMatch.waitForExistence(timeout: 30))
             XCTAssertTrue(app.descendants(matching: .any)["reportWindowPicker"].firstMatch.exists)
             attach(app, name: "\(appearance)-reports-14d")
-            scrollTo(app.descendants(matching: .any)["agpChart"].firstMatch, in: app)
+            checkEachDay(appearance: appearance, in: app)
+            scrollTo(app.descendants(matching: .any)["agpChart"].firstMatch, in: app, limit: 12)
             attach(app, name: "\(appearance)-reports-14d-agp")
-            app.swipeDown()
-            app.swipeDown()
+            scrollToTop(app)
             app.buttons["1d"].firstMatch.tap()
             XCTAssertTrue(app.descendants(matching: .any)["agpUnavailable"].firstMatch.waitForExistence(timeout: 30))
             let stats = app.descendants(matching: .any)["statsStrip"].firstMatch
             XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND value CONTAINS %@", "GMI", "unavailable")).firstMatch.exists,
                           "GMI must be unavailable for 1 day")
             XCTAssertTrue(stats.exists)
+            XCTAssertFalse(app.descendants(matching: .any)["eachDayChart"].firstMatch.exists, "One day has nothing to compare")
             attach(app, name: "\(appearance)-reports-1d")
             app.buttons["90d"].firstMatch.tap()
             sleep(3)
             XCTAssertTrue(app.descendants(matching: .any)["statsStrip"].firstMatch.waitForExistence(timeout: 30))
             attach(app, name: "\(appearance)-reports-90d")
+            scrollTo(app.descendants(matching: .any)["allDaysRow"].firstMatch, in: app)
+            attach(app, name: "\(appearance)-reports-90d-each-day")
             app.terminate()
         }
+    }
+
+    /// Time in range for each day (ADR 0015): the last finished day is open, and the arrows change the day.
+    @MainActor
+    private func checkEachDay(appearance: String, in app: XCUIApplication) {
+        let chart = app.descendants(matching: .any)["eachDayChart"].firstMatch
+        XCTAssertTrue(chart.waitForExistence(timeout: 20))
+        XCTAssertTrue(((chart.value as? String) ?? "").contains("14 days"), "\(String(describing: chart.value))")
+        scrollTo(app.descendants(matching: .any)["allDaysRow"].firstMatch, in: app)
+        attach(app, name: "\(appearance)-reports-14d-each-day")
+        let title = app.descendants(matching: .any)["eachDayTitle"].firstMatch
+        XCTAssertTrue(title.label.hasPrefix("Yesterday"), title.label)
+        app.buttons["eachDayNext"].firstMatch.tap()
+        XCTAssertEqual(title.label, "Today so far")
+        XCTAssertFalse(app.buttons["eachDayNext"].firstMatch.isEnabled)
+        app.buttons["eachDayPrevious"].firstMatch.tap()
+        XCTAssertTrue(title.label.hasPrefix("Yesterday"), title.label)
     }
 
     /// Each Reports detail screen (spec R02) opens and shows its content.
@@ -266,12 +286,12 @@ final class DemoScreenshotTests: XCTestCase {
         let app = launch(["-UITestLightMode"])
         try openTab("Reports", in: app)
         XCTAssertTrue(app.descendants(matching: .any)["statsStrip"].firstMatch.waitForExistence(timeout: 30))
-        let screens = [("dailyOverlaysRow", "overlayChart", "daily-overlays"), ("hourlyRow", "hourlyList", "hourly"),
+        let screens = [("allDaysRow", "allDaysList", "all-days"), ("dailyOverlaysRow", "overlayChart", "daily-overlays"), ("hourlyRow", "hourlyList", "hourly"),
                        ("weekdayRow", "split-weekdays", "weekdays-weekends"), ("compareRow", "compareTable", "compare"),
                        ("definitionsRow", "definitionsList", "definitions")]
         for (row, content, name) in screens {
             let link = app.descendants(matching: .any)[row].firstMatch
-            scrollTo(link, in: app)
+            scrollTo(link, in: app, limit: 12)
             link.tap()
             XCTAssertTrue(app.descendants(matching: .any)[content].firstMatch.waitForExistence(timeout: 20), "\(content) not shown")
             sleep(1)
@@ -784,6 +804,16 @@ final class DemoScreenshotTests: XCTestCase {
         var swipes = 0
         while !(element.exists && element.isHittable) && swipes < limit {
             app.swipeUp()
+            swipes += 1
+        }
+    }
+
+    /// Swipes down until the window picker of Reports is on screen.
+    @MainActor
+    private func scrollToTop(_ app: XCUIApplication) {
+        var swipes = 0
+        while !app.buttons["1d"].firstMatch.isHittable && swipes < 12 {
+            app.swipeDown()
             swipes += 1
         }
     }

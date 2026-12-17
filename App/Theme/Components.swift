@@ -51,23 +51,28 @@ struct Hatch: View {
 
     var body: some View {
         Canvas { context, size in
-            var path = Path()
-            let span = size.width + size.height
-            var x = -size.height
-            while x < span {
-                if rising {
-                    path.move(to: CGPoint(x: x, y: size.height))
-                    path.addLine(to: CGPoint(x: x + size.height, y: 0))
-                } else {
-                    path.move(to: CGPoint(x: x, y: 0))
-                    path.addLine(to: CGPoint(x: x + size.height, y: size.height))
-                }
-                x += spacing * 1.4142
-            }
-            context.stroke(path, with: .color(color), lineWidth: lineWidth)
+            context.stroke(Self.path(in: size, spacing: spacing, rising: rising), with: .color(color), lineWidth: lineWidth)
         }
         .clipped()
         .accessibilityHidden(true)
+    }
+
+    /// The lines for an area of this size, from its top left corner. Clip them to the area.
+    nonisolated static func path(in size: CGSize, spacing: CGFloat, rising: Bool) -> Path {
+        var path = Path()
+        let span = size.width + size.height
+        var x = -size.height
+        while x < span {
+            if rising {
+                path.move(to: CGPoint(x: x, y: size.height))
+                path.addLine(to: CGPoint(x: x + size.height, y: 0))
+            } else {
+                path.move(to: CGPoint(x: x, y: 0))
+                path.addLine(to: CGPoint(x: x + size.height, y: size.height))
+            }
+            x += spacing * 1.4142
+        }
+        return path
     }
 }
 
@@ -244,6 +249,30 @@ struct DetailRow<Destination: View>: View {
         .buttonStyle(.plain)
         .accessibilityIdentifier(id)
         Hairline()
+    }
+}
+
+/// A chevron that steps to the item before or after. 44 pt.
+struct StepButton: View {
+    let systemImage: String
+    let label: String
+    let isPossible: Bool
+    let id: String
+    let action: () -> Void
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(isPossible ? theme.ink : theme.hair)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!isPossible)
+        .accessibilityLabel(label)
+        .accessibilityIdentifier(id)
     }
 }
 

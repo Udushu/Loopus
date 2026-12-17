@@ -192,6 +192,10 @@ private struct ReportBody: View {
                 }
             }
 
+            if result.daily.days.count > 1, result.daily.hasObservations {
+                EachDaySection(result: result, unit: unit)
+            }
+
             VStack(alignment: .leading, spacing: 8) {
                 Text("\(ReportFormat.window(result.interval, timeZone: result.timeZone)), \(result.timeZone.identifier). Missing time is left out of every percentage.")
                     .font(.footnote)

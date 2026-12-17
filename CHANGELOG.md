@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased: Atlas
+## Unreleased: time in range each day
+
+- Reports has a new section, Each day, under Time in bands: a column for each day with its time in range, and time below range under the line. A running line shows the time in range of the last 7 days (ADR 0015).
+- Yesterday is open under the chart. Tap a column or use the arrows for another day. All days lists every day with its bands, and a figure for each week.
+- Today and days with low coverage are marked as partial. A day without readings is hatched, never 0%.
+- `AnalyticsCore`: `glucose.daily` v1. No other metric changes. No migration.
+
+## Atlas (merged, PR #32)
 
 - Analysis has a new screen, Atlas. It compares every whole day of the last 90 with every other by glucose, insulin and carbs, and draws them as a map on which days that were alike lie close together (ADR 0014).
 - Tap a day, or step from day to day, to see its glucose and its three closest days, each with the night that followed. The map can mark night lows, weekends or the last 14 days. Days unlike all others are marked.
