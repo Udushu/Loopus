@@ -8,6 +8,7 @@ import SwiftUI
 struct AnalysisView: View {
     @Environment(LiveData.self) private var store
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var model = AnalysisModel()
     @State private var settings = AnalysisSettings()
     @State private var segment: AnalysisSegment = .windows
@@ -28,7 +29,7 @@ struct AnalysisView: View {
                     DemoBadge()
                     VStack(spacing: 0) {
                         Hairline()
-                        DetailRow(title: "Atlas", value: "days that were alike", id: "atlasRow") { AtlasView() }
+                        DetailRow(title: "Atlas", value: dynamicTypeSize.isAccessibilitySize ? nil : "days that were alike", id: "atlasRow") { AtlasView() }
                     }
                     Picker("Analysis part", selection: $segment) {
                         ForEach(AnalysisSegment.allCases) { Text($0.title).tag($0) }

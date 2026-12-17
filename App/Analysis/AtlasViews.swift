@@ -234,6 +234,8 @@ private struct AtlasDaySection: View {
     @Environment(LiveData.self) private var store
     @Environment(\.theme) private var theme
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     private var entry: AtlasEntry { entries[index] }
     private var matches: [AtlasEntry] { entry.closest.compactMap { m in entries.first { $0.id == m.id } } }
 
@@ -255,7 +257,7 @@ private struct AtlasDaySection: View {
             if !matches.isEmpty {
                 VStack(spacing: 0) {
                     Hairline()
-                    DetailRow(title: "Closest days", value: matches.map { AtlasFormat.shortDay($0.id, timeZone) }.joined(separator: ", "), id: "atlasClosestRow") {
+                    DetailRow(title: "Closest days", value: dynamicTypeSize.isAccessibilitySize ? nil : matches.map { AtlasFormat.shortDay($0.id, timeZone) }.joined(separator: ", "), id: "atlasClosestRow") {
                         AtlasClosestView(entry: entry, matches: matches, timeZone: timeZone)
                     }
                 }
@@ -290,6 +292,7 @@ struct AtlasClosestView: View {
     let timeZone: TimeZone
     @Environment(LiveData.self) private var store
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var lines: [AtlasLine] {
         [AtlasLine(entry: entry, style: 0)] + matches.enumerated().map { AtlasLine(entry: $0.element, style: $0.offset + 1) }
@@ -299,6 +302,7 @@ struct AtlasClosestView: View {
         AnalysisScreen(title: "Closest days", note: "The days most like \(AnalysisFormat.day(entry.id, timeZone)), each with the night after. This is what happened then, not a forecast.") {
             if entry.isUnlikeOthers { Footnote("This day is unlike the others. Even its closest days differ more than usual.") }
             AtlasChart(lines: lines, showsNight: true, unit: store.unit)
+            Footnote("Right of the upright line: the night after.")
             VStack(spacing: 0) {
                 Hairline()
                 ForEach(lines) { line in
@@ -322,15 +326,17 @@ struct AtlasClosestView: View {
 
     private func row(_ line: AtlasLine) -> some View {
         let difference = entry.closest.first { $0.id == line.id }.map { GlucoseValue(mgdL: $0.glucoseDifferenceMgdL).formatted(in: store.unit) }
-        return HStack(spacing: 12) {
+        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
             AtlasLineSample(style: line.style)
             VStack(alignment: .leading, spacing: 2) {
                 Text(AnalysisFormat.day(line.id, timeZone)).font(.subheadline.weight(.semibold)).foregroundStyle(theme.ink)
                 Text(AtlasFormat.night(line.entry.day.nightAfter, store.unit)).font(.footnote).foregroundStyle(theme.ink2)
             }
-            Spacer(minLength: 0)
+            if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
             Text(difference.map { "\($0) apart" } ?? "This day").font(.footnote.monospacedDigit()).foregroundStyle(theme.ink2)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 10)
         .accessibilityElement(children: .combine)
     }
@@ -419,7 +425,6 @@ private struct AtlasChart: View {
                 RuleMark(x: .value("Midnight", 1440.0))
                     .foregroundStyle(theme.ink2)
                     .lineStyle(StrokeStyle(lineWidth: 1))
-                    .annotation(position: .top, alignment: .leading, spacing: 2) { Text("Night after").plateLabel() }
             }
             ForEach(points) { p in
                 LineMark(x: .value("Time", p.minute), y: .value("Glucose", GlucoseValue(mgdL: p.mgdL).value(in: unit)), series: .value("Day", p.series))
@@ -437,6 +442,8 @@ private struct AtlasChart: View {
             }
         }
         .chartYAxis { ReportFormat.glucoseAxis(theme, unit: unit) }
+        // Larger axis labels would cover each other. The values are in the lists below.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .frame(height: showsNight ? 250 : 150)
         .accessibilityElement()
         .accessibilityLabel(showsNight ? "Glucose of these days and the nights after" : "Glucose of this day")

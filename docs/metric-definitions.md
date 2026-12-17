@@ -147,7 +147,7 @@ Crossings of 70 or 180 mg/dL are solved on the line. An episode starts with ≥ 
 ## `analysis.atlas` v1 (`AnalyticsCore/Atlas.swift`, `AtlasMap.swift`, ADR 0014)
 
 - Day: a whole local day that is over, with ≥ 70% coverage. Night after: 00:00–06:00 of the next day, unknown when not over or < 70% covered. Low: a `glucose.episodes` low in it.
-- Glucose: mean per clock half hour, nil when < 15 min of it was observed. Difference of two days = mean over the half hours of both of |value − closest value of the other day within ± 1 h|.
+- Glucose: mean per clock half hour, nil when < 15 min of it was observed. Difference of two days = mean over the half hours of both of |value − closest value of the other day within ± 1 h|. A half hour counts only when the other day is known for that whole time, so a gap is not a difference.
 - Insulin: running sum by clock hour of (reconstructed − scheduled basal + boluses). Nil when basal is known for < 90% of the day or a bolus has no amount. Carbs: running sum of logged grams. Nil without an entry. Difference = mean over 24 hours of |difference of the sums|.
 - Total difference = weighted mean (0.6 / 0.2 / 0.2) of the three, each divided by its median over all pairs. A part that is nil for a pair is left out of it.
 - Closest days: the 3 smallest total differences, from 14 days. Unlike the others: smallest difference > max(1.5 × median, median + 2 × 1.4826 × median distance from it), over all days.

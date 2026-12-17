@@ -122,6 +122,17 @@ struct AtlasTests {
         #expect(AtlasReport.glucoseDifference([Double?](repeating: nil, count: 48), b) == nil)
     }
 
+    @Test func aGapIsNotADifference() {
+        // The same day twice, once without its breakfast rise.
+        let full: [Double?] = (0..<48).map { 110 + hill(Double($0) / 2, at: 9, height: 100) }
+        var gap = full
+        for i in 17..<21 { gap[i] = nil }
+        #expect(near(AtlasReport.glucoseDifference(full, gap), 0))
+        // Every second half hour missing: still compared.
+        let sparse: [Double?] = (0..<48).map { $0 % 2 == 0 ? 130 : nil }
+        #expect(near(AtlasReport.glucoseDifference([Double?](repeating: 100, count: 48), sparse), 30))
+    }
+
     @Test func timeAndAmountOfCarbsCount() {
         // 24 g at 10:00 or at 12:00: the sums differ by 24 g for two of 24 hours.
         let early: [Double] = (0..<24).map { $0 >= 10 ? 24 : 0 }

@@ -210,15 +210,20 @@ public struct AtlasReport: Sendable {
 
     /// The mean over the half hours of both days of the difference to the closest value of the other day at most
     /// an hour away. Symmetric. Nil when nothing can be compared.
+    ///
+    /// A half hour counts only when the other day is known for the whole hour around it. At the edge of a gap the
+    /// closest known value is too far away in time, and days would differ only because of their gaps.
     static func glucoseDifference(_ a: [Double?], _ b: [Double?]) -> Double? {
-        func oneWay(_ x: [Double?], _ y: [Double?]) -> Double? {
+        func oneWay(_ x: [Double?], _ y: [Double?], needsAll: Bool) -> Double? {
             var sum = 0.0
             var count = 0
             for i in x.indices {
                 guard let value = x[i] else { continue }
                 var best = Double.infinity
-                for j in max(0, i - maximumShift)...min(y.count - 1, i + maximumShift) {
-                    if let other = y[j] { best = min(best, abs(value - other)) }
+                let around = y[max(0, i - maximumShift)...min(y.count - 1, i + maximumShift)]
+                if needsAll, around.contains(where: { $0 == nil }) { continue }
+                for other in around {
+                    if let other { best = min(best, abs(value - other)) }
                 }
                 if best < .infinity {
                     sum += best
@@ -227,7 +232,9 @@ public struct AtlasReport: Sendable {
             }
             return count > 0 ? sum / Double(count) : nil
         }
-        guard let there = oneWay(a, b), let back = oneWay(b, a) else { return nil }
+        // Many short gaps can leave no such half hour. Then the known values around it have to do.
+        guard let there = oneWay(a, b, needsAll: true) ?? oneWay(a, b, needsAll: false),
+              let back = oneWay(b, a, needsAll: true) ?? oneWay(b, a, needsAll: false) else { return nil }
         return (there + back) / 2
     }
 
