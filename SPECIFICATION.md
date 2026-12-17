@@ -33,6 +33,7 @@ Five tabs: Live, Reports, Insulin, Analysis, Settings. Native SwiftUI navigation
 | I02 | Insulin | Scheduled vs reconstructed basal, hourly delivery, suspension time, auto-bolus counts, carbohydrate totals, optional user-entered weight for U/kg | P1 |
 | A01 | Analysis | Configurable recurring time windows, overnight and school-day analysis, meal excursion summaries | P2 |
 | A02 | Analysis | Loop prediction error, settings-change comparison, data quality flags, retrospective response analysis (the last one in Phase 5, ADR 0009; pod sites earlier, ADR 0012) | P2 |
+| A03 | Analysis | Atlas: whole days compared with each other on the phone, a map of days and the closest days of each (ADR 0014). Kinds of days and checked findings follow. Descriptive only, no prediction | P2 |
 | S01 | Settings | Site URL, read-only token, connection test, units, timezone, reporting ranges, refresh and cache preferences | P0 |
 | S02 | Settings | Data coverage by collection, last successful sync, diagnostics without secrets, CSV export, delete local data | P1 |
 | X01 | Extras | Widgets, Watch companion and Live Activities; optional supplementary notifications only after delivery limitations tested | P3 |

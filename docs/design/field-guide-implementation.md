@@ -182,6 +182,8 @@ Boluses and carbs of a meal (ADR 0011): the treatment lane of Live under the glu
 
 Pod sites (ADR 0012): a row at the top of Changes opens the screen. A ruled strip with three counts, a `ValueTable` by day, then rows between hairlines, newest first. Only a possible poor site has the warning icon in the high colour, always with words.
 
+Atlas (ADR 0014, mock `mocks/atlas.html`): a row above the parts opens the screen. The map is drawn straight on the ground: 1 pt height lines in the accent, days as ink dots, days unlike the others as open dots, night lows as triangles in the low colour, and the chosen day in an open ring. Below it the lens picker, then the chosen day with steps to the day before and after. Closest days are told apart by dashes and a line sample in the list, not by colour. The map has a spoken value and can be stepped with VoiceOver.
+
 Insulin before meals (ADR 0010): in the meal detail, rows between hairlines with the total in semibold, then a 130 pt basal chart with its own U/h axis (solid `ink` for basal, dashed `ink2` for the schedule, a break where it is unknown). It is never drawn over glucose. The comparison by basal is a `ValueTable` on its own screen.
 
 Differences from the mock: Changes is a fifth part, and insulin is labelled partial.

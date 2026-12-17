@@ -450,6 +450,48 @@ final class DemoScreenshotTests: XCTestCase {
         attach(app, name: "analysis-definitions")
     }
 
+    /// The map of days and the closest days (ADR 0014), also at the largest text size.
+    @MainActor
+    func testAtlas() throws {
+        let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        for (name, arguments) in [("light", ["-UITestLightMode"]), ("dark", ["-UITestDarkMode"]), ("a11y-xxxl", ["-UITestLightMode"] + largest)] {
+            let app = launch(arguments)
+            try openTab("Analysis", in: app)
+            let row = app.descendants(matching: .any)["atlasRow"].firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 20))
+            row.tap()
+            let map = app.descendants(matching: .any)["atlasMap"].firstMatch
+            XCTAssertTrue(map.waitForExistence(timeout: 60), "The demo has enough days for a map")
+            sleep(1)
+            attach(app, name: "\(name)-atlas")
+            if name != "a11y-xxxl" {
+                let before = map.value as? String
+                for (title, file) in [("Night lows", "lows"), ("Weekends", "weekends"), ("Last 14", "recent")] {
+                    let lens = app.buttons[title].firstMatch
+                    scrollTo(lens, in: app)
+                    lens.tap()
+                    sleep(1)
+                    attach(app, name: "\(name)-atlas-\(file)")
+                }
+                let previous = app.buttons["atlasPrevious"].firstMatch
+                scrollTo(previous, in: app)
+                previous.tap()
+                XCTAssertNotEqual(map.value as? String, before, "The day before must be selected")
+            }
+            let closest = app.descendants(matching: .any)["atlasClosestRow"].firstMatch
+            scrollTo(closest, in: app, limit: 30)
+            attach(app, name: "\(name)-atlas-day")
+            closest.tap()
+            XCTAssertTrue(app.descendants(matching: .any)["atlasClosestList"].firstMatch.waitForExistence(timeout: 20))
+            sleep(1)
+            attach(app, name: "\(name)-atlas-closest")
+            app.swipeUp()
+            sleep(1)
+            attach(app, name: "\(name)-atlas-closest-2")
+            app.terminate()
+        }
+    }
+
     /// Pod sites compared with each other (ADR 0012), also at the largest text size.
     @MainActor
     func testSites() throws {
@@ -582,6 +624,13 @@ final class DemoScreenshotTests: XCTestCase {
         let noSites = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "No site changes")).firstMatch
         XCTAssertTrue(noSites.waitForExistence(timeout: 30))
         attach(app, name: "analysis-no-data-sites")
+        app.terminate()
+        let again = launch(["-UITestLightMode", "-UITestScenario", "noData"])
+        try openTab("Analysis", in: again)
+        again.descendants(matching: .any)["atlasRow"].firstMatch.tap()
+        let noDays = again.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "No days to compare")).firstMatch
+        XCTAssertTrue(noDays.waitForExistence(timeout: 30))
+        attach(again, name: "analysis-no-data-atlas")
     }
 
     /// Export asks first: the files contain health data (ADR 0007). The test cancels, so nothing is written.
