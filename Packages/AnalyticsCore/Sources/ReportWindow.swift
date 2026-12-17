@@ -35,13 +35,6 @@ public enum ReportWindow {
         return HalfOpenDateInterval(start: start, end: end)
     }
 
-    /// The last `count` local days up to `now`, today included. It starts at midnight, unlike `last`.
-    public static func wholeDays(_ count: Int, now: Date, calendar: Calendar) -> HalfOpenDateInterval {
-        let today = calendar.startOfDay(for: now)
-        let start = calendar.date(byAdding: .day, value: 1 - max(1, count), to: today) ?? today
-        return HalfOpenDateInterval(start: start, end: now)!
-    }
-
     /// The window of equal elapsed length just before `interval` (spec §6.3 "equal-duration windows").
     public static func previous(_ interval: HalfOpenDateInterval) -> HalfOpenDateInterval {
         HalfOpenDateInterval(start: interval.start.addingTimeInterval(-interval.duration), end: interval.start)!
