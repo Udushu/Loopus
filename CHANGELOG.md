@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased: TestFlight run ends after upload
+
+- The `testflight` workflow no longer waits for App Store Connect to process the build. Before, Apple's processing could take more than the 30-minute limit and mark a successful upload as failed (build 27). TestFlight emails you when a build is ready. Runs are also shorter on macOS minutes.
+- `AnalysisModel.siteDays` and `atlasDays` are `nonisolated`, which removes two Swift 6 concurrency warnings. No behaviour change.
+
 ## Unreleased: time in range each day
 
 - Reports has a new section, Each day, under Time in bands: a column for each day with its time in range, and time below range under the line. A running line shows the time in range of the last 7 days (ADR 0015).

@@ -81,7 +81,7 @@ App → TestFlight → Internal Testing → **+** group, e.g. `Owner`, add yours
 
 Actions → **testflight** → Run workflow → `main`, lane **beta** → approve.
 
-The lane: creates a temporary keychain → downloads the certificate and profile with match (read-only) → sets manual signing on the app target → archives Release with build number = run number + offset → exports the IPA → uploads with the API key and waits up to 30 minutes for processing → deletes the keychain.
+The lane: creates a temporary keychain → downloads the certificate and profile with match (read-only) → sets manual signing on the app target → archives Release with build number = run number + offset → exports the IPA → uploads with the API key → deletes the keychain. The run ends once the upload succeeds; it does not wait for App Store Connect to process the build. TestFlight emails you when the build is ready.
 
 Export compliance is pre-answered: `ITSAppUsesNonExemptEncryption = NO` (the app uses only system HTTPS).
 
@@ -97,7 +97,7 @@ An upload is not a success by itself. Done means: the build shows **Ready to Tes
 ## 4. Costs and limits
 
 - No paid services are used beyond the Apple Developer Program.
-- GitHub-hosted macOS minutes are charged at a higher rate than Linux minutes for private repositories and draw on your plan's included minutes. `ios-ci` takes roughly 10–20 minutes, `testflight` roughly 15–40 minutes including processing. Check Settings → Billing for usage. `core-test` runs on Linux and is cheap.
+- GitHub-hosted macOS minutes are charged at a higher rate than Linux minutes for private repositories and draw on your plan's included minutes. `ios-ci` takes roughly 10–20 minutes, `testflight` roughly 10–15 minutes (processing by Apple happens after the run ends). Check Settings → Billing for usage. `core-test` runs on Linux and is cheap.
 
 ## 5. Troubleshooting
 
@@ -110,7 +110,7 @@ An upload is not a success by itself. Done means: the build shows **Ready to Tes
 | "No profile for bundle ID" in beta | Run **certs** first; check `BUNDLE_ID_PREFIX` matches. |
 | Upload: "No suitable application records" | Create the app record (1.7) with the exact bundle ID. |
 | Upload: agreement or invalid SDK errors | Accept agreements in App Store Connect; update the pinned Xcode. |
-| Processing timeout | The upload may still finish; check App Store Connect → TestFlight. Rerun only if the build never appears. |
+| Run is green but the build is not in TestFlight | Apple is still processing it, or processing failed: check App Store Connect → TestFlight and your email from Apple. Rerun only if the build never appears. |
 | `ios-ci` cannot find a simulator | Runner image changed; see the "Pick simulator" log and update `XCODE_APP`. |
 
 ## 6. What CI artifacts contain
