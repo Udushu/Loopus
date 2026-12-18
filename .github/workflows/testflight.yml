@@ -92,7 +92,7 @@ jobs:
         run: |
           echo "### TestFlight workflow: lane '$LANE' finished" >> "$GITHUB_STEP_SUMMARY"
           if [ "$LANE" = "beta" ]; then
-            echo "Build number: $BUILD_NUMBER. Check processing and install from TestFlight before treating it as done." >> "$GITHUB_STEP_SUMMARY"
+            echo "Build number: $BUILD_NUMBER. Uploaded; Apple processes it next. Install from TestFlight once it is ready before treating it as done." >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Clean up keychain

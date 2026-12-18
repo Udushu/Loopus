@@ -62,9 +62,9 @@ struct AtlasResult: Sendable {
 final class AnalysisModel {
     static let rangeChoices = [14, 30, 90]
     /// Sites are always compared over this time: a shorter one holds too few of them.
-    static let siteDays = 90
+    nonisolated static let siteDays = 90
     /// Atlas uses all the time the cache keeps.
-    static let atlasDays = 90
+    nonisolated static let atlasDays = 90
 
     private(set) var result: AnalysisResult?
     private(set) var isComputing = false
