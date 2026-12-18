@@ -1,11 +1,12 @@
 # Changelog
 
-## Unreleased: reading callout on the Live chart
+## Unreleased: reading callout on the Live and meal charts
 
 - Touch and hold the Live glucose chart, then slide your finger: a small callout latches to the nearest reading and shows its value and time (ADR 0016). A quick swipe still scrolls the screen.
 - The callout stays open when you lift your finger. Tap the same reading to close it, or tap another reading to move it. It closes when you change the chart window.
 - Only measured readings are picked. In a gap the callout shows the reading at the edge of the gap, with its own time. Nothing is interpolated, and the forecast is not picked.
-- `Domain`: `GlucoseSample.nearest(to:in:)`. No metric changes. No migration.
+- The chart of a meal in Analysis has the same callout. It also shows the time from the first carb entry, such as "45 min after".
+- `Domain`: `GlucoseSample.nearest(to:in:)`. `AnalyticsCore`: `GlucoseTimeline.readings(in:)`, the measured readings in an interval. No metric changes. No migration.
 
 ## Unreleased: TestFlight run ends after upload
 

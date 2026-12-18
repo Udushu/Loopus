@@ -1,4 +1,4 @@
-# ADR 0016: Reading callout on the Live chart
+# ADR 0016: Reading callout on the Live and meal charts
 
 Status: accepted (owner asked for it, 2026-12-18).
 
@@ -10,7 +10,8 @@ The Live chart showed only the highest and lowest values next to the line (ADR 0
 - **Tap.** A tap opens the callout on the nearest reading, a tap on the same reading closes it, a tap elsewhere moves it. Lifting the finger after a slide leaves the callout open, so the value is not hidden under the finger. Changing the chart window closes it.
 - **Callout.** A dashed rule through the plot at the reading, a ring on the reading, and a small plate with the value, the unit and the time. The plate sits above the reading, or below it when there is no room, and stays inside the plot. The high and low values are hidden while it is open, so labels do not overlap. A light selection haptic plays when it moves to another reading.
 - **Only measured readings.** No interpolation: a finger in a gap gets the reading at the nearer edge, with its own time. The Loop forecast is not picked. The values are as measured, display only.
-- The nearest reading is `GlucoseSample.nearest(to:in:)` in `Domain`, tested on Linux.
+- **Meal chart.** The chart of a meal in Analysis has the same callout (owner asked, 2026-12-18). The second line gives the clock time in the analysis time zone and the time from the first carb entry ("12:45 · 45 min after"). Only readings on the drawn line are picked: a reading with no neighbour within the gap limit is not drawn, so it is not picked either.
+- The nearest reading is `GlucoseSample.nearest(to:in:)` in `Domain`. The measured readings of a timeline are `GlucoseTimeline.readings(in:)` in `AnalyticsCore`, as measured and never interpolated. Both are tested on Linux. The view is `ReadingPicker` in `App/ReadingPicker.swift`, shared by both charts.
 
 ## Approaches considered
 - **`chartXSelection` (Swift Charts).** Less code, but its drag competes with vertical scrolling inside the Live scroll view. A hold before the slide is predictable.
@@ -19,4 +20,4 @@ The Live chart showed only the highest and lowest values next to the line (ADR 0
 
 ## Limits
 - VoiceOver users get the chart summary as before, not the callout. A step-through of readings with the adjustable action is a possible next step.
-- The meal charts in Analysis do not have the callout yet.
+- Other charts (Reports, Insulin, Atlas) do not have the callout.
