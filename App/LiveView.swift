@@ -429,6 +429,8 @@ private struct GlucoseChart: View {
     @State private var plotX: PlotX?
     /// The tapped marker, shown in one detail line under the lanes.
     @State private var selection: ChartSelection?
+    /// The reading under the finger: touch and hold, then slide along the chart (or tap a reading).
+    @State private var pickedReading: GlucoseSample?
     let hours: Int
     let now: Date
 
@@ -544,9 +546,13 @@ private struct GlucoseChart: View {
                         }
                     }
                     .chartOverlay { proxy in
-                        ChartAnnotations(proxy: proxy, unit: unit, gaps: gaps, extremes: extremes,
+                        // The high and low values make way for the reading callout.
+                        ChartAnnotations(proxy: proxy, unit: unit, gaps: gaps,
+                                         extremes: pickedReading == nil ? extremes : nil,
                                          showsGapLabels: !concise, lanesBelow: lanesBelow)
+                        ReadingPicker(proxy: proxy, samples: samples, unit: unit, picked: $pickedReading)
                     }
+                    .sensoryFeedback(.selection, trigger: pickedReading?.id)
                     .frame(height: plotHeight + 24)
                     .accessibilityElement()
                     .accessibilityLabel("Glucose chart, last \(hours) hours")
@@ -589,7 +595,10 @@ private struct GlucoseChart: View {
                 }
             }
         }
-        .onChange(of: hours) { selection = nil }
+        .onChange(of: hours) {
+            selection = nil
+            pickedReading = nil
+        }
     }
 
     /// Clock hours, or hours from the current reading (Settings › Live chart › Time axis).
@@ -763,6 +772,105 @@ private struct ChartAnnotations: View {
             guard let r = rect(for: gap, in: plot) else { return nil }
             return GapLabel(id: gap.start, text: "No data \(gap.minutes) min",
                             x: r.midX, lineFrom: plot.maxY, labelY: height + lanesBelow + 6)
+        }
+    }
+}
+
+/// Touch and hold the chart, then slide: the callout latches to the nearest reading and shows its
+/// value and time. Lift the finger and the callout stays; tap the same reading to close it, or tap
+/// another one to move it. The hold before the slide keeps vertical scrolling of the screen working.
+/// Only measured readings are picked, never the forecast or a point inside a gap (ADR 0016).
+private struct ReadingPicker: View {
+    let proxy: ChartProxy
+    /// Sorted by time, oldest first.
+    let samples: [GlucoseSample]
+    let unit: GlucoseUnit
+    @Binding var picked: GlucoseSample?
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        GeometryReader { geo in
+            if let frame = proxy.plotFrame {
+                let plot = geo[frame]
+                ZStack(alignment: .topLeading) {
+                    Rectangle()
+                        .fill(.clear)
+                        .contentShape(Rectangle())
+                        .gesture(
+                            LongPressGesture(minimumDuration: 0.25)
+                                .sequenced(before: DragGesture(minimumDistance: 0))
+                                .onChanged { value in
+                                    if case .second(true, let drag?) = value {
+                                        picked = reading(at: drag.location.x, plot: plot)
+                                    }
+                                }
+                        )
+                        .onTapGesture { location in
+                            let tapped = reading(at: location.x, plot: plot)
+                            picked = tapped == picked ? nil : tapped
+                        }
+                    if let picked {
+                        callout(for: picked, in: plot)
+                    }
+                }
+                .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func reading(at x: CGFloat, plot: CGRect) -> GlucoseSample? {
+        let clamped = min(max(x, plot.minX), plot.maxX)
+        guard let date = proxy.value(atX: clamped - plot.minX, as: Date.self) else { return nil }
+        return GlucoseSample.nearest(to: date, in: samples)
+    }
+
+    /// A rule through the plot at the reading, a ring on it, and a small plate with value and time.
+    /// The plate sits above the reading, or below it when there is no room above, and stays inside the plot.
+    @ViewBuilder
+    private func callout(for sample: GlucoseSample, in plot: CGRect) -> some View {
+        if let px = proxy.position(forX: sample.measuredAt),
+           let py = proxy.position(forY: sample.glucose.value(in: unit)) {
+            let x = plot.minX + px, y = plot.minY + py
+            let gap: CGFloat = 10
+            Path { p in
+                p.move(to: CGPoint(x: x, y: plot.minY))
+                p.addLine(to: CGPoint(x: x, y: plot.maxY))
+            }
+            .stroke(theme.ink2, style: StrokeStyle(lineWidth: 1, dash: [2, 2]))
+            .allowsHitTesting(false)
+            Circle()
+                .fill(theme.ground)
+                .overlay(Circle().stroke(theme.accent, lineWidth: 2))
+                .frame(width: 11, height: 11)
+                .offset(x: x - 5.5, y: y - 5.5)
+                .allowsHitTesting(false)
+            Color.clear.overlay(alignment: .topLeading) {
+                VStack(spacing: 1) {
+                    Text("\(sample.glucose.formatted(in: unit)) \(unit.symbol)")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(theme.ink)
+                    Text(LiveFormat.time(sample.measuredAt))
+                        .font(.caption2)
+                        .foregroundStyle(theme.ink2)
+                }
+                .monospacedDigit()
+                .lineLimit(1)
+                .fixedSize()
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(theme.plate, in: RoundedRectangle(cornerRadius: 6))
+                .overlay(RoundedRectangle(cornerRadius: 6).stroke(theme.hair, lineWidth: 1))
+                .alignmentGuide(.leading) { d in
+                    -min(max(x - d.width / 2, plot.minX), max(plot.maxX - d.width, plot.minX))
+                }
+                .alignmentGuide(.top) { d in
+                    let above = y - gap - d.height
+                    return -(above >= plot.minY ? above : min(y + gap, plot.maxY - d.height))
+                }
+            }
+            .allowsHitTesting(false)
         }
     }
 }

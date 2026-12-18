@@ -121,6 +121,29 @@ final class DemoScreenshotTests: XCTestCase {
         }
     }
 
+    /// Reading callout (ADR 0016): a tap opens it, a hold and slide moves it. Screenshots only:
+    /// the callout is hidden from VoiceOver, which reads the chart summary.
+    @MainActor
+    func testReadingCallout() throws {
+        for appearance in ["-UITestLightMode", "-UITestDarkMode"] {
+            let app = launch([appearance, "-UITestScenario", "fresh"])
+            try openTab("Live", in: app)
+            let chart = app.descendants(matching: .any)["glucoseChart"].firstMatch
+            XCTAssertTrue(chart.waitForExistence(timeout: 10))
+            app.buttons["3 h"].firstMatch.tap()
+            sleep(1)
+            chart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).tap()
+            sleep(1)
+            attach(app, name: "live-callout-tap\(appearance)")
+            let from = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.4))
+            let to = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.4))
+            from.press(forDuration: 0.6, thenDragTo: to)
+            sleep(1)
+            attach(app, name: "live-callout-slide\(appearance)")
+            app.terminate()
+        }
+    }
+
     /// Basal panel and the Basal, Loop target and Profile rows (ADR 0006, PR C). Synthetic profile.
     /// The low demo state runs a synthetic "Exercise" override.
     @MainActor
