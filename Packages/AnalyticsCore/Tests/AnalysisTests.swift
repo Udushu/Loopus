@@ -697,3 +697,23 @@ struct AnalysisSpeedTests {
         #expect(time < .seconds(60))
     }
 }
+
+@Suite("Readings of a timeline (ADR 0016)")
+struct TimelineReadingsTests {
+    @Test func readingsAreMeasuredSortedAndHalfOpen() {
+        let samples = [reading(10, 120), reading(0, 100), reading(5, 110), reading(5, 999, id: "zz"), reading(60, 200)]
+        let line = GlucoseTimeline(samples: samples, interval: span(at(0), at(100)))
+        let picked = line.readings(in: span(at(0), at(60)))
+        // Sorted, one per timestamp (lowest ID), the end excluded. The isolated reading at 60 is outside.
+        #expect(picked.map(\.glucose.mgdL) == [100, 110, 120])
+        #expect(line.readings(in: span(at(1), at(4))).isEmpty)
+        #expect(line.readings(in: span(at(0), at(61))).last?.glucose.mgdL == 200)
+    }
+
+    @Test func readingsOutsideThePartsAreLeftOut() {
+        let samples = [reading(0, 100), reading(5, 110), reading(10, 120)]
+        let line = GlucoseTimeline(samples: samples, interval: span(at(5), at(100)))
+        #expect(line.readings(in: span(at(-10), at(100))).map(\.glucose.mgdL) == [110, 120])
+        #expect(line.restricted(to: [span(at(0), at(8))]).readings(in: span(at(-10), at(100))).map(\.glucose.mgdL) == [110])
+    }
+}

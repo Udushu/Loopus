@@ -310,3 +310,45 @@ struct RangeStatusTests {
         #expect(RangeStatus.veryLow.isVery && RangeStatus.veryLow.isLow && !RangeStatus.high.isLow)
     }
 }
+
+@Suite("Nearest reading")
+struct NearestReadingTests {
+    private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+
+    private func sample(_ minutes: Double, _ mgdL: Double) -> GlucoseSample {
+        GlucoseSample(id: "s\(minutes)", measuredAt: t0.addingTimeInterval(minutes * 60),
+                      glucose: GlucoseValue(mgdL: mgdL), trend: .flat, source: "synthetic")
+    }
+
+    private func at(_ minutes: Double) -> Date { t0.addingTimeInterval(minutes * 60) }
+
+    @Test func noReadingsGivesNil() {
+        #expect(GlucoseSample.nearest(to: t0, in: []) == nil)
+    }
+
+    @Test func picksTheClosestReading() {
+        let s = [sample(0, 100), sample(5, 110), sample(10, 120)]
+        #expect(GlucoseSample.nearest(to: at(1), in: s)?.id == "s0.0")
+        #expect(GlucoseSample.nearest(to: at(3), in: s)?.id == "s5.0")
+        #expect(GlucoseSample.nearest(to: at(5), in: s)?.id == "s5.0")
+        #expect(GlucoseSample.nearest(to: at(9), in: s)?.id == "s10.0")
+    }
+
+    @Test func aTieGoesToTheOlderReading() {
+        let s = [sample(0, 100), sample(5, 110)]
+        #expect(GlucoseSample.nearest(to: at(2.5), in: s)?.id == "s0.0")
+    }
+
+    @Test func outsideTheReadingsGivesTheFirstOrLast() {
+        let s = [sample(0, 100), sample(5, 110)]
+        #expect(GlucoseSample.nearest(to: at(-30), in: s)?.id == "s0.0")
+        #expect(GlucoseSample.nearest(to: at(90), in: s)?.id == "s5.0")
+    }
+
+    @Test func aGapIsNotInterpolated() {
+        // 60 minutes without readings: the point in the gap gets the reading at its nearer edge.
+        let s = [sample(0, 100), sample(60, 200)]
+        let picked = GlucoseSample.nearest(to: at(40), in: s)
+        #expect(picked?.id == "s60.0" && picked?.glucose.mgdL == 200)
+    }
+}

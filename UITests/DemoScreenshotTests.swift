@@ -121,6 +121,29 @@ final class DemoScreenshotTests: XCTestCase {
         }
     }
 
+    /// Reading callout (ADR 0016): a tap opens it, a hold and slide moves it. Screenshots only:
+    /// the callout is hidden from VoiceOver, which reads the chart summary.
+    @MainActor
+    func testReadingCallout() throws {
+        for appearance in ["-UITestLightMode", "-UITestDarkMode"] {
+            let app = launch([appearance, "-UITestScenario", "fresh"])
+            try openTab("Live", in: app)
+            let chart = app.descendants(matching: .any)["glucoseChart"].firstMatch
+            XCTAssertTrue(chart.waitForExistence(timeout: 10))
+            app.buttons["3 h"].firstMatch.tap()
+            sleep(1)
+            chart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).tap()
+            sleep(1)
+            attach(app, name: "live-callout-tap\(appearance)")
+            let from = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.4))
+            let to = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.4))
+            from.press(forDuration: 0.6, thenDragTo: to)
+            sleep(1)
+            attach(app, name: "live-callout-slide\(appearance)")
+            app.terminate()
+        }
+    }
+
     /// Basal panel and the Basal, Loop target and Profile rows (ADR 0006, PR C). Synthetic profile.
     /// The low demo state runs a synthetic "Exercise" override.
     @MainActor
@@ -571,6 +594,17 @@ final class DemoScreenshotTests: XCTestCase {
             XCTAssertTrue(lane.waitForExistence(timeout: 20), "The chart must show boluses and carbs")
             sleep(1)
             attach(app, name: "\(name)-analysis-meal-markers")
+            // Reading callout on the meal chart (ADR 0016): hold and slide, then tap the same place to close it.
+            let mealChart = app.descendants(matching: .any)["mealChart"].firstMatch
+            if mealChart.exists {
+                let from = mealChart.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.4))
+                let to = mealChart.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.4))
+                from.press(forDuration: 0.6, thenDragTo: to)
+                sleep(1)
+                attach(app, name: "\(name)-analysis-meal-callout")
+                to.tap()
+                sleep(1)
+            }
             let automatic = app.descendants(matching: .any)["mealAutomaticRow"].firstMatch
             scrollTo(automatic, in: app, limit: 30)
             XCTAssertGreaterThanOrEqual(app.descendants(matching: .any).matching(identifier: "mealEntry").count, 3, "Three boluses, one of them with the carbs")

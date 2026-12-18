@@ -197,7 +197,7 @@ struct MealDetailView: View {
 
     var body: some View {
         AnalysisScreen(title: "Meal", note: "\(AnalysisFormat.day(meal.at, timeZone)). \(meal.entryCount > 1 ? "First carbs" : "Carbs") at \(AnalysisFormat.time(meal.at, timeZone)): \(MealFormat.title(meal)).") {
-            MealChart(meal: meal, timeline: timeline, unit: unit)
+            MealChart(meal: meal, timeline: timeline, unit: unit, timeZone: timeZone)
             RuledStrip(cells: cells, perRow: 2)
             if !meal.flags.isEmpty {
                 SectionTitle(title: "Keep in mind")
@@ -218,15 +218,26 @@ private struct MealChart: View {
     let meal: MealEpisode
     let timeline: GlucoseTimeline
     let unit: GlucoseUnit
+    let timeZone: TimeZone
     @Environment(\.theme) private var theme
     @State private var plotX: PlotX?
     @State private var selection: ChartSelection?
+    /// The reading under the finger (ADR 0016).
+    @State private var pickedReading: GlucoseSample?
     private var ranges = StoredRanges()
 
-    init(meal: MealEpisode, timeline: GlucoseTimeline, unit: GlucoseUnit) {
+    init(meal: MealEpisode, timeline: GlucoseTimeline, unit: GlucoseUnit, timeZone: TimeZone) {
         self.meal = meal
         self.timeline = timeline
         self.unit = unit
+        self.timeZone = timeZone
+    }
+
+    /// Clock time in the analysis time zone, and the time from the first carb entry.
+    private func calloutTime(_ date: Date) -> String {
+        let m = Int(minute(date).rounded())
+        let offset = m == 0 ? "at 0 h" : m > 0 ? "\(LiveFormat.duration(minutes: Double(m))) after" : "\(LiveFormat.duration(minutes: Double(-m))) before"
+        return "\(AnalysisFormat.time(date, timeZone)) · \(offset)"
     }
 
     /// Minutes before the meal at which the axis starts: the bolus lead, and a margin so that a marker at
@@ -282,6 +293,12 @@ private struct MealChart: View {
     private func chart(_ points: [Point]) -> some View {
         let last = meal.interval.duration / 60
         let domain = ReportFormat.yDomain(points.map(\.mgdL), unit: unit)
+        // Measured readings on the drawn line only: a reading without a neighbour within the gap
+        // limit is not drawn, so it is not picked either.
+        let pieces = timeline.pieces(in: span)
+        let readings = timeline.readings(in: span).filter { r in
+            pieces.contains { $0.start == r.measuredAt || $0.end == r.measuredAt }
+        }
         return VStack(alignment: .leading, spacing: 6) {
             Chart {
                 RectangleMark(xStart: .value("Start", -Self.leadMinutes), xEnd: .value("End", last),
@@ -319,6 +336,8 @@ private struct MealChart: View {
                         Color.clear.preference(key: PlotXKey.self, value: PlotX(minX: plot.minX, width: plot.width))
                     }
                 }
+                ReadingPicker(proxy: proxy, samples: readings, unit: unit, axis: .minutes(from: meal.at),
+                              timeText: calloutTime, picked: $pickedReading)
             }
             .frame(height: 240)
             .accessibilityElement()
@@ -339,7 +358,7 @@ private struct MealChart: View {
                     ChartSelectionDetail(selection: selection) { self.selection = nil }
                 }
             }
-            Footnote("0 h is the first carb entry. △ carbs, ▼ bolus, short lines: automatic boluses. Tap one for details. Dashed: value before the meal. Dot: peak. Shaded: your range.")
+            Footnote("0 h is the first carb entry. △ carbs, ▼ bolus, short lines: automatic boluses. Tap one for details. Dashed: value before the meal. Dot: peak. Shaded: your range. Touch and hold the chart, then slide, to read a value.")
         }
         .onPreferenceChange(PlotXKey.self) { value in plotX = value }
     }

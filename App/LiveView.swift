@@ -429,6 +429,8 @@ private struct GlucoseChart: View {
     @State private var plotX: PlotX?
     /// The tapped marker, shown in one detail line under the lanes.
     @State private var selection: ChartSelection?
+    /// The reading under the finger: touch and hold, then slide along the chart (or tap a reading).
+    @State private var pickedReading: GlucoseSample?
     let hours: Int
     let now: Date
 
@@ -544,8 +546,11 @@ private struct GlucoseChart: View {
                         }
                     }
                     .chartOverlay { proxy in
-                        ChartAnnotations(proxy: proxy, unit: unit, gaps: gaps, extremes: extremes,
+                        // The high and low values make way for the reading callout.
+                        ChartAnnotations(proxy: proxy, unit: unit, gaps: gaps,
+                                         extremes: pickedReading == nil ? extremes : nil,
                                          showsGapLabels: !concise, lanesBelow: lanesBelow)
+                        ReadingPicker(proxy: proxy, samples: samples, unit: unit, picked: $pickedReading)
                     }
                     .frame(height: plotHeight + 24)
                     .accessibilityElement()
@@ -589,7 +594,10 @@ private struct GlucoseChart: View {
                 }
             }
         }
-        .onChange(of: hours) { selection = nil }
+        .onChange(of: hours) {
+            selection = nil
+            pickedReading = nil
+        }
     }
 
     /// Clock hours, or hours from the current reading (Settings › Live chart › Time axis).

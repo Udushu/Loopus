@@ -112,7 +112,8 @@ public struct GlucoseTimeline: Sendable {
     public let policy: GapPolicy
 
     private let allPieces: [GlucosePiece]
-    private let readingTimes: [Date]
+    /// Readings after removing duplicates, sorted by time.
+    private let readings: [GlucoseSample]
 
     public init(samples: [GlucoseSample], interval: HalfOpenDateInterval, policy: GapPolicy = .default) {
         self.init(samples: samples, parts: [interval], policy: policy)
@@ -130,15 +131,15 @@ public struct GlucoseTimeline: Sendable {
                                            startMgdL: a.glucose.mgdL, endMgdL: b.glucose.mgdL))
             }
         }
-        self.init(allPieces: pieces, readingTimes: unique.map(\.measuredAt), duplicateCount: duplicates,
+        self.init(allPieces: pieces, readings: unique, duplicateCount: duplicates,
                   parts: parts, policy: policy)
     }
 
-    private init(allPieces: [GlucosePiece], readingTimes: [Date], duplicateCount: Int,
+    private init(allPieces: [GlucosePiece], readings: [GlucoseSample], duplicateCount: Int,
                  parts: [HalfOpenDateInterval], policy: GapPolicy) {
         let normalizedParts = Self.normalized(parts)
         self.allPieces = allPieces
-        self.readingTimes = readingTimes
+        self.readings = readings
         self.duplicateCount = duplicateCount
         self.policy = policy
         self.parts = normalizedParts
@@ -154,7 +155,7 @@ public struct GlucoseTimeline: Sendable {
             }
         }
         pieces = clipped
-        readingCount = readingTimes.filter { t in normalizedParts.contains { $0.contains(t) } }.count
+        readingCount = readings.filter { r in normalizedParts.contains { $0.contains(r.measuredAt) } }.count
     }
 
     /// Readings by time, one per timestamp: the one with the lowest source ID.
@@ -164,6 +165,19 @@ public struct GlucoseTimeline: Sendable {
         unique.reserveCapacity(sorted.count)
         for s in sorted where unique.last?.measuredAt != s.measuredAt { unique.append(s) }
         return unique
+    }
+
+    /// The measured readings inside `interval` and inside the parts, sorted by time, one per timestamp.
+    /// As measured, never interpolated. For the reading callout on charts (ADR 0016).
+    public func readings(in interval: HalfOpenDateInterval) -> [GlucoseSample] {
+        var result: [GlucoseSample] = []
+        var i = SortedSearch.firstIndex(count: readings.count) { readings[$0].measuredAt >= interval.start }
+        while i < readings.count, readings[i].measuredAt < interval.end {
+            let t = readings[i].measuredAt
+            if parts.contains(where: { $0.contains(t) }) { result.append(readings[i]) }
+            i += 1
+        }
+        return result
     }
 
     /// The pieces inside `interval`, clipped to it. Faster than `restricted` for many short intervals.
@@ -185,7 +199,7 @@ public struct GlucoseTimeline: Sendable {
                 if let i = a.intersection(b) { overlap.append(i) }
             }
         }
-        return GlucoseTimeline(allPieces: allPieces, readingTimes: readingTimes, duplicateCount: duplicateCount,
+        return GlucoseTimeline(allPieces: allPieces, readings: readings, duplicateCount: duplicateCount,
                                parts: overlap, policy: policy)
     }
 
