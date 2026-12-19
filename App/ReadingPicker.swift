@@ -26,6 +26,10 @@ struct ReadingPicker: View {
     var timeText: (Date) -> String = LiveFormat.time
     @Binding var picked: GlucoseSample?
     @Environment(\.theme) private var theme
+    /// True while a hold and slide is under way; reset by SwiftUI when it ends or is cancelled.
+    @GestureState private var sliding = false
+    /// When the last hold and slide moved or ended.
+    @State private var slideEnded = Date.distantPast
 
     var body: some View {
         GeometryReader { geo in
@@ -35,20 +39,32 @@ struct ReadingPicker: View {
                     Rectangle()
                         .fill(.clear)
                         .contentShape(Rectangle())
+                        // Two separate gestures: hold and slide, and a tap. The tap is simultaneous, so
+                        // the hold, which waits for its quarter second, cannot swallow it (ADR 0016).
                         .gesture(
                             LongPressGesture(minimumDuration: 0.25)
                                 .sequenced(before: DragGesture(minimumDistance: 0))
+                                .updating($sliding) { value, state, _ in
+                                    if case .second(true, _) = value { state = true }
+                                }
                                 .onChanged { value in
                                     if case .second(true, let drag?) = value {
                                         picked = reading(at: drag.location.x, plot: plot)
+                                        slideEnded = .now
                                     }
                                 }
+                                .onEnded { _ in slideEnded = .now }
                         )
-                        .onTapGesture { location in
-                            // A tap on an open callout, or anywhere on the plot, closes it and the
-                            // chart is back to its default state. With no callout, a tap opens one.
-                            picked = picked == nil ? reading(at: location.x, plot: plot) : nil
-                        }
+                        .simultaneousGesture(
+                            SpatialTapGesture().onEnded { value in
+                                // The lift at the end of a hold can also count as a tap. It must not
+                                // close the callout the hold just opened.
+                                guard !sliding, Date.now.timeIntervalSince(slideEnded) > 0.3 else { return }
+                                // A tap on an open callout, or anywhere on the plot, closes it and the
+                                // chart is back to its default state. With no callout, a tap opens one.
+                                picked = picked == nil ? reading(at: value.location.x, plot: plot) : nil
+                            }
+                        )
                     if let picked {
                         callout(for: picked, in: plot)
                     }
@@ -58,6 +74,13 @@ struct ReadingPicker: View {
         }
         .sensoryFeedback(.selection, trigger: picked?.id)
         .accessibilityHidden(true)
+    }
+
+    /// The open callout for the chart's accessibility value, or "" when none is open.
+    /// VoiceOver reads it, and the UI test checks that a tap opens and closes the callout.
+    static func spoken(_ picked: GlucoseSample?, unit: GlucoseUnit, time: (Date) -> String) -> String {
+        guard let picked else { return "" }
+        return ". Callout: \(picked.glucose.formatted(in: unit)) \(unit.symbol), \(time(picked.measuredAt))"
     }
 
     private func position(forTime date: Date) -> CGFloat? {

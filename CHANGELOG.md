@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased: tap on the reading callout works
+
+- A tap on the Live or meal chart now opens the reading callout, and a tap on an open callout closes it. Before, the hold-and-slide gesture swallowed the tap, so a tap did nothing (ADR 0016).
+- VoiceOver reads the open callout after the chart summary.
+- The UI test now checks that the callout opens and closes, instead of only taking screenshots.
+
 ## Unreleased: one tap closes the reading callout
 
 - A short tap on an open reading callout, or anywhere else on the chart, closes it, and the high and low values come back (ADR 0016). Before, a tap could move the callout to the next reading instead. To move it, hold and slide. Live and meal charts.

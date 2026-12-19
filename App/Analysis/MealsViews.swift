@@ -342,7 +342,7 @@ private struct MealChart: View {
             .frame(height: 240)
             .accessibilityElement()
             .accessibilityLabel("Glucose after the meal")
-            .accessibilityValue(summary)
+            .accessibilityValue(summary + ReadingPicker.spoken(pickedReading, unit: unit, time: calloutTime))
             .accessibilityIdentifier("mealChart")
             if !meal.boluses.isEmpty || !meal.carbs.isEmpty {
                 // The marker lane of Live, on the same time axis as the glucose above it.
