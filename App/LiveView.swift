@@ -555,7 +555,8 @@ private struct GlucoseChart: View {
                     .frame(height: plotHeight + 24)
                     .accessibilityElement()
                     .accessibilityLabel("Glucose chart, last \(hours) hours")
-                    .accessibilityValue(summary(samples: samples, gaps: gaps.count, inRange: inRange, tight: tight, unit: unit))
+                    .accessibilityValue(summary(samples: samples, gaps: gaps.count, inRange: inRange, tight: tight, unit: unit)
+                                        + ReadingPicker.spoken(pickedReading, unit: unit, time: LiveFormat.time))
                     .accessibilityIdentifier("glucoseChart")
                     // Treatment markers on the plot's time axis, right under the hour labels (ADR 0006).
                     if hasTreatments {

@@ -121,8 +121,8 @@ final class DemoScreenshotTests: XCTestCase {
         }
     }
 
-    /// Reading callout (ADR 0016): a tap opens it, a hold and slide moves it, one tap closes it. Screenshots only:
-    /// the callout is hidden from VoiceOver, which reads the chart summary.
+    /// Reading callout (ADR 0016): a tap opens it, a hold and slide moves it, one tap closes it.
+    /// The chart's accessibility value names the open callout, so the test checks each step.
     @MainActor
     func testReadingCallout() throws {
         for appearance in ["-UITestLightMode", "-UITestDarkMode"] {
@@ -132,20 +132,30 @@ final class DemoScreenshotTests: XCTestCase {
             XCTAssertTrue(chart.waitForExistence(timeout: 10))
             app.buttons["3 h"].firstMatch.tap()
             sleep(1)
+            XCTAssertTrue(callout(in: chart, open: false), "No callout before a tap")
             chart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).tap()
-            sleep(1)
+            XCTAssertTrue(callout(in: chart, open: true), "A tap opens the callout")
             attach(app, name: "live-callout-tap\(appearance)")
+            chart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
+            XCTAssertTrue(callout(in: chart, open: false), "A second tap closes the callout")
             let from = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.4))
             let to = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.4))
             from.press(forDuration: 0.6, thenDragTo: to)
-            sleep(1)
+            XCTAssertTrue(callout(in: chart, open: true), "Hold and slide opens the callout, and lifting keeps it open")
             attach(app, name: "live-callout-slide\(appearance)")
-            // One short tap closes the callout, wherever it lands (ADR 0016).
+            // One short tap closes the callout, wherever it lands.
             to.tap()
-            sleep(1)
+            XCTAssertTrue(callout(in: chart, open: false), "One tap closes the callout after a slide")
             attach(app, name: "live-callout-closed\(appearance)")
             app.terminate()
         }
+    }
+
+    /// Waits until the chart's accessibility value shows the callout open or closed.
+    private func callout(in chart: XCUIElement, open: Bool, timeout: TimeInterval = 5) -> Bool {
+        let predicate = NSPredicate(format: open ? "value CONTAINS 'Callout:'" : "NOT (value CONTAINS 'Callout:')")
+        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: chart)
+        return XCTWaiter.wait(for: [expectation], timeout: timeout) == .completed
     }
 
     /// Basal panel and the Basal, Loop target and Profile rows (ADR 0006, PR C). Synthetic profile.
@@ -604,10 +614,10 @@ final class DemoScreenshotTests: XCTestCase {
                 let from = mealChart.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.4))
                 let to = mealChart.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.4))
                 from.press(forDuration: 0.6, thenDragTo: to)
-                sleep(1)
+                XCTAssertTrue(callout(in: mealChart, open: true), "Hold and slide opens the meal callout")
                 attach(app, name: "\(name)-analysis-meal-callout")
                 to.tap()
-                sleep(1)
+                XCTAssertTrue(callout(in: mealChart, open: false), "One tap closes the meal callout")
             }
             let automatic = app.descendants(matching: .any)["mealAutomaticRow"].firstMatch
             scrollTo(automatic, in: app, limit: 30)
