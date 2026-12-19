@@ -5,8 +5,8 @@ import SwiftUI
 /// Reading callout for glucose charts (ADR 0016), used on Live and on a meal.
 ///
 /// Touch and hold the plot, then slide: the callout latches to the nearest reading and shows its
-/// value and time. Lift the finger and the callout stays; tap the same reading to close it, or tap
-/// another one to move it. The hold before the slide keeps vertical scrolling of the screen working.
+/// value and time. Lift the finger and the callout stays; a short tap anywhere on the plot, the callout
+/// included, closes it. Hold and slide again to move it. The hold before the slide keeps vertical scrolling of the screen working.
 /// Only measured readings are picked, never a forecast or a point inside a gap.
 struct ReadingPicker: View {
     /// How the chart's x axis shows time.
@@ -45,8 +45,9 @@ struct ReadingPicker: View {
                                 }
                         )
                         .onTapGesture { location in
-                            let tapped = reading(at: location.x, plot: plot)
-                            picked = tapped == picked ? nil : tapped
+                            // A tap on an open callout, or anywhere on the plot, closes it and the
+                            // chart is back to its default state. With no callout, a tap opens one.
+                            picked = picked == nil ? reading(at: location.x, plot: plot) : nil
                         }
                     if let picked {
                         callout(for: picked, in: plot)
