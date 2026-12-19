@@ -121,7 +121,7 @@ final class DemoScreenshotTests: XCTestCase {
         }
     }
 
-    /// Reading callout (ADR 0016): a tap opens it, a hold and slide moves it. Screenshots only:
+    /// Reading callout (ADR 0016): a tap opens it, a hold and slide moves it, one tap closes it. Screenshots only:
     /// the callout is hidden from VoiceOver, which reads the chart summary.
     @MainActor
     func testReadingCallout() throws {
@@ -140,6 +140,10 @@ final class DemoScreenshotTests: XCTestCase {
             from.press(forDuration: 0.6, thenDragTo: to)
             sleep(1)
             attach(app, name: "live-callout-slide\(appearance)")
+            // One short tap closes the callout, wherever it lands (ADR 0016).
+            to.tap()
+            sleep(1)
+            attach(app, name: "live-callout-closed\(appearance)")
             app.terminate()
         }
     }

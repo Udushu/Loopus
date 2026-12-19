@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: one tap closes the reading callout
+
+- A short tap on an open reading callout, or anywhere else on the chart, closes it, and the high and low values come back (ADR 0016). Before, a tap could move the callout to the next reading instead. To move it, hold and slide. Live and meal charts.
+
 ## Unreleased: reading callout on the Live and meal charts
 
 - Touch and hold the Live glucose chart, then slide your finger: a small callout latches to the nearest reading and shows its value and time (ADR 0016). A quick swipe still scrolls the screen.
