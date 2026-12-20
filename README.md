@@ -20,6 +20,28 @@ Open exit gates (owner checks on the phone): the glucose and insulin comparisons
 
 All analytics run on the phone. They describe the past and give no advice.
 
+## Screenshots
+
+Demo mode with synthetic data, iPhone 17 simulator. They come from the UI tests in `ios-ci` (artifact `screenshots`), which capture every screen in light, dark and the largest text size.
+
+| Live | Reading callout | Live, dark | Settings |
+|---|---|---|---|
+| <img src="docs/screenshots/live.png" width="200" alt="Live"> | <img src="docs/screenshots/live-callout.png" width="200" alt="Reading callout"> | <img src="docs/screenshots/live-dark.png" width="200" alt="Live, dark"> | <img src="docs/screenshots/settings.png" width="200" alt="Settings"> |
+
+| Reports | Each day | AGP | Insulin (partial) |
+|---|---|---|---|
+| <img src="docs/screenshots/reports.png" width="200" alt="Reports"> | <img src="docs/screenshots/reports-each-day.png" width="200" alt="Each day"> | <img src="docs/screenshots/reports-agp.png" width="200" alt="AGP"> | <img src="docs/screenshots/insulin.png" width="200" alt="Insulin (partial)"> |
+
+| Analysis | A meal | Pod sites | Atlas |
+|---|---|---|---|
+| <img src="docs/screenshots/analysis.png" width="200" alt="Analysis"> | <img src="docs/screenshots/analysis-meal.png" width="200" alt="A meal"> | <img src="docs/screenshots/analysis-sites.png" width="200" alt="Pod sites"> | <img src="docs/screenshots/atlas.png" width="200" alt="Atlas"> |
+
+| Closest days | Atlas, dark |
+|---|---|
+| <img src="docs/screenshots/atlas-closest.png" width="200" alt="Closest days"> | <img src="docs/screenshots/atlas-dark.png" width="200" alt="Atlas, dark"> |
+
+To refresh them, download the `screenshots` artifact of a green `ios-ci` run on `main`, look up the names in `manifest.json` and replace the files in `docs/screenshots/` (390 px wide).
+
 ## Repository
 
 - `SPECIFICATION.md`: product and engineering specification (source of truth)
@@ -27,6 +49,7 @@ All analytics run on the phone. They describe the past and give no advice.
 - `docs/BUILD.md`: CI, signing and TestFlight setup (owner steps)
 - `CHANGELOG.md`: what changed, newest first
 - `PRODUCT.md` and `DESIGN.md`: users, purpose and the "Field guide" design system
+- `docs/screenshots/`: the screenshots above
 - `docs/adr/`: architecture decisions (0001–0016)
 - `docs/metric-definitions.md`: how each metric is calculated
 - `docs/nightscout-api-mapping.md` and `docs/capability-matrix.md`: what Loopus reads from Nightscout
