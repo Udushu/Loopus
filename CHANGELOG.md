@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased: plan and README brought up to date
+
+- `SPECIFICATION.md` §9 has a status column: what is merged in each phase, with PRs and ADRs, and which exit gates are still open.
+- `AGENTS.md` names the current work: Phase 4 merged, Phase 5 open for Atlas only (step 1 merged), and the later owner requests (ADR 0013, 0015, 0016).
+- `README.md` no longer says Phase 0. It gives the current status, what each tab does, and the main documents. Docs only, no code change.
+
 ## Unreleased: tap on the reading callout works
 
 - A tap on the Live or meal chart now opens the reading callout, and a tap on an open callout closes it. Before, the hold-and-slide gesture swallowed the tap, so a tap did nothing (ADR 0016).
