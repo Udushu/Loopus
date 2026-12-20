@@ -4,7 +4,12 @@
 
 ## Current phase
 
-**Phase 4 (analysis).** The owner asked for Phase 4 in one PR on 2026-12-14 (ADR 0009). It is merged (PR #25), and insulin on board before meals (ADR 0010, PR #26) the boluses and carbs of a meal (ADR 0011, PR #27) and pod sites (ADR 0012) extend it. Phase 3 (PR #24) is merged, but its exit gate is still open and is the owner's: the Data check and `docs/capability-matrix.md`, then the insulin comparison in `docs/validation/external-comparison.md`. Until then insulin stays labelled partial, also in Analysis. The owner opened Phase 5 for Atlas only on 2026-12-16 (ADR 0014): the map of days and the closest days are the first step, then kinds of days, then findings. Do not start anything else of Phase 5 until the owner confirms.
+**Phase 4 (analysis) is merged; Phase 5 is open for Atlas only.** Status per phase is in `SPECIFICATION.md` §9.
+
+- Phase 4: the owner asked for it in one PR on 2026-12-14 (ADR 0009). It is merged (PR #25), and insulin on board before meals (ADR 0010, PR #26), the boluses and carbs of a meal (ADR 0011, PR #27) and pod sites (ADR 0012, PR #28) extend it.
+- Exit gates still open, both the owner's: Phase 2, the glucose comparison in `docs/validation/external-comparison.md`; Phase 3 (PR #24), the Data check and `docs/capability-matrix.md`, then the insulin comparison in the same file. Until then insulin stays labelled partial, also in Analysis.
+- Phase 5: the owner opened it for Atlas only on 2026-12-16 (ADR 0014). Step 1, the map of days and the closest days, is merged (PR #32). Next come kinds of days, then findings, each its own PR. Background refresh (ADR 0013, PR #30) was a separate owner request. Do not start anything else of Phase 5 until the owner confirms.
+- Smaller owner requests since then: time in range each day in Reports (ADR 0015, PR #33), the reading callout on the Live and meal charts (ADR 0016, PRs #35–#37), and a TestFlight run that ends after upload (PR #34).
 
 ## Invariants (never break these)
 

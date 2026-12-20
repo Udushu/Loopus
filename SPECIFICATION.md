@@ -183,14 +183,14 @@ Provide exact setup steps in `docs/BUILD.md` after tool versions are selected, i
 
 ## 9. Delivery milestones
 
-| Phase | Deliverable | Exit gate |
-|---|---|---|
-| 0 | Repo, project, synthetic demo, CI, signing docs, TestFlight | Owner installs demo on iPhone; CI green |
-| 1 | Read-only Nightscout connection, local cache, Live | Auth/pagination/stale tests pass; owner verifies live values |
-| 2 | Glucose reports, export, AGP | Golden tests pass; documented external comparison |
-| 3 | Insulin reporting | Actual schema mapping and reconciliation complete; uncertainty visible; otherwise release partial reporting only |
-| 4 | Time windows, meals, prediction evaluation, profile comparisons | Synthetic validation, coverage/confounder handling verified |
-| 5 | Optional retrospective research and Apple integrations | Separate review; no treatment recommendations or alarm guarantees |
+| Phase | Deliverable | Exit gate | Status (2026-12-20) |
+|---|---|---|---|
+| 0 | Repo, project, synthetic demo, CI, signing docs, TestFlight | Owner installs demo on iPhone; CI green | Done. Owner installed TestFlight 0.1.0 build 5 |
+| 1 | Read-only Nightscout connection, local cache, Live | Auth/pagination/stale tests pass; owner verifies live values | Done (PRs #11–#22, ADR 0005, 0006). Later: quick sync and background refresh (ADR 0013, PR #30), quieter Live and chart settings (PR #31), reading callout (ADR 0016, PRs #35–#37) |
+| 2 | Glucose reports, export, AGP | Golden tests pass; documented external comparison | Merged (PR #23, ADR 0007); time in range each day added (ADR 0015, PR #33). Golden tests pass. Gate open: the owner's record in `docs/validation/external-comparison.md` is not filled in |
+| 3 | Insulin reporting | Actual schema mapping and reconciliation complete; uncertainty visible; otherwise release partial reporting only | Merged as partial reporting (PR #24, ADR 0008). Gate open: owner's Data check, `docs/capability-matrix.md` and insulin comparison |
+| 4 | Time windows, meals, prediction evaluation, profile comparisons | Synthetic validation, coverage/confounder handling verified | Merged (PR #25, ADR 0009), extended by insulin on board before meals (ADR 0010, PR #26), boluses and carbs of a meal (ADR 0011, PR #27) and pod sites (ADR 0012, PR #28) |
+| 5 | Optional retrospective research and Apple integrations | Separate review; no treatment recommendations or alarm guarantees | Open for Atlas only (ADR 0014): step 1, map and closest days, merged (PR #32). Next: kinds of days, then findings. Background refresh (ADR 0013) was asked for on its own. Widgets, Watch, Live Activities, notifications and response analysis are not started |
 
 For each milestone: small PRs, tests, changelog, updated docs, screenshot artifacts, list of limitations and next steps. Definition of done: reproducible build, reviewed tests, no leaked secrets, clear missing-data behavior, no writes to Nightscout, owner acceptance. Avoid speculative abstractions; implement MVP first.
 

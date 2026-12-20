@@ -6,14 +6,31 @@ Loopus never sends commands to Loop, changes pump settings, creates treatments o
 
 ## Status
 
-**Phase 0: infrastructure.** The app runs in demo mode with synthetic data only. There is no network code yet. See `SPECIFICATION.md` §9 for the phases.
+Phases 0 to 4 are merged, and Phase 5 is open for Atlas only. The app connects to a Nightscout site with a read-only token, or runs in demo mode with synthetic data. Builds go to TestFlight. See `SPECIFICATION.md` §9 for the status of each phase and `CHANGELOG.md` for details.
+
+Open exit gates (owner checks on the phone): the glucose and insulin comparisons in `docs/validation/external-comparison.md`, and `docs/capability-matrix.md`. Until then insulin reporting is labelled partial.
+
+## What it does
+
+- **Live:** current glucose with its age, trend and range status; a 3–24 h chart with gaps, boluses, carbs, the Loop forecast and a basal panel; IOB, COB, eventual glucose, Loop target, profile and pump status. Touch and hold the chart for a callout with the value and time of a reading. Refresh in the foreground, and an occasional background refresh when iOS allows it. Never an alarm.
+- **Reports:** 1 to 90 days and custom days; time in bands, coverage, mean, SD, CV and GMI; time in range for each day with a running 7-day line; AGP, daily overlays, hourly distribution, weekdays and weekends, period comparison; CSV export.
+- **Insulin (partial):** daily insulin, basal and bolus split, boluses by kind, scheduled and reconstructed basal, hourly insulin, U/kg with weights kept on the phone, and a Data check.
+- **Analysis:** time windows, meals (rise, peak, return, insulin on board before the bolus, every bolus and carb entry), Loop forecast error, settings changes, pod sites, data quality, and Atlas, a map of days with the closest days of each.
+- **Settings:** connection, units, your range and tight range, refresh and freshness, Live chart options, insulin type, appearance and five palettes.
+
+All analytics run on the phone. They describe the past and give no advice.
 
 ## Repository
 
 - `SPECIFICATION.md`: product and engineering specification (source of truth)
 - `AGENTS.md`: invariants and structure for contributors and coding agents
 - `docs/BUILD.md`: CI, signing and TestFlight setup (owner steps)
-- `docs/adr/`: architecture decisions
+- `CHANGELOG.md`: what changed, newest first
+- `PRODUCT.md` and `DESIGN.md`: users, purpose and the "Field guide" design system
+- `docs/adr/`: architecture decisions (0001–0016)
+- `docs/metric-definitions.md`: how each metric is calculated
+- `docs/nightscout-api-mapping.md` and `docs/capability-matrix.md`: what Loopus reads from Nightscout
+- `docs/validation/external-comparison.md`: exit-gate comparisons for glucose and insulin
 
 ## Development
 
@@ -23,9 +40,9 @@ No Mac is needed. GitHub Actions builds and tests everything:
 |---|---|---|
 | `core-test` | push / PR | `swift test` for the Swift packages on Linux |
 | `ios-ci` | push / PR | XcodeGen, unsigned simulator build, package + UI tests, screenshot artifacts |
-| `testflight` | manual, `main` only | signs with fastlane match and uploads to TestFlight |
+| `testflight` | manual, `main` only | signs with fastlane match and uploads to TestFlight; ends after the upload, TestFlight emails when the build is ready |
 
-With a Swift 6 toolchain you can run the package tests locally:
+The Swift packages (`Domain`, `AnalyticsCore`, `NightscoutClient`, `DesignSystem`) build and test on Linux. `Persistence` (GRDB) and the app need macOS and run in `ios-ci`. With a Swift 6 toolchain you can run the package tests locally:
 
 ```
 swift test --package-path Packages
