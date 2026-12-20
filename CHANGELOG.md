@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: screenshots in the README
+
+- `README.md` has a Screenshots section: 14 demo-mode screens (Live, Reports, Insulin, Analysis, Atlas, Settings; light and dark) from the `ios-ci` UI tests, stored in `docs/screenshots/` at 390 px wide. Synthetic data only. Docs only, no code change.
+
 ## Unreleased: plan and README brought up to date
 
 - `SPECIFICATION.md` §9 has a status column: what is merged in each phase, with PRs and ADRs, and which exit gates are still open.
