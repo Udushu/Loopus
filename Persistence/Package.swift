@@ -31,6 +31,7 @@ let package = Package(
             name: "PersistenceTests",
             dependencies: [
                 "Persistence",
+                .product(name: "AnalyticsCore", package: "Packages"),
                 .product(name: "Domain", package: "Packages"),
                 .product(name: "NightscoutClient", package: "Packages"),
                 .product(name: "GRDB", package: "GRDB.swift"),

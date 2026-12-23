@@ -28,7 +28,11 @@ enum Hashing {
 /// Schema migrations (ADR 0005). Times are UTC epoch seconds, glucose is mg/dL, missing is NULL.
 enum Schema {
     /// Version written into `rawRecord.schemaVersion` by this build's parser.
-    static let parserVersion = 1
+    /// 2: a forecast with an element that is not a number is rejected whole (ADR 0017). Version 1 dropped
+    /// that element, so the values after it were stored 5 minutes too early.
+    static let parserVersion = 2
+    /// The first parser version whose stored forecasts have no dropped elements.
+    static let firstParserKeepingForecastSpacing = 2
 
     static var migrator: DatabaseMigrator {
         var m = DatabaseMigrator()
