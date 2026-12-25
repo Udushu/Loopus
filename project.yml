@@ -22,10 +22,20 @@ targets:
     platform: iOS
     sources:
       - path: App
+      # Shared with the Home Screen widget: Keychain token and widget settings (ADR 0018).
+      - path: Shared
     configFiles:
       Debug: Config/Loopus.xcconfig
       Release: Config/Loopus.xcconfig
+    # The Keychain group shared with the widget. Needs no capability on the Apple Developer portal:
+    # App Store profiles allow <team>.* (ADR 0018).
+    entitlements:
+      path: App/Loopus.entitlements
+      properties:
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)loopus.shared
     dependencies:
+      - target: LoopusWidget
       - package: LoopusPackages
         product: Domain
       - package: LoopusPackages
@@ -49,6 +59,8 @@ targets:
         UIBackgroundModes: [fetch]
         BGTaskSchedulerPermittedIdentifiers: [loopus.refresh]
         UIApplicationSupportsIndirectInputEvents: true
+        # Read by SharedKeychain (ADR 0018). The same value in the widget.
+        LoopusKeychainGroup: $(AppIdentifierPrefix)loopus.shared
         UIRequiredDeviceCapabilities: [arm64]
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -59,6 +71,50 @@ targets:
         SUPPORTS_MACCATALYST: NO
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
         SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
+  # Home Screen widget, small and medium (ADR 0018). Bundle ID <app>.widget; the beta lane signs it.
+  LoopusWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widget
+      - path: Shared
+      # The app's palettes and colours, so the widget looks the same.
+      - path: App/Theme/Theme.swift
+    configFiles:
+      Debug: Config/Loopus.xcconfig
+      Release: Config/Loopus.xcconfig
+    entitlements:
+      path: Widget/LoopusWidget.entitlements
+      properties:
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)loopus.shared
+    dependencies:
+      - package: LoopusPackages
+        product: Domain
+      - package: LoopusPackages
+        product: AnalyticsCore
+      - package: LoopusPackages
+        product: DesignSystem
+      - package: LoopusPackages
+        product: NightscoutClient
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Loopus
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LoopusKeychainGroup: $(AppIdentifierPrefix)loopus.shared
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.loopus.widget
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+        SUPPORTS_MACCATALYST: NO
+        APPLICATION_EXTENSION_API_ONLY: YES
   LoopusUITests:
     type: bundle.ui-testing
     platform: iOS

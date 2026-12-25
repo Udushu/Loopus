@@ -39,6 +39,18 @@ public enum RangeStatus: Sendable, Hashable {
         }
     }
 
+    /// Two words for small spaces such as the Home Screen widget (ADR 0018). The icon and colour say the
+    /// same, never colour alone.
+    public var shortTitle: String {
+        switch self {
+        case .veryLow: "Very low"
+        case .low: "Below range"
+        case .inRange: "In range"
+        case .high: "Above range"
+        case .veryHigh: "Very high"
+        }
+    }
+
     /// The words VoiceOver reads in the header, with the unit spelled out by the caller.
     public func spoken(range: UserRange, unit: GlucoseUnit) -> String {
         switch self {
