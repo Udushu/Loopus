@@ -21,7 +21,8 @@ struct GlanceEntry: TimelineEntry {
     let isDemo: Bool
 }
 
-/// Builds the widget's timeline (ADR 0018). Sends at most one read-only GET per reload: the glucose of the
+/// Builds the widget's timeline (ADR 0018). `Timeline` is written as `WidgetKit.Timeline`: AnalyticsCore has
+/// its own `Timeline`. Sends at most one read-only GET per reload: the glucose of the
 /// last 3 hours. Falls back to the widget's own last fetch. Never notifies, never an alarm.
 struct GlanceProvider: TimelineProvider {
     /// A reload request, not a schedule: iOS decides within its daily budget.
@@ -42,13 +43,13 @@ struct GlanceProvider: TimelineProvider {
         }
     }
 
-    func getTimeline(in context: Context, completion: @escaping (Timeline<GlanceEntry>) -> Void) {
+    func getTimeline(in context: Context, completion: @escaping (WidgetKit.Timeline<GlanceEntry>) -> Void) {
         Task {
             let now = Date()
             let entries = await Self.entries(now: now)
             // Without a site nothing changes until the app connects one and asks for a reload.
             let policy: TimelineReloadPolicy = WidgetSettings.load() == nil ? .never : .after(now.addingTimeInterval(Self.reloadAfter))
-            completion(Timeline(entries: entries, policy: policy))
+            completion(WidgetKit.Timeline(entries: entries, policy: policy))
         }
     }
 
