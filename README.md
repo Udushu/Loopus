@@ -13,7 +13,7 @@ Open exit gates (owner checks on the phone): the glucose and insulin comparisons
 ## What it does
 
 - **Live:** current glucose with its age, trend and range status; a 3–24 h chart with gaps, boluses, carbs, the Loop forecast and a basal panel; IOB, COB, eventual glucose, Loop target, profile and pump status. Touch and hold the chart for a callout with the value and time of a reading. Refresh in the foreground, and an occasional background refresh when iOS allows it. Never an alarm.
-- **Reports:** 1 to 90 days and custom days; time in bands, coverage, mean, SD, CV and GMI; time in range for each day with a running 7-day line; AGP, daily overlays, hourly distribution, weekdays and weekends, period comparison; CSV export.
+- **Reports:** 1 to 90 days and custom days; time in bands, coverage, mean, SD, CV and GMI; time in bands for each day as stacked columns; AGP, daily overlays, hourly distribution, weekdays and weekends, period comparison; CSV export.
 - **Insulin (partial):** daily insulin, basal and bolus split, boluses by kind, scheduled and reconstructed basal, hourly insulin, U/kg with weights kept on the phone, and a Data check.
 - **Analysis:** time windows, meals (rise, peak, return, insulin on board before the bolus, every bolus and carb entry), Loop forecast error, settings changes, pod sites, data quality, and Atlas, a map of days with the closest days of each.
 - **Settings:** connection, units, your range and tight range, refresh and freshness, Live chart options, insulin type, appearance and five palettes.

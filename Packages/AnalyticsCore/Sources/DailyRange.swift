@@ -1,15 +1,13 @@
 import Foundation
 import Domain
 
-/// Time in range for each local day, with a running figure over 7 days (spec R02, ADR 0015).
+/// Time in the standard bands for each local day (spec R02, ADR 0015, ADR 0017).
 ///
 /// Each day is a `GlucoseReport` of that day alone, so every rule of `glucose.report` holds: weighted by
 /// time, gaps are missing time, and a day without readings has no percentage. Descriptive only.
 public struct DailyRange: Sendable, Equatable {
     public static let metricID = "glucose.daily"
-    public static let metricVersion = 1
-    /// Calendar days in the running figure, the day itself included.
-    public static let runningDays = 7
+    public static let metricVersion = 2
 
     public struct Day: Sendable, Equatable, Identifiable {
         /// The local day, cut to the window. Today ends now.
@@ -17,9 +15,6 @@ public struct DailyRange: Sendable, Equatable {
         /// False for today and for any other day that the window cuts.
         public let isWholeDay: Bool
         public let report: GlucoseReport
-        /// Time in the standard range over this day and the 6 before it, from all their readings together.
-        /// Not an average of daily percentages. Nil when those days have less than 70% coverage.
-        public let runningInRangePercent: Double?
 
         public var id: Date { interval.start }
         /// The figure does not stand for a whole day: the day is cut or has less than 70% coverage.
@@ -42,7 +37,7 @@ public struct DailyRange: Sendable, Equatable {
 
     public var hasObservations: Bool { days.contains { $0.report.hasObservations } }
 
-    /// `samples` must cover `fetchInterval(for:calendar:)`, or the running figure of the first days is missing.
+    /// `samples` must cover `ReportWindow.fetchInterval(for: interval)`.
     public init(samples: [GlucoseSample], interval: HalfOpenDateInterval, calendar: Calendar,
                 inRange: UserRange? = nil, tightRange: UserRange? = nil) {
         let readings = GlucoseTimeline.uniqueReadings(samples)
@@ -59,9 +54,7 @@ public struct DailyRange: Sendable, Equatable {
         days = ReportWindow.localDays(in: interval, calendar: calendar).map { part in
             let midnight = calendar.startOfDay(for: part.start)
             let next = calendar.date(byAdding: .day, value: 1, to: midnight)
-            let running = report(HalfOpenDateInterval(start: Self.runningStart(for: part.start, calendar: calendar), end: part.end)!)
-            return Day(interval: part, isWholeDay: part.start == midnight && part.end == next, report: report(part),
-                       runningInRangePercent: running.isLowConfidence ? nil : running.bandPercent(.inRange))
+            return Day(interval: part, isWholeDay: part.start == midnight && part.end == next, report: report(part))
         }
 
         var groups: [[Day]] = []
@@ -76,16 +69,6 @@ public struct DailyRange: Sendable, Equatable {
         weeks = groups.map { group in
             Week(days: group, report: report(HalfOpenDateInterval(start: group[0].interval.start, end: group[group.count - 1].interval.end)!))
         }
-    }
-
-    /// Readings needed for `interval`: the 6 days before it for the running figure, and one gap length either side.
-    public static func fetchInterval(for interval: HalfOpenDateInterval, calendar: Calendar) -> HalfOpenDateInterval {
-        ReportWindow.fetchInterval(for: HalfOpenDateInterval(start: runningStart(for: interval.start, calendar: calendar), end: interval.end)!)
-    }
-
-    private static func runningStart(for date: Date, calendar: Calendar) -> Date {
-        let midnight = calendar.startOfDay(for: date)
-        return calendar.date(byAdding: .day, value: 1 - runningDays, to: midnight) ?? midnight
     }
 }
 

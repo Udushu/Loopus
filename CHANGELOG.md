@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased: stacked columns for each day
+
+- Reports, Each day: each day is now a 100% stacked column of very low, low, in range, high and very high, with the patterns of the bar in Time in bands (ADR 0017). Before, lows hung under the line and highs were not drawn.
+- The running 7-day line and its figure are gone.
+- From 41 days the columns have plain colours, because patterns do not fit.
+- `AnalyticsCore`: `glucose.daily` v2 without the running figure. The other figures are the same. No migration.
+
 ## Unreleased: screenshots in the README
 
 - `README.md` has a Screenshots section: 14 demo-mode screens (Live, Reports, Insulin, Analysis, Atlas, Settings; light and dark) from the `ios-ci` UI tests, stored in `docs/screenshots/` at 390 px wide. Synthetic data only. Docs only, no code change.

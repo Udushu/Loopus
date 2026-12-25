@@ -2,12 +2,12 @@ import AnalyticsCore
 import Domain
 import SwiftUI
 
-// Time in range for each day (spec R02, ADR 0015, mocks/daily-range.html). Every figure comes from
+// Time in bands for each day (spec R02, ADR 0015, ADR 0017, mocks/daily-range-stacked.html). Every figure comes from
 // `DailyRange` in `AnalyticsCore`; this file only draws and formats it.
 
 // MARK: - Section in Reports
 
-/// A column for each day with the running 7-day line, one day in detail, and the way to all days.
+/// A stacked column for each day, one day in detail, and the way to all days.
 struct EachDaySection: View {
     let result: ReportResult
     let unit: GlucoseUnit
@@ -28,7 +28,7 @@ struct EachDaySection: View {
     var body: some View {
         let index = shownIndex
         VStack(alignment: .leading, spacing: 10) {
-            SectionTitle(title: "Each day", caption: "% in range \(GlucoseBand.inRange.rangeLabel(in: unit))")
+            SectionTitle(title: "Each day", caption: "% of time in bands")
             DaysChart(days: days, timeZone: result.timeZone, index: index) { selected = days[$0].id }
                 // The figures are in the text below and in All days, at every text size.
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
@@ -51,8 +51,7 @@ struct EachDaySection: View {
 
 // MARK: - Chart
 
-/// Columns stand on one line, so that their heights compare. Time below range hangs under the line at the
-/// same scale. Time above range is what is missing to 100; it is in the detail and in All days.
+/// 100% stacked columns: very low at the bottom to very high at the top, drawn like the bar in Time in bands.
 private struct DaysChart: View {
     let days: [DailyRange.Day]
     let timeZone: TimeZone
@@ -73,7 +72,7 @@ private struct DaysChart: View {
         }
         .frame(height: 220)
         .accessibilityElement()
-        .accessibilityLabel("Time in range each day")
+        .accessibilityLabel("Time in bands each day")
         .accessibilityValue(spoken)
         .accessibilityHint("Swipe up or down to change the day.")
         .accessibilityAdjustableAction { direction in
@@ -88,9 +87,7 @@ private struct DaysChart: View {
 
     private var spoken: String {
         let day = days[index]
-        let value = day.report.hasObservations ? "\(ReportFormat.percent(day.report.bandPercent(.inRange))) in range" : "no readings"
-        let running = day.runningInRangePercent.map { ", running 7 days \(ReportFormat.percent($0))" } ?? ""
-        return "\(days.count) days. \(DayFormat.title(day, timeZone)): \(value)\(running)."
+        return "\(days.count) days. \(DayFormat.title(day, timeZone)): \(DayFormat.spokenBands(day))."
     }
 
     // MARK: Drawing
@@ -106,11 +103,8 @@ private struct DaysChart: View {
 
         let top: CGFloat = 8
         let labelHeight = label("0", theme.ink2).measure(in: size).height
-        let deepest = max(8, days.compactMap { $0.report.belowRangePercent }.max() ?? 0)
-        let percentHeight = (size.height - top - labelHeight - 8) / CGFloat(100 + deepest)
-        let base = top + 100 * percentHeight
-        let bottom = base + CGFloat(deepest) * percentHeight
-        func height(_ percent: Double) -> CGFloat { base - CGFloat(percent) * percentHeight }
+        let base = size.height - labelHeight - 8
+        func height(_ percent: Double) -> CGFloat { base - CGFloat(percent) / 100 * (base - top) }
         func line(_ y: CGFloat) -> Path {
             Path { p in
                 p.move(to: CGPoint(x: axisWidth, y: y))
@@ -128,22 +122,13 @@ private struct DaysChart: View {
 
         for (i, day) in days.enumerated() {
             let x = axisWidth + CGFloat(i) * slot + gap / 2
-            drawColumn(day, x: x, width: slot - gap, top: top, base: base, percentHeight: percentHeight, isThin: isThin, in: context)
-        }
-        context.stroke(line(base), with: .color(theme.ink2), lineWidth: 1)
-
-        drawRunningLine(slot: slot, base: base, percentHeight: percentHeight, in: context)
-
-        // Numbers come last, so that the line never hides one.
-        if days.count <= DayFormat.maximumNumberedDays {
-            for (i, day) in days.enumerated() {
-                guard let percent = day.report.bandPercent(.inRange) else { continue }
-                let number = context.resolve(Text(String(format: "%.0f", percent)).font(.caption2.weight(.semibold))
-                    .monospacedDigit().foregroundStyle(theme.ink))
-                guard number.measure(in: size).width <= slot else { continue }
-                context.draw(number, at: CGPoint(x: axisWidth + (CGFloat(i) + 0.5) * slot, y: base - 3), anchor: .bottom)
+            let column = CGRect(x: x, y: top, width: slot - gap, height: base - top)
+            let inRange = drawColumn(day, in: column, isThin: isThin, context)
+            if days.count <= DayFormat.maximumNumberedDays, let percent = day.report.bandPercent(.inRange) {
+                drawNumber(percent, column: column, inRange: inRange, slot: slot, context)
             }
         }
+        context.stroke(line(base), with: .color(theme.ink2), lineWidth: 1)
 
         var lastEnd = axisWidth - 4
         for (i, day) in days.enumerated() {
@@ -152,91 +137,114 @@ private struct DaysChart: View {
             let width = resolved.measure(in: size).width
             let center = min(size.width - width / 2, max(axisWidth + width / 2, axisWidth + (CGFloat(i) + 0.5) * slot))
             guard center - width / 2 >= lastEnd + 3 else { continue }
-            context.draw(resolved, at: CGPoint(x: center, y: bottom + 5), anchor: .top)
+            context.draw(resolved, at: CGPoint(x: center, y: base + 5), anchor: .top)
             lastEnd = center + width / 2
         }
     }
 
-    private func drawColumn(_ day: DailyRange.Day, x: CGFloat, width: CGFloat, top: CGFloat, base: CGFloat,
-                            percentHeight: CGFloat, isThin: Bool, in context: GraphicsContext) {
-        guard let percent = day.report.bandPercent(.inRange) else {
-            hatch(CGRect(x: x, y: top, width: width, height: base - top), theme.ink2.opacity(0.35), spacing: 4, in: context)
+    /// Draws one day and returns the part in range.
+    private func drawColumn(_ day: DailyRange.Day, in column: CGRect, isThin: Bool, _ context: GraphicsContext) -> CGRect {
+        guard day.report.hasObservations else {
+            hatch(column, theme.ink2.opacity(0.35), spacing: 4, rising: true, in: context)
+            return .zero
+        }
+        var context = context
+        if day.isPartial { context.opacity = 0.55 }
+        var inRange = CGRect.zero
+        var y = column.maxY
+        for (band, height) in zip(GlucoseBand.allCases, heights(day, total: column.height)) where height > 0 {
+            y -= height
+            let rect = CGRect(x: column.minX, y: y, width: column.width, height: height)
+            if band == .inRange { inRange = rect }
+            drawBand(band, rect, isThin: isThin, isPartial: day.isPartial, context)
+        }
+        return inRange
+    }
+
+    /// Heights of the bands, very low first. A band with any time gets at least 1.5 points, so that a short
+    /// low still shows. The tallest band gives up the difference, so the column stays 100%.
+    private func heights(_ day: DailyRange.Day, total: CGFloat) -> [CGFloat] {
+        var heights = GlucoseBand.allCases.map { band -> CGFloat in
+            let percent = day.report.bandPercent(band) ?? 0
+            return percent > 0 ? max(1.5, CGFloat(percent) / 100 * total) : 0
+        }
+        if let tallest = heights.indices.max(by: { heights[$0] < heights[$1] }) {
+            heights[tallest] += total - heights.reduce(0, +)
+        }
+        return heights
+    }
+
+    /// The look of `BandFill`. Where a pattern does not fit, in thin columns and low slices, a plain colour.
+    private func drawBand(_ band: GlucoseBand, _ rect: CGRect, isThin: Bool, isPartial: Bool, _ context: GraphicsContext) {
+        if isThin {
+            context.fill(Path(rect), with: .color(DayFormat.plainColor(band, theme)))
             return
         }
-        let height = CGFloat(percent) * percentHeight
-        let rect = CGRect(x: x, y: base - height, width: width, height: height)
-        if isThin {
-            context.fill(Path(rect), with: .color(theme.accentSoft.opacity(day.isPartial ? 0.3 : 0.6)))
-        } else if height > 1 {
-            let outline = Path(rect.insetBy(dx: 0.5, dy: 0.5))
-            if !day.isPartial { context.fill(outline, with: .color(theme.tight)) }
-            context.stroke(outline, with: .color(theme.accentSoft), style: StrokeStyle(lineWidth: 1, dash: day.isPartial ? [3, 2] : []))
-        }
-        guard let below = day.report.belowRangePercent, below > 0 else { return }
-        // At least one point, so that a short low still shows.
-        let low = CGRect(x: x, y: base, width: width, height: max(1, CGFloat(below) * percentHeight))
-        if isThin {
-            context.fill(Path(low), with: .color(theme.low))
-        } else {
-            context.fill(Path(low), with: .color(theme.lowWash))
-            hatch(low, theme.low, spacing: 3, in: context)
+        switch band {
+        case .inRange:
+            context.fill(Path(rect), with: .color(theme.range))
+            guard rect.height > 1 else { return }
+            context.stroke(Path(rect.insetBy(dx: 0.5, dy: 0.5)), with: .color(theme.ink),
+                           style: StrokeStyle(lineWidth: 1, dash: isPartial ? [3, 2] : []))
+        case .veryLow, .low, .high, .veryHigh:
+            let isLow = band < .inRange
+            let color = isLow ? theme.low : theme.high
+            guard rect.height >= 4 else {
+                context.fill(Path(rect), with: .color(color))
+                return
+            }
+            context.fill(Path(rect), with: .color(isLow ? theme.lowWash : theme.highWash))
+            hatch(rect, color, spacing: band == .low || band == .high ? 5 : 2.5, rising: isLow, in: context)
         }
     }
 
-    private func hatch(_ rect: CGRect, _ color: Color, spacing: CGFloat, in context: GraphicsContext) {
+    /// Time in range as a number, half way up the column. Where that is not in range, it moves to the part that is.
+    private func drawNumber(_ percent: Double, column: CGRect, inRange: CGRect, slot: CGFloat, _ context: GraphicsContext) {
+        let number = context.resolve(Text(String(format: "%.0f", percent)).font(.caption2.weight(.semibold))
+            .monospacedDigit().foregroundStyle(theme.ink))
+        let size = number.measure(in: column.size)
+        guard size.width <= slot else { return }
+        var center = CGPoint(x: column.midX, y: column.midY)
+        let room = size.height / 2 + 1
+        if inRange.height >= 2 * room {
+            center.y = min(inRange.maxY - room, max(inRange.minY + room, center.y))
+        } else {
+            // Too little in range to hold the number: a plate keeps it readable on the hatching.
+            let plate = CGRect(x: column.minX, y: center.y - room, width: column.width, height: 2 * room)
+            context.fill(Path(plate), with: .color(theme.ground))
+        }
+        context.draw(number, at: center, anchor: .center)
+    }
+
+    private func hatch(_ rect: CGRect, _ color: Color, spacing: CGFloat, rising: Bool, in context: GraphicsContext) {
         var clipped = context
         clipped.clip(to: Path(rect))
         clipped.translateBy(x: rect.minX, y: rect.minY)
-        clipped.stroke(Hatch.path(in: rect.size, spacing: spacing, rising: true), with: .color(color), lineWidth: 1)
-    }
-
-    /// It stops where the last 7 days have too few readings.
-    private func drawRunningLine(slot: CGFloat, base: CGFloat, percentHeight: CGFloat, in context: GraphicsContext) {
-        var path = Path()
-        var last: CGPoint?
-        var isDrawing = false
-        for (i, day) in days.enumerated() {
-            guard let percent = day.runningInRangePercent else {
-                isDrawing = false
-                continue
-            }
-            let point = CGPoint(x: axisWidth + (CGFloat(i) + 0.5) * slot, y: base - CGFloat(percent) * percentHeight)
-            if isDrawing { path.addLine(to: point) } else { path.move(to: point) }
-            isDrawing = true
-            last = point
-        }
-        guard let last else { return }
-        context.stroke(path, with: .color(theme.ground.opacity(0.7)), style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
-        context.stroke(path, with: .color(theme.ink), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-        let dot = Path(ellipseIn: CGRect(x: last.x - 3.5, y: last.y - 3.5, width: 7, height: 7))
-        context.fill(dot, with: .color(theme.ink))
-        context.stroke(dot, with: .color(theme.ground), lineWidth: 1.5)
+        clipped.stroke(Hatch.path(in: rect.size, spacing: spacing, rising: rising), with: .color(color), lineWidth: 1)
     }
 }
 
 private struct DaysLegend: View {
     let days: [DailyRange.Day]
     @Environment(\.theme) private var theme
+    @ScaledMetric(relativeTo: .footnote) private var bandWidth: CGFloat = 86
 
     var body: some View {
         let isThin = DayFormat.isThin(days.count)
         VStack(alignment: .leading, spacing: 4) {
-            if let latest = days.last(where: { $0.runningInRangePercent != nil })?.runningInRangePercent {
-                item("Running 7 days, latest \(ReportFormat.percent(latest))") {
-                    Capsule().fill(theme.ink).frame(height: 2)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: bandWidth), alignment: .leading)], alignment: .leading, spacing: 4) {
+                ForEach(GlucoseBand.allCases.reversed(), id: \.self) { band in
+                    item(band.title) {
+                        if isThin { DayFormat.plainColor(band, theme) } else { BandFill(band: band) }
+                    }
                 }
-            } else {
-                Text("No running line: too few readings in 7 days.")
-            }
-            item("Below range, under the line") {
-                if isThin { theme.low } else { theme.lowWash.overlay(Hatch(color: theme.low, spacing: 3)) }
             }
             if days.contains(where: { $0.isPartial && $0.report.hasObservations }) {
                 item("Part of a day, or low coverage") {
                     if isThin {
-                        theme.accentSoft.opacity(0.3)
+                        DayFormat.plainColor(.inRange, theme).opacity(0.55)
                     } else {
-                        Rectangle().strokeBorder(theme.accentSoft, style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
+                        Rectangle().strokeBorder(theme.ink.opacity(0.55), style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
                     }
                 }
             }
@@ -420,9 +428,8 @@ struct AllDaysView: View {
     }
 
     private func spoken(_ day: DailyRange.Day) -> String {
-        guard day.report.hasObservations else { return "No readings" }
-        let bands = GlucoseBand.allCases.map { "\($0.title) \(ReportFormat.percent(day.report.bandPercent($0)))" }
-        return (bands + [note(day)].compactMap { $0 }).joined(separator: ", ")
+        guard day.report.hasObservations else { return DayFormat.spokenBands(day) }
+        return ([DayFormat.spokenBands(day)] + [note(day)].compactMap { $0 }).joined(separator: ", ")
     }
 }
 
@@ -434,6 +441,22 @@ private enum DayFormat {
     static let maximumNumberedDays = 14
 
     static func isThin(_ count: Int) -> Bool { count > maximumOutlinedDays }
+
+    /// Band colours without a pattern, for thin columns: pale for low and high, full for very low and very high.
+    static func plainColor(_ band: GlucoseBand, _ theme: Theme) -> Color {
+        switch band {
+        case .veryLow: theme.low
+        case .low: theme.low.opacity(0.45)
+        case .inRange: theme.tight
+        case .high: theme.high.opacity(0.45)
+        case .veryHigh: theme.high
+        }
+    }
+
+    static func spokenBands(_ day: DailyRange.Day) -> String {
+        guard day.report.hasObservations else { return "No readings" }
+        return GlucoseBand.allCases.map { "\($0.title) \(ReportFormat.percent(day.report.bandPercent($0)))" }.joined(separator: ", ")
+    }
 
     static func isToday(_ day: DailyRange.Day, _ timeZone: TimeZone) -> Bool {
         ReportModel.calendar(timeZone).isDateInToday(day.id)
