@@ -14,6 +14,10 @@ struct ReplayDay: Sendable {
     /// Treatments over the same time.
     let log: TreatmentLog
     let coverage: ReplayCoverage
+    /// Uploaded profiles by start time (`ReplayContextJoin.ordered`).
+    let profiles: [ReplayProfileVersion]
+    /// The scheduled basal over `samples`' time, from the profile version then in effect. Reconstructed context.
+    let scheduled: [BasalTimeline.Step]
     let isTruncated: Bool
     /// The review time. Nothing at or after it is shown or compared.
     let now: Date
@@ -43,6 +47,16 @@ struct ReplayDetail: Sendable {
     let outcomes: [ReplayOutcome]
     let later: ReplayLaterEntries
     let reading: ReplayAnchorReading?
+    /// What the saved data says about the cycle's time, read now (`replay.context` v1).
+    let context: ReplayContext
+}
+
+/// A time another screen asked replay to show, and the cycle chosen for it.
+struct ReplayFocus: Equatable {
+    let requested: Date
+    let cycleAt: Date
+    /// The nearest cycle is more than half a cycle period away.
+    let isGap: Bool
 }
 
 /// Reads one day of replay in a cancellable background task and keeps the last few (ADR 0017).
@@ -67,6 +81,8 @@ final class ReplayModel {
     private(set) var failure: String?
     private(set) var selectedID: String?
     private(set) var detail: ReplayDetail?
+    /// Set when a deep link chose the cycle; cleared by the next choice.
+    private(set) var focus: ReplayFocus?
 
     @ObservationIgnored private var dayTask: Task<Void, Never>?
     @ObservationIgnored private var detailTask: Task<Void, Never>?
@@ -75,6 +91,8 @@ final class ReplayModel {
     @ObservationIgnored private var cacheOrder: [DayKey] = []
     @ObservationIgnored private var loader: ReportLoader?
     @ObservationIgnored private var freshness: FreshnessPolicy = .default
+    /// A time asked for by another screen, applied once to the first day that contains it.
+    @ObservationIgnored private var pendingFocus: Date?
 
     var cycles: [ReplayCycle] { day?.window.cycles ?? [] }
     var selectedIndex: Int? { selectedID.flatMap { id in cycles.firstIndex { $0.id == id } } }
@@ -85,7 +103,10 @@ final class ReplayModel {
                timeZone: timeZone.identifier, day: ReportModel.calendar(timeZone).startOfDay(for: day))
     }
 
-    /// Shows the day of `key`. The newest cycle is chosen unless `keeping` names one of the new day.
+    /// Asks for the cycle nearest to `date` when its day is shown.
+    func request(focus date: Date) { pendingFocus = date }
+
+    /// Shows the day of `key`. The cycle shown before is kept when the new day has it, else the newest is chosen.
     func load(loader: ReportLoader, key: DayKey, freshness: FreshnessPolicy) {
         self.loader = loader
         self.freshness = freshness
@@ -129,6 +150,7 @@ final class ReplayModel {
         day = nil
         detail = nil
         selectedID = nil
+        focus = nil
         failure = nil
         isLoading = false
         cache = [:]
@@ -137,6 +159,7 @@ final class ReplayModel {
 
     func select(_ id: String) {
         guard let day, let cycle = day.window.cycles.first(where: { $0.id == id }), let loader else { return }
+        if focus.map({ $0.cycleAt != cycle.anchor.anchorAt }) ?? false { focus = nil }
         selectedID = id
         if detail?.cycleID == id, detail?.dayKey == day.key { return }
         detail = nil
@@ -165,13 +188,32 @@ final class ReplayModel {
         isLoading = false
         failure = nil
         day = d
-        if let id = selectedID, d.window.cycles.contains(where: { $0.id == id }) {
+        if let wanted = pendingFocus, d.interval.contains(wanted), let i = Self.nearest(to: wanted, in: d.window.cycles) {
+            pendingFocus = nil
+            let cycle = d.window.cycles[i]
+            focus = ReplayFocus(requested: wanted, cycleAt: cycle.anchor.anchorAt,
+                                isGap: abs(cycle.anchor.anchorAt.timeIntervalSince(wanted)) > ReplayBuilder.nominalCyclePeriod / 2)
+            select(cycle.id)
+        } else if let id = selectedID, d.window.cycles.contains(where: { $0.id == id }) {
             select(id)
         } else if let newest = d.window.cycles.last {
             select(newest.id)
         } else {
             selectedID = nil
             detail = nil
+        }
+    }
+
+    /// The cycle chosen for a time asked for by another screen: the nearest, or across a gap the nearest
+    /// on either side, the earlier on a tie. Its distance is shown, so a gap never looks like a cycle.
+    nonisolated static func nearest(to date: Date, in cycles: [ReplayCycle]) -> Int? {
+        switch ReplayBuilder.pick(near: date, in: cycles) {
+        case .cycle(let i, _): return i
+        case .gap(let previous, let next):
+            guard let p = previous else { return next }
+            guard let n = next else { return p }
+            let dp = date.timeIntervalSince(cycles[p].anchor.anchorAt), dn = cycles[n].anchor.anchorAt.timeIntervalSince(date)
+            return dp <= dn ? p : n
         }
     }
 
@@ -198,9 +240,11 @@ final class ReplayModel {
         try Task.checkCancellation()
         let log = try loader.treatments(span)
         let coverage = try loader.replay.coverage()
+        let profiles = ReplayContextJoin.ordered(try loader.replay.profiles())
         let lastDay = calendar.startOfDay(for: now)
         let oldest = coverage.deviceStatus?.start ?? now.addingTimeInterval(-90 * 86_400)
         return ReplayDay(key: key, interval: interval, window: window, samples: samples, log: log, coverage: coverage,
+                         profiles: profiles, scheduled: ReplayContextJoin.scheduledSteps(profiles, in: span),
                          isTruncated: uploads.isTruncated, now: now, timeZone: timeZone,
                          firstDay: min(calendar.startOfDay(for: oldest), lastDay), lastDay: lastDay)
     }
@@ -226,7 +270,9 @@ final class ReplayModel {
             cycleID: cycle.id, dayKey: day.key, forecast: forecast, forecastIssue: issue, forecastSpacingChecked: checked,
             outcomes: ReplayOutcomeEvaluation.outcomes(anchor: anchor, forecast: forecast, samples: day.samples, now: day.now),
             later: ReplayOutcomeEvaluation.laterEntries(after: anchor.anchorAt, log: day.log, covered: day.coverage.treatments, now: day.now),
-            reading: ReplayBuilder.anchorReading(at: anchor.anchorAt, in: day.samples, freshness: freshness)
+            reading: ReplayBuilder.anchorReading(at: anchor.anchorAt, in: day.samples, freshness: freshness),
+            context: ReplayContextJoin.context(at: anchor.anchorAt, profiles: day.profiles, log: day.log,
+                                               treatmentsCovered: day.coverage.treatments)
         )
     }
 }

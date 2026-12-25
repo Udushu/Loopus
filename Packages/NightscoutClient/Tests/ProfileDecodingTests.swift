@@ -17,6 +17,21 @@ struct ProfileDecodingTests {
 
     private func at(_ h: Int, _ m: Int = 0) -> Date { dayStart.addingTimeInterval(Double(h * 3600 + m * 60)) }
 
+    /// Cycle replay (ADR 0017): each profile keeps the time the server received it, apart from its start.
+    @Test func versionsKeepTheirUploadTime() throws {
+        let versions = ProfileDecoding.versions(try records())
+        #expect(versions.count == 3) // the one without a store is left out, as in `history`
+        #expect(versions.first { $0.profile.name == "Default" }?.uploadedAt == Date(timeIntervalSince1970: 1_766_217_600))
+        let late = try JSONValue.parse(Data("""
+        {"identifier": "syn-p-late", "created_at": "2026-01-02T08:00:00.000Z", "srvCreated": 1767345000000,
+         "startDate": "2026-01-01T06:00:00.000Z", "defaultProfile": "Later",
+         "store": {"Later": {"basal": [{"time": "00:00", "timeAsSeconds": 0, "value": 0.7}], "units": "mg/dl"}}}
+        """.utf8))
+        let version = try #require(ProfileDecoding.versions([NightscoutRecord(collection: .profile, json: late)]).first)
+        #expect(version.profile.startAt == at(6))
+        #expect(version.uploadedAt == Date(timeIntervalSince1970: 1_767_345_000)) // srvCreated first
+    }
+
     @Test func activeProfileIsNewestNotInTheFuture() throws {
         let p = try #require(ProfileDecoding.active(try records(), now: dayStart))
         #expect(p.name == "Synthetic school")

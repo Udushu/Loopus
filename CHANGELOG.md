@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased: cycle replay, context and diagnostics (PR 3 of 6)
+
+- Cycle replay shows "Context from the saved data" under what the upload reported: the profile then in effect, its scheduled basal and correction range, and the override and temp basal logged then (`replay.context` v1). A profile uploaded after the cycle is marked, because Loop may not have had it. Before the first known profile nothing is shown, never today's settings.
+- The basal lane adds the scheduled basal of that time, dashed, labelled as scheduled, not delivered. The temp basal steps are now called logged, which they are.
+- Evidence lists the source: Loop name and version, device, pump model. "Other uploads" compares each later upload of the cycle with the shown one, field by field, without merging.
+- Outcome: a second table names the readings behind each measured value.
+- Open in cycle replay from a meal, an Atlas day and a data-quality flag. The nearest cycle is chosen, and the screen says how far it is from the time asked for.
+- `NightscoutClient`: `ProfileDecoding.versions` keeps each profile's upload time (`srvCreated`, else `created_at`).
+- Demo: a profile copy that starts 30 hours ago but was uploaded 30 minutes ago, so the last day shows the mark.
+- Tests: RP11, RP12, scheduled steps, field comparison and outcome evidence in `AnalyticsCore`; profile upload time in `NightscoutClient`; UI tests for context, the late profile, other uploads and the links from Quality and Meals.
+- Limits: the override is the logged treatment, not Loop's own override section; no link from Live; the owner's check on a device is still to do.
+
 ## Unreleased: cycle replay, replay MVP (PR 2 of 6)
 
 - Analysis › Cycle replay (ADR 0017): choose a day and a Loop cycle, and see the glucose before it, its own forecast, the temp basals, boluses and carbs reported up to it, and what that upload reported: cycle and upload time, IOB and COB with their times, forecast, temp basal command, pump state and failure. Commands are labelled as commands, not as delivered.

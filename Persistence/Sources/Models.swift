@@ -114,7 +114,7 @@ extension ReplayTelemetry {
             enactedReceived: s.enactedReceived, enactedBolusVolume: s.enactedBolusVolume, failureReason: s.failureReason,
             hasPump: s.hasPump, pumpClock: s.pumpClock, reservoir: s.reservoir, batteryPercent: s.batteryPercent,
             suspended: s.suspended, bolusing: s.bolusing,
-            forecast: forecast
+            forecast: forecast, pumpManufacturer: s.pumpManufacturer, pumpModel: s.pumpModel
         )
     }
 }

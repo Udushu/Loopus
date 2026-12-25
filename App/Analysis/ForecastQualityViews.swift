@@ -142,17 +142,30 @@ private struct QualityDetailView: View {
     }
 
     var body: some View {
-        AnalysisScreen(title: title, note: "\(note) Newest first.") {
+        AnalysisScreen(title: title, note: "\(note) Newest first. Tap one to see the Loop cycle at that time.") {
             LazyVStack(alignment: .leading, spacing: 0) {
                 Hairline()
                 ForEach(flags) { f in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(AnalysisFormat.dayTime(f.start, timeZone)).font(.subheadline.weight(.semibold)).foregroundStyle(theme.ink)
-                        Text(detail(f)).font(.footnote).foregroundStyle(theme.ink2)
+                    NavigationLink {
+                        CycleReplayView(focus: f.start)
+                    } label: {
+                        HStack(spacing: 8) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(AnalysisFormat.dayTime(f.start, timeZone)).font(.subheadline.weight(.semibold)).foregroundStyle(theme.ink)
+                                Text(detail(f)).font(.footnote).foregroundStyle(theme.ink2)
+                            }
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(theme.ink2)
+                                .accessibilityHidden(true)
+                        }
+                        .monospacedDigit()
+                        .padding(.vertical, 8)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                     }
-                    .monospacedDigit()
-                    .padding(.vertical, 8)
+                    .buttonStyle(.plain)
                     .accessibilityElement(children: .combine)
+                    .accessibilityHint("Opens cycle replay at this time")
                     .accessibilityIdentifier("qualityFlag")
                     Hairline()
                 }

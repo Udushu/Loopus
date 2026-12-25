@@ -100,6 +100,9 @@ public struct ReplayTelemetry: Sendable, Hashable {
     public let bolusing: Bool?
 
     public let forecast: ReplayForecastStatus
+    /// As reported in the pump section, for the source details.
+    public let pumpManufacturer: String?
+    public let pumpModel: String?
 
     public init(
         sourceID: String, uploadedAt: Date, device: String? = nil,
@@ -109,7 +112,8 @@ public struct ReplayTelemetry: Sendable, Hashable {
         enactedReceived: Bool? = nil, enactedBolusVolume: Double? = nil, failureReason: String? = nil,
         hasPump: Bool = false, pumpClock: Date? = nil, reservoir: Double? = nil, batteryPercent: Double? = nil,
         suspended: Bool? = nil, bolusing: Bool? = nil,
-        forecast: ReplayForecastStatus = .notStored
+        forecast: ReplayForecastStatus = .notStored,
+        pumpManufacturer: String? = nil, pumpModel: String? = nil
     ) {
         self.sourceID = sourceID
         self.uploadedAt = uploadedAt
@@ -136,6 +140,8 @@ public struct ReplayTelemetry: Sendable, Hashable {
         self.suspended = suspended
         self.bolusing = bolusing
         self.forecast = forecast
+        self.pumpManufacturer = pumpManufacturer
+        self.pumpModel = pumpModel
     }
 
     /// Time of the IOB value, nil when no IOB was reported.
@@ -246,4 +252,63 @@ public struct ReplayForecast: Sendable, Hashable {
     public func value(at date: Date) -> Double? {
         LoopForecast(id: sourceID, issuedAt: startAt, startAt: startAt, interval: interval, valuesMgdL: valuesMgdL).value(at: date)
     }
+}
+
+// MARK: - Context reconstructed from the cache (PR 3)
+
+/// One uploaded profile with the time the server received it, when that is known.
+public struct ReplayProfileVersion: Sendable, Hashable {
+    public let profile: TherapyProfile
+    /// `srvCreated`, else `created_at`. Nil when neither is reported.
+    public let uploadedAt: Date?
+
+    public init(profile: TherapyProfile, uploadedAt: Date?) {
+        self.profile = profile
+        self.uploadedAt = uploadedAt
+    }
+}
+
+/// What the saved data says about the time of a cycle, read now. Not necessarily what Loop knew then.
+public struct ReplayContext: Sendable, Hashable {
+    public enum ProfileProvenance: Sendable, Hashable {
+        /// Uploaded at or before the cycle (within the clock tolerance).
+        case uploadedBefore
+        /// Uploaded after the cycle, with an earlier start: it describes the time, but Loop may not have had it.
+        case uploadedAfter
+        /// The server gave no upload time.
+        case uploadTimeUnknown
+    }
+
+    /// The profile version whose start is the latest at or before the anchor. Nil before the first known one:
+    /// no later profile is ever used for an earlier time.
+    public let profile: TherapyProfile?
+    public let profileUploadedAt: Date?
+    public let profileProvenance: ProfileProvenance?
+    /// From that profile's schedule at the anchor. Nil when unknown.
+    public let scheduledBasal: Double?
+    public let target: TargetRange?
+    /// The logged override running at the anchor.
+    public let override: OverrideRecord?
+    /// The logged temp basal running at the anchor. Separate from the command in the upload: never added to it.
+    public let loggedTempBasal: TempBasalRecord?
+    /// Treatments were downloaded for the anchor, so "no override" and "no temp basal" can be said.
+    public let treatmentsCovered: Bool
+
+    public init(profile: TherapyProfile?, profileUploadedAt: Date?, profileProvenance: ProfileProvenance?,
+                scheduledBasal: Double?, target: TargetRange?, override: OverrideRecord?,
+                loggedTempBasal: TempBasalRecord?, treatmentsCovered: Bool) {
+        self.profile = profile
+        self.profileUploadedAt = profileUploadedAt
+        self.profileProvenance = profileProvenance
+        self.scheduledBasal = scheduledBasal
+        self.target = target
+        self.override = override
+        self.loggedTempBasal = loggedTempBasal
+        self.treatmentsCovered = treatmentsCovered
+    }
+}
+
+/// A reported value of an upload, for comparing the uploads of one cycle. Values are never merged.
+public enum ReplayField: String, Sendable, Hashable, CaseIterable {
+    case iob, cob, eventual, forecast, command, automaticBolus, failure, pump
 }

@@ -83,6 +83,7 @@ Loop uploads no pod expiry. The Pod cell estimates it from the last "Site Change
 | treatments: override | "Temporary Override" with `reason`, `duration`, `correctionRange`? | to verify on device | | Loop target row |
 | profile | Present or absent; one store or several; `defaultProfile`, `startDate` | to verify on device | | Profile row |
 | profile: history | More than one profile? Start date and time zone understood? | to verify on device | | Estimated basal uses the profile in effect then |
+| profile: upload time | `srvCreated` or `created_at` set? Later than `startDate` for any profile? | to verify on device | | Cycle replay marks a profile uploaded after the cycle |
 | profile: schedules | `basal`, `target_low`, `target_high` with `timeAsSeconds`; `units`; `timezone` | to verify on device | | Scheduled basal, Loop target |
 | profile: schedules | `sens` and `carbratio` with `timeAsSeconds`? | to verify on device | | Analysis › Changes |
 | treatments: events | "Site Change" at every pod change? | to verify on device | | Analysis › Changes › Pod sites, and the Pod and Reservoir cells on Live; empty without it |

@@ -323,6 +323,10 @@ final class NightscoutStore: LiveDataSource {
                         return HalfOpenDateInterval(start: oldest, end: newest)
                     }
                     return ReplayCoverage(deviceStatus: try covered(.devicestatus), treatments: try covered(.treatments))
+                },
+                // All of them: a profile uploaded after a cycle can still have started before it, and is then marked.
+                profiles: {
+                    ProfileDecoding.versions(try database.records(site: site, collection: .profile, from: .distantPast, to: .distantFuture))
                 }
             )
         )

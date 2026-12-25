@@ -1,6 +1,6 @@
 # ADR 0017: Cycle replay, one past Loop cycle as it was reported
 
-Status: accepted. PR 1 merged (PR #40). PR 2, the replay MVP, asked for on 2026-12-25. PR 3–6 are planned, each reviewed before the next starts.
+Status: accepted. PR 1 merged (PR #40), PR 2 merged (PR #41). PR 3, context and diagnostics, asked for on 2026-12-25. PR 4–6 are planned, each reviewed before the next starts.
 
 ## Context
 The owner wants to look at one moment in the past and see what Loop reported then: the cycle time, IOB and COB, the forecast, the commands and the pump state, and afterwards what was measured. The owner's brief is in `docs/cycle-replay-specification.md` (v1.2).
@@ -47,6 +47,17 @@ Rules of PR 1 (`replay.grouping` v1, `docs/metric-definitions.md`):
 - `replay.outcome` v1 compares the forecast with readings at +15/30/60/120 min. It shares its matching rule with `analysis.forecast`.
 - `ReplayModel` reads one day off the main actor, keeps the last three, and drops everything when the site changes. The demo makes uploads on request, with a duplicate, a failure without a cycle time, a stale repeat and a cycle without a forecast in the last four hours.
 - Not yet: the scheduled basal and profile, overrides and Loop settings of the time (PR 3), the forecast history and IOB/COB lanes (PR 4).
+
+## PR 3: context and diagnostics
+
+- A second layer under the inspector, "Context from the saved data", read now: the profile with the latest start at or before the cycle, its scheduled basal and correction range, the logged override and the logged temp basal running then (`replay.context` v1). A profile uploaded after the cycle is marked: it describes the time, but Loop may not have had it (RP11). Before the first known profile the context is unknown, never today's.
+- The logged temp basal stays apart from the command in the upload. Nothing is added up, and the uploaded duration is not converted (RP12).
+- The chart's basal lane adds the scheduled basal of the version in effect at each time, dashed, labelled as scheduled and not delivered.
+- Source details (Loop name and version, device, pump model) in Evidence. Other uploads of a cycle get their own screen, compared field by field with the shown one.
+- Each outcome names the readings its measured value comes from. The values of `replay.outcome` v1 do not change.
+- Deep links: a meal (at its first carbs), an Atlas day (at noon) and a data-quality flag (at its start) open replay at the nearest cycle and say how far it is. Across a gap, the nearest on either side is shown and called a gap.
+- Not in this PR: Loop's own override and settings sections of the device status are not decoded yet; the override shown is the logged treatment. A link from Live is not added, so Live does not change.
+- Owner check on device: a few cycles against Loop and Nightscout, by match or mismatch category only (spec §8).
 
 ## Limits
 - Nightscout keeps the latest revision of a record. "Earliest retained upload" may not be the first version Loop sent.

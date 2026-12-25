@@ -20,6 +20,7 @@ Authoritative definitions are in `SPECIFICATION.md` §6. This file records the i
 | `analysis.forecast` | 1 | implemented (Phase 4) | Loop's forecast error. See below. |
 | `replay.grouping` | 1 | implemented (ADR 0017) | Anchors of cycle replay from device-status uploads. See below. |
 | `replay.outcome` | 1 | implemented (ADR 0017) | A cycle's own forecast against later readings. See below. |
+| `replay.context` | 1 | implemented (ADR 0017) | Profile, schedule, override and temp basal at a cycle, from the cache. See below. |
 | `analysis.changes` | 1 | implemented (Phase 4) | Days before and after a settings change. See below. |
 | `analysis.sites` | 1 | implemented (ADR 0012) | Pod sites compared with each other. See below. |
 | `live.pod` | 1 | implemented (ADR 0018) | Reservoir and remaining pod life on Live. See below. |
@@ -165,8 +166,21 @@ Golden tests: `Packages/AnalyticsCore/Tests/ReplayTests.swift`, `Persistence/Tes
 - Error = forecast − measured, in mg/dL; converted only for display.
 - Order of reasons: no cycle time, no forecast, past the forecast, not yet observed, no reading.
 - Later entries: carbs, boluses (manual, automatic, without amount) and overrides in `(anchor, min(anchor + 2 h, now)]`. Listed, never blamed. "None" only when the treatment download covers that time.
+- Evidence (PR 3, values unchanged): the times of the readings behind each measured value, the reading at the target or the two around it on the line, or the nearest reading.
 
-Golden tests: `Packages/AnalyticsCore/Tests/ReplayOutcomeTests.swift`.
+Golden tests: `Packages/AnalyticsCore/Tests/ReplayOutcomeTests.swift`, `ReplayContextTests.swift`.
+
+## `replay.context` v1 (`AnalyticsCore/ReplayContextJoin.swift`, ADR 0017)
+
+Reconstructed from the cache when the cycle is shown, and labelled as such. Not what Loop knew at the time.
+
+- Profile: the version with the latest start at or before the anchor; of equal starts, the one listed later. Versions without a start are left out. Before the first known version: unknown. A later version never fills an earlier time.
+- Upload time of a profile: `srvCreated`, else `created_at`. More than 60 s after the anchor: marked "uploaded after the cycle". None reported: "upload time not reported".
+- Scheduled basal and correction range: from that version's schedule at the anchor, in the profile's time zone. The chart's scheduled basal uses the version in effect at each time.
+- Override: the latest logged override running at the anchor (no end logged: still running).
+- Logged temp basal: the latest started at or before the anchor, if its planned end is after it. Kept apart from the command in the upload; nothing is added up or converted.
+- "None logged" only when the treatment download covers the anchor; else unknown.
+- Other uploads of a cycle: compared field by field with the shown one (IOB, COB, eventual, forecast, command, automatic bolus, failure, pump). Never merged.
 
 ## `analysis.changes` v1 (`AnalyticsCore/SettingsChanges.swift`, ADR 0009)
 

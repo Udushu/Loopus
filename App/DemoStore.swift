@@ -223,13 +223,32 @@ final class DemoStore: LiveDataSource {
             reportedIOB: { interval in
                 empty ? [] : Self.demoIOB(inputs(), in: interval)
             },
-            replay: Self.replaySource(recent: recent, generatedAt: generatedAt, empty: empty)
+            replay: Self.replaySource(recent: recent, generatedAt: generatedAt, empty: empty,
+                                      profiles: Self.replayProfiles(recent: recentProfile, generatedAt: generatedAt))
         )
+    }
+
+    /// The demo profiles for replay: the earlier one from the start of the reports, the current one nine days ago,
+    /// and a copy of it that starts 30 hours ago but was uploaded only 30 minutes ago, so the last day shows a
+    /// profile that Loop may not have had yet (ADR 0017, RP11).
+    nonisolated private static func replayProfiles(recent: TherapyProfile?, generatedAt: Date) -> [ReplayProfileVersion] {
+        guard let recent else { return [] }
+        let start = generatedAt.addingTimeInterval(-Double(reportDays + 2) * 86_400)
+        let earlier = TherapyProfile(name: "Synthetic, earlier", startAt: start, timeZone: .current,
+                                     basal: [ScheduleEntry(startSeconds: 0, value: 0.75), ScheduleEntry(startSeconds: 6 * 3600, value: 0.95)],
+                                     targets: recent.targets)
+        let backdated = TherapyProfile(name: "Synthetic, uploaded later", startAt: generatedAt.addingTimeInterval(-30 * 3600),
+                                       timeZone: recent.timeZone, basal: recent.basal, targets: recent.targets,
+                                       sensitivities: recent.sensitivities, carbRatios: recent.carbRatios)
+        return [ReplayProfileVersion(profile: earlier, uploadedAt: start),
+                ReplayProfileVersion(profile: recent, uploadedAt: recent.startAt),
+                ReplayProfileVersion(profile: backdated, uploadedAt: generatedAt.addingTimeInterval(-30 * 60))]
     }
 
     /// Made-up Loop uploads, one per reading, with a duplicate upload, an upload without a cycle time, a stale
     /// repeat and a cycle without a forecast in the last few hours (ADR 0017). Generated on request; nothing is stored.
-    nonisolated private static func replaySource(recent: [GlucoseSample], generatedAt: Date, empty: Bool) -> ReplaySource {
+    nonisolated private static func replaySource(recent: [GlucoseSample], generatedAt: Date, empty: Bool,
+                                                 profiles: [ReplayProfileVersion]) -> ReplaySource {
         guard !empty else { return ReplaySource(scope: "demo", uploads: { _ in ReplayUploads(telemetry: [], isTruncated: false) },
                                                 forecast: { _ in nil }, coverage: { ReplayCoverage(deviceStatus: nil, treatments: nil) }) }
         var oddities: [String: SyntheticReplay.Oddity] = [:]
@@ -249,7 +268,8 @@ final class DemoStore: LiveDataSource {
                 return ReplayUploads(telemetry: uploads, isTruncated: false)
             },
             forecast: { id in SyntheticReplay.forecast(id: id, samples: all(), oddities: odd) },
-            coverage: { ReplayCoverage(deviceStatus: covered, treatments: covered) }
+            coverage: { ReplayCoverage(deviceStatus: covered, treatments: covered) },
+            profiles: { profiles }
         )
     }
 
