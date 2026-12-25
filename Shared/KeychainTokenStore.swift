@@ -5,7 +5,7 @@ import Security
 /// The Nightscout read-only access token, stored only in the Keychain (AGENTS.md).
 /// This device only, available after first unlock (so foreground refresh works after a restart),
 /// never synced to iCloud Keychain, never in UserDefaults, files or logs.
-/// It is in the Keychain group shared with the Home Screen widget (ADR 0018), which reads it to fetch glucose.
+/// It is in the Keychain group shared with the Home Screen widget (ADR 0019), which reads it to fetch glucose.
 struct KeychainTokenStore: AccessTokenSource {
     static let account = "readOnlyAccessToken"
 

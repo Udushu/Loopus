@@ -21,7 +21,7 @@ struct GlanceEntry: TimelineEntry {
     let isDemo: Bool
 }
 
-/// Builds the widget's timeline (ADR 0018). `Timeline` is written as `WidgetKit.Timeline`: AnalyticsCore has
+/// Builds the widget's timeline (ADR 0019). `Timeline` is written as `WidgetKit.Timeline`: AnalyticsCore has
 /// its own `Timeline`. Sends at most one read-only GET per reload: the glucose of the
 /// last 3 hours. Falls back to the widget's own last fetch. Never notifies, never an alarm.
 struct GlanceProvider: TimelineProvider {

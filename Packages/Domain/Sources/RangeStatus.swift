@@ -39,7 +39,7 @@ public enum RangeStatus: Sendable, Hashable {
         }
     }
 
-    /// Two words for small spaces such as the Home Screen widget (ADR 0018). The icon and colour say the
+    /// Two words for small spaces such as the Home Screen widget (ADR 0019). The icon and colour say the
     /// same, never colour alone.
     public var shortTitle: String {
         switch self {

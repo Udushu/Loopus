@@ -3,7 +3,7 @@ import Testing
 @testable import AnalyticsCore
 import Domain
 
-// The Home Screen widget glance (ADR 0018). Synthetic data only.
+// The Home Screen widget glance (ADR 0019). Synthetic data only.
 
 private let t0 = Date(timeIntervalSince1970: 1_767_571_200)
 private let range = UserRange.defaultInRange

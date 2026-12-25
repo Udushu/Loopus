@@ -7,7 +7,7 @@ default_platform(:ios)
 PROJECT = "Loopus.xcodeproj"
 SCHEME = "Loopus"
 APP_TARGET = "Loopus"
-# The Home Screen widget extension (ADR 0018). Its bundle ID is the app's plus ".widget".
+# The Home Screen widget extension (ADR 0019). Its bundle ID is the app's plus ".widget".
 WIDGET_TARGET = "LoopusWidget"
 
 def env!(name)

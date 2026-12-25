@@ -22,13 +22,13 @@ targets:
     platform: iOS
     sources:
       - path: App
-      # Shared with the Home Screen widget: Keychain token and widget settings (ADR 0018).
+      # Shared with the Home Screen widget: Keychain token and widget settings (ADR 0019).
       - path: Shared
     configFiles:
       Debug: Config/Loopus.xcconfig
       Release: Config/Loopus.xcconfig
     # The Keychain group shared with the widget. Needs no capability on the Apple Developer portal:
-    # App Store profiles allow <team>.* (ADR 0018).
+    # App Store profiles allow <team>.* (ADR 0019).
     entitlements:
       path: App/Loopus.entitlements
       properties:
@@ -59,7 +59,7 @@ targets:
         UIBackgroundModes: [fetch]
         BGTaskSchedulerPermittedIdentifiers: [loopus.refresh]
         UIApplicationSupportsIndirectInputEvents: true
-        # Read by SharedKeychain (ADR 0018). The same value in the widget.
+        # Read by SharedKeychain (ADR 0019). The same value in the widget.
         LoopusKeychainGroup: $(AppIdentifierPrefix)loopus.shared
         UIRequiredDeviceCapabilities: [arm64]
         UISupportedInterfaceOrientations:
@@ -71,7 +71,7 @@ targets:
         SUPPORTS_MACCATALYST: NO
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
         SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
-  # Home Screen widget, small and medium (ADR 0018). Bundle ID <app>.widget; the beta lane signs it.
+  # Home Screen widget, small and medium (ADR 0019). Bundle ID <app>.widget; the beta lane signs it.
   LoopusWidget:
     type: app-extension
     platform: iOS

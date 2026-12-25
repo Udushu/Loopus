@@ -31,7 +31,7 @@ struct LoopusApp: App {
                 guard scenePhase == .active, !store.isDemo else { return }
                 await store.pollWhileActive()
             }
-            // The Home Screen widget follows the connection, the display settings and the newest reading (ADR 0018).
+            // The Home Screen widget follows the connection, the display settings and the newest reading (ADR 0019).
             .onChange(of: widgetInputs, initial: true) { _, inputs in
                 WidgetBridge.publish(inputs)
             }

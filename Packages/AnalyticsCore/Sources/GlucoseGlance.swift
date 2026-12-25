@@ -1,7 +1,7 @@
 import Domain
 import Foundation
 
-/// What a glance at the current glucose shows: the Home Screen widget (ADR 0018).
+/// What a glance at the current glucose shows: the Home Screen widget (ADR 0019).
 /// Display only, retrospective, never an alarm. Missing data is never zero: no reading gives `latest == nil`.
 public struct GlucoseGlance: Sendable, Equatable {
     /// How far back the chart reaches.

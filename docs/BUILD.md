@@ -65,7 +65,7 @@ Repository **variables** (Settings → Secrets and variables → Actions → Var
 ### 1.6 Create the identifier, certificate and profile
 Actions → **testflight** → Run workflow → branch `main`, lane **certs** → approve the environment.
 
-This registers `<prefix>.loopus` and `<prefix>.loopus.widget` (the Home Screen widget, ADR 0018), creates an Apple Distribution certificate (or reuses one already in the match repo) and an App Store provisioning profile for each, and stores them encrypted in `Loopus-Match-Secrets`.
+This registers `<prefix>.loopus` and `<prefix>.loopus.widget` (the Home Screen widget, ADR 0019), creates an Apple Distribution certificate (or reuses one already in the match repo) and an App Store provisioning profile for each, and stores them encrypted in `Loopus-Match-Secrets`.
 
 **After the widget was added:** run **certs** once more before the next **beta**. It keeps the app's certificate and profile and adds the widget's. Otherwise **beta** stops with "match did not return a profile name for `<prefix>.loopus.widget`". No step on developer.apple.com is needed: the widget shares data with the app through a Keychain group, which App Store profiles already allow, not through an App Group.
 

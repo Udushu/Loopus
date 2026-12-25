@@ -3,7 +3,7 @@ import DesignSystem
 import Domain
 import Foundation
 
-/// Synthetic demo data for the widget gallery and the placeholder (ADR 0018). Not a real person's data.
+/// Synthetic demo data for the widget gallery and the placeholder (ADR 0019). Not a real person's data.
 /// Nothing is fetched for it.
 enum DemoGlance {
     /// 3 hours of readings every 5 minutes: a gentle rise after a meal, then a slow fall, ending near 6 mmol/L.

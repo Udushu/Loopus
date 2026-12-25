@@ -3,7 +3,7 @@ import Foundation
 import Testing
 @testable import NightscoutClient
 
-// The widget's one request (ADR 0018). Synthetic fixtures and credentials only.
+// The widget's one request (ADR 0019). Synthetic fixtures and credentials only.
 
 @Suite struct RecentGlucoseTests {
     @Test func queryIsTheLastWindowNewestFirst() {

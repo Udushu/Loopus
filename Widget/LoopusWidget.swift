@@ -8,7 +8,7 @@ struct LoopusWidgetBundle: WidgetBundle {
     }
 }
 
-/// The Home Screen widget (ADR 0018): the current glucose, small and medium. Tapping it opens Loopus.
+/// The Home Screen widget (ADR 0019): the current glucose, small and medium. Tapping it opens Loopus.
 /// Display only: it is not monitoring and never an alarm.
 struct GlanceWidget: Widget {
     static let kind = "LoopusGlance"

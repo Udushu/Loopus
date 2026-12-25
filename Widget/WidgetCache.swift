@@ -2,7 +2,7 @@ import CryptoKit
 import Domain
 import Foundation
 
-/// The widget's own last fetch, in the widget's own container (ADR 0018). Used when a fetch fails, so the
+/// The widget's own last fetch, in the widget's own container (ADR 0019). Used when a fetch fails, so the
 /// widget shows the last reading it had, which the stale rule soon marks. Excluded from backup and
 /// protected until first unlock, like the app's cache. The site is kept only as a hash.
 enum WidgetCache {

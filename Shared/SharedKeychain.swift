@@ -1,7 +1,7 @@
 import Foundation
 import Security
 
-/// Keychain items that the app and the Home Screen widget both read (ADR 0018).
+/// Keychain items that the app and the Home Screen widget both read (ADR 0019).
 /// The group is `<team>.loopus.shared`, named in both targets' entitlements and in `LoopusKeychainGroup`
 /// of their Info.plist. Every item is this device only, available after first unlock and never synced.
 ///

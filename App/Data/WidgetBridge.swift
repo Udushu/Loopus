@@ -3,7 +3,7 @@ import Domain
 import Foundation
 import WidgetKit
 
-/// What the app tells the Home Screen widget (ADR 0018). Holds no token: the widget reads that from the Keychain.
+/// What the app tells the Home Screen widget (ADR 0019). Holds no token: the widget reads that from the Keychain.
 struct WidgetInputs: Equatable {
     var siteURL: URL?
     var unit: GlucoseUnit

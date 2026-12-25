@@ -2,7 +2,7 @@ import DesignSystem
 import Domain
 import Foundation
 
-/// What the Home Screen widget needs from the app's settings (ADR 0018). Written by the app, read by the widget.
+/// What the Home Screen widget needs from the app's settings (ADR 0019). Written by the app, read by the widget.
 /// Kept in the shared Keychain group with the token, because without an App Group the widget cannot read
 /// the app's UserDefaults. Holds no token. Absent means no site is connected.
 struct WidgetSettings: Codable, Equatable, Sendable {

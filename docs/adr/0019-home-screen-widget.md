@@ -1,4 +1,4 @@
-# ADR 0018: Home Screen widget
+# ADR 0019: Home Screen widget
 
 Status: accepted (owner request, 2026-12-20).
 

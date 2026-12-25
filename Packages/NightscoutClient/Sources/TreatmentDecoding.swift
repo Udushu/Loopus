@@ -82,6 +82,11 @@ public enum TreatmentDecoding {
         }
     }
 
+    /// Only the pod or site changes, oldest first. Other records are not decoded, so a long time is cheap to read.
+    public static func siteChanges(_ records: [NightscoutRecord]) -> [LoggedEvent] {
+        log(records.filter { loggedKind(($0.json["eventType"]?.stringValue ?? "").lowercased()) == .siteChange }).events
+    }
+
     /// Loop's `syncIdentifier`, or nil.
     static func syncIdentifier(_ record: NightscoutRecord) -> String? {
         record.json["syncIdentifier"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 }

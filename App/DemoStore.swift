@@ -424,6 +424,16 @@ final class DemoStore: LiveDataSource {
                             events: events.filter { keep($0.at) })
     }
 
+    /// A synthetic pod changed 30 h ago. Like Loop, it sends no reservoir number above 50 U.
+    private var demoPod: PodStatusInputs {
+        let changed = generatedAt.addingTimeInterval(-30 * 3600)
+        return PodStatusInputs(
+            pump: samples.last.map { PumpReport(at: $0.measuredAt, reservoirUnits: nil, manufacturer: "Insulet", message: nil) },
+            lastReservoir: nil,
+            siteChanges: [LoggedEvent(id: "demo-pod", at: changed, kind: .siteChange)],
+            covered: HalfOpenDateInterval(start: changed, end: generatedAt))
+    }
+
     /// Synthetic Loop and pump status for the demo, or nil when no device status was received.
     /// Values the demo does not have stay nil and show as unavailable, never as zero.
     var deviceStatus: DeviceStatusSummary? {
@@ -436,8 +446,7 @@ final class DemoStore: LiveDataSource {
                 cobGrams: 12,
                 loopCompletedAt: samples.last?.measuredAt,
                 tempBasalUnitsPerHour: nil,
-                reservoirUnits: nil,
-                podExpiresAt: nil,
+                pod: demoPod,
                 reportedAt: samples.last?.measuredAt,
                 isSynthetic: true
             )
