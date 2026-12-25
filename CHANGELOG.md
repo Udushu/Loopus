@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: more time for ios-ci
+
+- `ios-ci` may run for 90 minutes instead of 60. Runs took up to 58 minutes on slow Macs, so a run could be stopped with nothing wrong in the code. The tests are the same, and they are not faster.
+
 ## Unreleased: cycle replay, replay MVP (PR 2 of 6)
 
 - Analysis › Cycle replay (ADR 0017): choose a day and a Loop cycle, and see the glucose before it, its own forecast, the temp basals, boluses and carbs reported up to it, and what that upload reported: cycle and upload time, IOB and COB with their times, forecast, temp basal command, pump state and failure. Commands are labelled as commands, not as delivered.
