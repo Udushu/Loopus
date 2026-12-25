@@ -2,7 +2,7 @@
 
 ## Unreleased: chart colours
 
-- The Live glucose line and the chart of a meal are amber above your range and red below it. The colour changes where the line crosses the limit (ADR 0019).
+- The Live glucose line and the chart of a meal are amber above your range and red below it. The colour changes where the line crosses the limit (ADR 0020).
 - The whole Loop forecast has one colour, set by where it ends: amber above your range, red below it. A peak on the way does not count. Eventual says "above range" or "below range" in words, because the chart may cut the forecast before its end.
 - Closest days: the three days are blue, plum and green, with thicker lines. Each keeps its own dash.
 - Settings › Display › Chart colours: Colour (default) or Monochrome. Monochrome draws these lines as before.

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Where a value sits against "your range". Both limits belong to the range. Display only (ADR 0019).
+/// Where a value sits against "your range". Both limits belong to the range. Display only (ADR 0020).
 public enum RangeZone: Sendable, Hashable, CaseIterable {
     case below
     case within
@@ -16,7 +16,7 @@ extension RangeStatus {
 
 /// Splits a glucose line where it crosses the limits of a range, so that each part can have its own colour.
 /// The added points lie on the straight line that the chart draws anyway. They are for drawing only and are
-/// never readings (ADR 0019).
+/// never readings (ADR 0020).
 public enum RangeLine {
     public struct Point: Sendable, Hashable {
         /// Any linear time axis, for example minutes.

@@ -282,7 +282,7 @@ private struct MealChart: View {
         let mgdL: Double
     }
 
-    /// The line again, split where it crosses your range, so that each part has its colour (ADR 0019).
+    /// The line again, split where it crosses your range, so that each part has its colour (ADR 0020).
     private func linePoints(_ points: [Point]) -> [LinePoint] {
         var out: [LinePoint] = []
         for (run, part) in Dictionary(grouping: points, by: \.run).sorted(by: { $0.key < $1.key }) {

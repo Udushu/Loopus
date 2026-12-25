@@ -50,7 +50,7 @@ To refresh them, download the `screenshots` artifact of a green `ios-ci` run on 
 - `CHANGELOG.md`: what changed, newest first
 - `PRODUCT.md` and `DESIGN.md`: users, purpose and the "Field guide" design system
 - `docs/screenshots/`: the screenshots above
-- `docs/adr/`: architecture decisions (0001–0019)
+- `docs/adr/`: architecture decisions (0001–0020)
 - `docs/metric-definitions.md`: how each metric is calculated
 - `docs/nightscout-api-mapping.md` and `docs/capability-matrix.md`: what Loopus reads from Nightscout
 - `docs/validation/external-comparison.md`: exit-gate comparisons for glucose and insulin

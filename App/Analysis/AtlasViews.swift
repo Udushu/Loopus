@@ -339,7 +339,7 @@ struct AtlasLine: Identifiable {
     let style: Int
     var id: Date { entry.id }
 
-    /// Thicker lines and longer dashes with colour charts: a thin line shows its colour badly (ADR 0019).
+    /// Thicker lines and longer dashes with colour charts: a thin line shows its colour badly (ADR 0020).
     static func stroke(_ style: Int, isColour: Bool) -> StrokeStyle {
         let dashes: [[CGFloat]] = isColour ? [[], [], [8, 4], [2, 4.5]] : [[], [], [6, 4], [1.5, 4]]
         return StrokeStyle(lineWidth: style == 0 ? 2.4 : isColour ? 2 : 1.5, lineCap: .round, lineJoin: .round, dash: dashes[min(style, 3)])
