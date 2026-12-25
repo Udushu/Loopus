@@ -168,7 +168,7 @@ Golden tests: `Packages/AnalyticsCore/Tests/ReplayTests.swift`, `Persistence/Tes
 - Later entries: carbs, boluses (manual, automatic, without amount) and overrides in `(anchor, min(anchor + 2 h, now)]`. Listed, never blamed. "None" only when the treatment download covers that time.
 - Evidence (PR 3, values unchanged): the times of the readings behind each measured value, the reading at the target or the two around it on the line, or the nearest reading.
 
-Golden tests: `Packages/AnalyticsCore/Tests/ReplayOutcomeTests.swift`, `ReplayContextTests.swift`.
+Golden tests: `Packages/AnalyticsCore/Tests/ReplayOutcomeTests.swift`, `ReplayContextJoinTests.swift`.
 
 ## `replay.context` v1 (`AnalyticsCore/ReplayContextJoin.swift`, ADR 0017)
 

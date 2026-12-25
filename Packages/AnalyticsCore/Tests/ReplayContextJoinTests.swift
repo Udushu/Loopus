@@ -16,7 +16,7 @@ private func profile(_ name: String, start: Double?, basal: Double) -> TherapyPr
 }
 
 @Suite("Cycle replay: context (ADR 0017)")
-struct ReplayContextTests {
+struct ReplayContextJoinTests {
     /// RP11: the historical profile, never today's, and a late upload marked.
     @Test func rp11HistoricalProfileIsUsedAndALateUploadIsMarked() {
         let versions = ReplayContextJoin.ordered([
