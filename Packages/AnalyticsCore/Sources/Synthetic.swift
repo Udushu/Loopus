@@ -186,9 +186,9 @@ public enum SyntheticReplay {
                     loopName: "Loop", loopVersion: "0.0.0-synthetic",
                     iob: full ? iob : nil, iobAt: full ? loopAt : nil, cob: full ? cob : nil, cobAt: full ? loopAt : nil,
                     eventualMgdL: full ? eventual : nil,
-                    enactedRate: full ? rate : nil, enactedDurationAsUploaded: full ? 30 : nil, enactedAt: full ? loopAt.addingTimeInterval(1) : nil,
+                    enactedRate: full ? rate : nil, enactedDurationAsUploaded: full ? 30 : nil, enactedAt: full ? loopAt?.addingTimeInterval(1) : nil,
                     enactedReceived: full ? true : nil, enactedBolusVolume: full ? 0 : nil, failureReason: failure,
-                    hasPump: true, pumpClock: loopAt.addingTimeInterval(-15), reservoir: 120 - Double(i % 2000) * 0.05,
+                    hasPump: true, pumpClock: uploadedAt.addingTimeInterval(-35), reservoir: 120 - Double(i % 2000) * 0.05,
                     batteryPercent: nil, suspended: false, bolusing: false,
                     forecast: full && hasForecast ? .stored(spacingChecked: true) : .notStored
                 )
