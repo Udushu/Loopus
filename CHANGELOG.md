@@ -11,6 +11,32 @@
 - Tests: RP08–RP10, RP16 (90 days, one day under a second) and pick and failure-text tests in `AnalyticsCore`; UI test `testCycleReplay` (light, dark, largest text) and `testCycleReplayNoData` (RP17, RP18).
 - Limits: no scheduled basal or profile yet (PR 3); forecast spacing is still assumed to be 5 minutes; times show in the phone's time zone; only the earliest upload of a cycle is shown, with the later ones' times listed.
 
+## Unreleased: chart colours
+
+- The Live glucose line and the chart of a meal are amber above your range and red below it. The colour changes where the line crosses the limit (ADR 0020).
+- The whole Loop forecast has one colour, set by where it ends: amber above your range, red below it. A peak on the way does not count. Eventual says "above range" or "below range" in words, because the chart may cut the forecast before its end.
+- Closest days: the three days are blue, plum and green, with thicker lines. Each keeps its own dash.
+- Settings › Display › Chart colours: Colour (default) or Monochrome. Monochrome draws these lines as before.
+- `Domain`: `RangeLine.runs`, which splits a line at the limits of a range. `DesignSystem`: `ChartLineTokens`, with tests for contrast on every palette and for colour blindness. No metric changes. No migration.
+
+## Unreleased: stacked columns for each day
+
+- Reports, Each day: each day is now a 100% stacked column of very low, low, in range, high and very high, with the patterns of the bar in Time in bands (ADR 0021). Before, lows hung under the line and highs were not drawn.
+- The running 7-day line and its figure are gone.
+- From 41 days the columns have plain colours, because patterns do not fit.
+- `AnalyticsCore`: `glucose.daily` v2 without the running figure. The other figures are the same. No migration.
+
+## Unreleased: Home Screen widget
+
+- A small and a medium Home Screen widget (ADR 0019). Small: the latest glucose, the trend arrow, the range words ("In range", "Above range", ...) and the age of the reading. Medium: the same, plus the last 3 hours over your in range. Tapping it opens Loopus.
+- Stale is marked: after the stale threshold, the numeral is struck through and grey, with "Stale" and "Measured 12:31", and no trend or range words. While the reading is getting old, the age has a clock icon. The widget redraws each minute from its own timeline, so the mark appears on time. Display only, not an alarm.
+- The widget fetches the glucose of the last 3 hours itself, one GET through the same read-only `NightscoutAPI`, when iOS reloads it. If the fetch fails, it shows its own last fetch, which soon reads as stale. No site: "Connect Nightscout in Loopus". No reading: "No recent reading", never zero.
+- The app and the widget share one Keychain group, `<team>.loopus.shared`. The token moves there on the first launch after the update. The widget settings (site, unit, in range, freshness thresholds, palette) are a second Keychain item. There is no App Group and no step on the Apple Developer portal. Disconnecting removes both, and the widget forgets the site.
+- The app asks WidgetKit for a reload when a newer reading arrives or a widget setting changes.
+- `AnalyticsCore`: `GlucoseGlance`, with the reading, freshness, range status, trend, change per 5 minutes, chart readings and redraw times. `NightscoutClient`: `RecentGlucose`, the widget's one request. `Domain`: `RangeStatus.shortTitle`. All tested on Linux with synthetic data.
+- Signing: `certs` registers `<prefix>.loopus.widget` and makes its profile, and `beta` signs both targets. **Run `certs` once before the next `beta`** (docs/BUILD.md 1.6).
+- Limits: iOS decides when the widget reloads, usually every 15 to 60 minutes. The reading can be older than on Live, and the age always shows it. No Lock Screen widget, IOB, carbs or Loop status. CI builds the widget but cannot show it on a Home Screen, so there are no widget screenshots. How often it reloads can be checked only on the phone.
+
 ## Unreleased: reservoir and pod life on Live
 
 - Fix: the Pod cell always said "not reported", because Loop uploads no expiry and nothing replaced it. It now shows the time left and when the pod expires, estimated as the last site change + 72 h. After that it shows "Expired" and when the pod stops (80 h) (ADR 0018).

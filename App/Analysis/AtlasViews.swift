@@ -335,13 +335,14 @@ struct AtlasClosestView: View {
 
 struct AtlasLine: Identifiable {
     let entry: AtlasEntry
-    /// 0 is the chosen day. 1 to 3 are the days most like it, told apart by their dashes.
+    /// 0 is the chosen day. 1 to 3 are the days most like it, told apart by their dashes and, with colour charts, their colours.
     let style: Int
     var id: Date { entry.id }
 
-    static func stroke(_ style: Int) -> StrokeStyle {
-        let dashes: [[CGFloat]] = [[], [], [6, 4], [1.5, 4]]
-        return StrokeStyle(lineWidth: style == 0 ? 2.4 : 1.5, lineCap: .round, lineJoin: .round, dash: dashes[min(style, 3)])
+    /// Thicker lines and longer dashes with colour charts: a thin line shows its colour badly (ADR 0020).
+    static func stroke(_ style: Int, isColour: Bool) -> StrokeStyle {
+        let dashes: [[CGFloat]] = isColour ? [[], [], [8, 4], [2, 4.5]] : [[], [], [6, 4], [1.5, 4]]
+        return StrokeStyle(lineWidth: style == 0 ? 2.4 : isColour ? 2 : 1.5, lineCap: .round, lineJoin: .round, dash: dashes[min(style, 3)])
     }
 }
 
@@ -355,7 +356,7 @@ private struct AtlasLineSample: View {
                 $0.move(to: CGPoint(x: 2, y: size.height / 2))
                 $0.addLine(to: CGPoint(x: size.width - 2, y: size.height / 2))
             }
-            context.stroke(path, with: .color(style == 0 ? theme.ink : theme.accent), style: AtlasLine.stroke(style))
+            context.stroke(path, with: .color(theme.dayLine(style)), style: AtlasLine.stroke(style, isColour: theme.hasColourCharts))
         }
         .frame(width: 34, height: 12)
         .accessibilityHidden(true)
@@ -417,8 +418,8 @@ private struct AtlasChart: View {
             }
             ForEach(points) { p in
                 LineMark(x: .value("Time", p.minute), y: .value("Glucose", GlucoseValue(mgdL: p.mgdL).value(in: unit)), series: .value("Day", p.series))
-                    .foregroundStyle(p.style == 0 ? theme.ink : theme.accent)
-                    .lineStyle(AtlasLine.stroke(p.style))
+                    .foregroundStyle(theme.dayLine(p.style))
+                    .lineStyle(AtlasLine.stroke(p.style, isColour: theme.hasColourCharts))
             }
         }
         .chartXScale(domain: 0...end)

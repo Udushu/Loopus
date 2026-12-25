@@ -9,8 +9,9 @@
 - Phase 4: the owner asked for it in one PR on 2026-12-14 (ADR 0009). It is merged (PR #25), and insulin on board before meals (ADR 0010, PR #26), the boluses and carbs of a meal (ADR 0011, PR #27) and pod sites (ADR 0012, PR #28) extend it.
 - Exit gates still open, both the owner's: Phase 2, the glucose comparison in `docs/validation/external-comparison.md`; Phase 3 (PR #24), the Data check and `docs/capability-matrix.md`, then the insulin comparison in the same file. Until then insulin stays labelled partial, also in Analysis.
 - Phase 5: the owner opened it for Atlas only on 2026-12-16 (ADR 0014). Step 1, the map of days and the closest days, is merged (PR #32). Next come kinds of days, then findings, each its own PR. Background refresh (ADR 0013, PR #30) was a separate owner request. Do not start anything else of Phase 5 until the owner confirms.
-- Cycle replay: the owner opened it on 2026-12-23 (ADR 0017, brief in `docs/cycle-replay-specification.md`). Six PRs: data foundations, replay MVP, context and diagnostics, forecast history and IOB/COB lanes, searchable episodes, journal and export. PR 1 is merged (PR #40); PR 2 is in review. Start each only after the previous one is merged.
-- Smaller owner requests since then: time in range each day in Reports (ADR 0015, PR #33), the reading callout on the Live and meal charts (ADR 0016, PRs #35–#37), a TestFlight run that ends after upload (PR #34), and the reservoir and pod life on Live (ADR 0018).
+- Cycle replay: the owner opened it on 2026-12-23 (ADR 0017, brief in `docs/cycle-replay-specification.md`). Six PRs: data foundations, replay MVP, context and diagnostics, forecast history and IOB/COB lanes, searchable episodes, journal and export. PR 1 is merged (PR #40); PR 2 is PR #41. Start each only after the previous one is merged.
+- Home Screen widget: the owner asked for it on 2026-12-20 (ADR 0019, PR #44), small and medium, one PR. Lock Screen widgets, the Watch and Live Activities stay closed.
+- Smaller owner requests since then: time in range each day in Reports (ADR 0015, PR #33), now stacked columns of all bands (ADR 0021, PR #42), the reading callout on the Live and meal charts (ADR 0016, PRs #35–#37), a TestFlight run that ends after upload (PR #34), the reservoir and pod life on Live (ADR 0018), and chart colours with a monochrome setting (ADR 0020, PR #43).
 
 ## Invariants (never break these)
 
@@ -18,7 +19,7 @@
 - Only HTTP GET to the allowlisted Nightscout endpoints in `Packages/NightscoutClient/Sources/ReadOnlyPolicy.swift`. Every request goes through `PolicyEnforcingTransport`.
 - No generic write API, no POST/PUT/PATCH/DELETE, no direct database access, no admin secret.
 - Never send commands to Loop, change pump settings, create treatments, deliver insulin, or calculate recommended doses or therapy settings. Analytics are descriptive and retrospective.
-- Not an alarm app. Freshness thresholds are display only. Never claim continuous background monitoring: the background refresh (ADR 0013) runs only when iOS allows it and must never notify.
+- Not an alarm app. Freshness thresholds are display only. Never claim continuous background monitoring: the background refresh (ADR 0013) and the Home Screen widget (ADR 0019) run only when iOS allows it and must never notify.
 
 ### Privacy and secrets
 - No real patient data, Nightscout URLs, tokens or exports in the repository, CI logs, CI artifacts, issues, PRs or AI prompts. Fixtures are synthetic and carry `"synthetic": true`.
@@ -45,6 +46,8 @@ Packages/              One SwiftPM package, four libraries:
   NightscoutClient/    read-only request policy and transport (depends only on Domain)
   DesignSystem/        colour tokens, palettes, contrast maths (Foundation only, ADR 0004)
 Persistence/           GRDB cache (Phase 1)
+Shared/                Keychain code compiled into the app and the widget (ADR 0019)
+Widget/                Home Screen widget extension (ADR 0019)
 Tests/Fixtures/        synthetic JSON
 Tests/Integration/     mocked-transport tests (Phase 1)
 UITests/               XCUITest screenshots in demo mode

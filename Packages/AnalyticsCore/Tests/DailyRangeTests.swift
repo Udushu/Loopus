@@ -54,27 +54,26 @@ struct DailyRangeTests {
         }
     }
 
-    @Test func runningFigureUsesAllReadingsNotDailyAverages() {
-        // Six days in range, then half a day high: 144 of 156 observed hours.
-        let samples = series(at(day: 0), at(day: 6)) { _ in 100 } + series(at(day: 6, hour: 12), at(day: 7)) { _ in 200 }
-        let daily = DailyRange(samples: samples, interval: interval(at(day: 0), at(day: 7)), calendar: utc)
-        #expect(near(daily.days[6].runningInRangePercent, 144.0 / 156 * 100))
-        #expect(daily.days[6].isPartial, "Half of the day has no readings")
-        // Day 4 has readings for 4 of 7 days (57%), day 5 for 5 of 7 (71%).
-        #expect(daily.days[3].runningInRangePercent == nil)
-        #expect(near(daily.days[4].runningInRangePercent, 100))
+    @Test func halfADayWithoutReadingsIsPartial() {
+        let samples = series(at(day: 0), at(day: 1)) { _ in 100 } + series(at(day: 1, hour: 12), at(day: 2)) { _ in 200 }
+        let daily = DailyRange(samples: samples, interval: interval(at(day: 0), at(day: 2)), calendar: utc)
+        #expect(daily.days.map(\.isWholeDay) == [true, true])
+        #expect(daily.days.map(\.isPartial) == [false, true])
     }
 
-    @Test func runningFigureReadsTheDaysBeforeTheWindow() {
-        let window = interval(at(day: 6), at(day: 7))
-        let fetch = DailyRange.fetchInterval(for: window, calendar: utc)
-        #expect(fetch.start <= at(day: 0))
-        #expect(fetch.end > at(day: 7))
-        let samples = series(at(day: 0), at(day: 7)) { $0 < at(day: 6) ? 200 : 100 }
-        let daily = DailyRange(samples: samples, interval: window, calendar: utc)
-        #expect(daily.days.count == 1)
-        #expect(near(daily.days[0].report.bandPercent(.inRange), 100))
-        #expect(near(daily.days[0].runningInRangePercent, 100.0 / 7, 0.1))
+    /// The columns in Reports stack the five bands to 100% (ADR 0021).
+    @Test func bandsOfEachDayAddUpTo100() {
+        // Every band on every day, with today cut at 09:30.
+        let values = [45.0, 60, 100, 200, 300]
+        let end = at(day: 2, hour: 9.5)
+        let samples = series(at(day: 0), end) { values[Int($0.timeIntervalSince(monday) / 3600) % 5] }
+        let daily = DailyRange(samples: samples, interval: interval(at(day: 0), end), calendar: utc)
+        #expect(daily.days.count == 3)
+        for day in daily.days {
+            let bands = GlucoseBand.allCases.compactMap { day.report.bandPercent($0) }
+            #expect(bands.count == 5 && bands.allSatisfy { $0 > 0 })
+            #expect(near(bands.reduce(0, +), 100))
+        }
     }
 
     @Test func todayEndsNow() {

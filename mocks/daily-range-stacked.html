@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<!-- Loopus "Each day" as stacked columns (ADR 0021). THROWAWAY PROTOTYPE. All values are SYNTHETIC. They do not come from a real person. -->
+<meta charset=utf-8><title>Each day, stacked: draft (synthetic)</title>
+<style>
+:root{--g:#EEEEED;--ink:#1E1F21;--ink2:#5B5D60;--hair:#CACBCB;--soft:#81888D;--range:#E0E1E1;--tight:#C9CBCC;--low:#8E4A3E;--loww:#EAD5CE;--high:#7A6230;--highw:#ECE3CC}
+.dark{--g:#0F1011;--ink:#E6E6E5;--ink2:#A0A2A4;--hair:#2E3033;--soft:#6C7378;--range:#191B1D;--tight:#282B2E;--low:#D69384;--loww:#3A2521;--high:#CDB17A;--highw:#352E20}
+*{box-sizing:border-box;margin:0}body{width:860px;padding:24px;background:#d4d5d5;font:15px/1.35 -apple-system,Inter,"Helvetica Neue",Arial,sans-serif;color:#1E1F21}
+.row{display:flex;gap:24px;margin-bottom:24px}h1{font-size:20px;margin-bottom:2px}h2{font-size:16px;margin-bottom:8px}.sub{margin-bottom:20px;color:#444}
+.p{width:394px;background:var(--g);color:var(--ink);padding:18px 20px;border-radius:16px}
+.t{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}.t b{font-size:20px}.t span{font-size:11px;letter-spacing:.08em;color:var(--ink2);font-weight:600}
+.l{display:flex;flex-wrap:wrap;gap:5px 14px;font-size:12.5px;color:var(--ink2);margin-top:8px}.l span{display:flex;gap:6px;align-items:center}
+svg{display:block}
+</style><h1>Each day, as 100% stacked columns</h1><p class=sub>Draft. Made-up data. Bottom to top: very low, low, in range, high, very high.</p>
+<div class=row><div><h2>14 days</h2><div class=p id=a></div></div><div><h2>14 days, dark</h2><div class="p dark" id=e></div></div></div>
+<div class=row><div><h2>30 days</h2><div class=p id=c></div></div><div><h2>90 days: too narrow for patterns</h2><div class=p id=d></div></div></div>
+<script>{
+// [very low, low, high, very high]; in range is the rest. Synthetic.
+const D=[[0,1.2,20,4],[0,.6,24,6],[.4,.8,14,2],[0,0,21,5],[0,1.5,13,0],[1.1,3,5,0],[0,1,6,0],[0,0,2,0],[0,0,12,1.5],[.3,1,3,0],[2,6,9,0],[0,.5,7,0],[0,.6,19,4.5],[0,1.4,3,0]];
+const T=["Very low","Low","In range","High","Very high"];let u=0;
+function draw(id,n,solid){const W=354,H=n>14?200:246,ax=30,top=8,base=H-24,h=base-top,id0='x'+u++,thin=n>14,plain=n>40;
+ let s=n,r=()=>(s=(s*9301+49297)%233280)/233280;
+ const days=n==14?D:Array.from({length:n},()=>{const a=r()**2*32,b=a>14?r()*8:0,l=r()**3*7;return[l>3?l*.3:0,l*.8,a,b]});
+ const mix=c=>`color-mix(in srgb,var(--${c}) 45%,var(--g))`;
+ const sol=[`var(--low)`,mix('low'),'var(--tight)',mix('high'),'var(--high)'];
+ const pat=(k,c,sp,up)=>{const d=sp*1.4142;return`<pattern id="${id0+k}" width="${d}" height="${d}" patternUnits="userSpaceOnUse"><rect width="${d}" height="${d}" fill="var(--${c}w)"/><path d="${up?`M0 ${d}L${d} 0M${-d} ${d}L${d} ${-d}M0 ${2*d}L${2*d} 0`:`M0 0L${d} ${d}M${-d} 0L${d} ${2*d}M0 ${-d}L${2*d} ${d}`}" stroke="var(--${c})" stroke-width="1"/></pattern>`};
+ const f=solid?sol:[`url(#${id0}0)`,`url(#${id0}1)`,'var(--range)',`url(#${id0}3)`,`url(#${id0}4)`];
+ const defs=`<defs>${pat(0,'low',2.5,1)}${pat(1,'low',5,1)}${pat(3,'high',5,0)}${pat(4,'high',2.5,0)}</defs>`;
+ let o='';const slot=(W-ax)/n,gap=n>40?.7:n>14?2:4,w=slot-gap,tx=(x,y,t,a,c='ink2',e='')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="11" fill="var(--${c})" ${e}>${t}</text>`;
+ for(const p of[0,50,100]){const y=base-h*p/100;o+=tx(ax-6,y+4,p,'end')+`<path d="M${ax} ${y}H${W}" stroke="var(--hair)"/>`}
+ if(!thin)o+=`<rect x="${ax+12*slot}" y="0" width="${slot}" height="${H}" rx="3" fill="var(--ink)" opacity=".12"/>`;
+ days.forEach((d,i)=>{const v=[d[0],d[1],100-d[0]-d[1]-d[2]-d[3],d[2],d[3]],x=ax+i*slot+gap/2,today=i==n-1;
+  // at least 1.5 pt for a band that has any time; in range gives up the difference
+  const px=v.map(p=>p>0?Math.max(1.5,p*h/100):0);px[2]=h-px[0]-px[1]-px[3]-px[4];let y=base;
+  px.forEach((q,k)=>{if(!q)return;y-=q;const small=q<4&&!solid&&k!=2;
+   o+=`<rect x="${x}" y="${y}" width="${w}" height="${q}" fill="${small?(k<2?'var(--low)':'var(--high)'):f[k]}" ${today&&!thin?'opacity=".55"':''}/>`;
+   if(k==2&&!plain)o+=`<rect x="${x+.5}" y="${y+.5}" width="${w-1}" height="${q-1}" fill="none" stroke="var(--${solid?'soft':'ink'})" ${today?'stroke-dasharray="3 2"':''} stroke-width="1"/>`});
+  if(!thin){o+=tx(x+w/2,base-h/2+4,Math.round(v[2]),'middle','ink','font-weight="600"');o+=tx(x+w/2,H-8,i+1,'middle',i==12?'ink':'ink2')}});
+ if(thin)for(let i=n==30?3:5;i<n-2;i+=n==30?7:30)o+=tx(ax+i*slot+slot/2,H-8,n==30?(i+1)+' Jun':['Apr','May','Jun'][(i-5)/30],'middle');
+ const lg=T.map((t,k)=>`<span><svg width=14 height=14><rect width=14 height=14 fill="${f[k]}"/>${k==2?`<rect x=.5 y=.5 width=13 height=13 fill=none stroke="var(--${solid?'soft':'ink'})"/>`:''}</svg>${t}</span>`).reverse().join('');
+ document.getElementById(id).innerHTML=`<div class=t><b>Each day</b><span>% OF TIME IN BANDS</span></div><svg width=${W} height=${H}>${defs}${o}</svg><div class=l>${lg}${thin?'':`<span><svg width=14 height=14><rect x=.5 y=.5 width=13 height=13 fill=none stroke="var(--soft)" stroke-dasharray="3 2"/></svg>Today so far</span>`}</div>`}
+draw('a',14,0);draw('e',14,0);draw('c',30,0);draw('d',90,1);
+}</script>

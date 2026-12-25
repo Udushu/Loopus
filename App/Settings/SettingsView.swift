@@ -7,6 +7,7 @@ struct SettingsView: View {
     @Environment(\.theme) private var theme
     @AppStorage(SettingsKey.appearance) private var appearance = AppearanceSetting.system
     @AppStorage(SettingsKey.palette) private var palette = PaletteID.default
+    @AppStorage(SettingsKey.chartColours) private var chartColours = ChartColours.colour
     @AppStorage(SettingsKey.conciseChart) private var conciseChart = false
     @AppStorage(SettingsKey.chartScale) private var chartScale = ChartScale.automatic
     @AppStorage(SettingsKey.chartTime) private var chartTime = ChartTimeAxis.clock
@@ -50,10 +51,14 @@ struct SettingsView: View {
                         }
                     }
                     .accessibilityIdentifier("paletteRow")
+                    Picker("Chart colours", selection: $chartColours) {
+                        ForEach(ChartColours.allCases) { Text($0.title).tag($0) }
+                    }
+                    .accessibilityIdentifier("chartColoursPicker")
                 } header: {
                     Text("Display")
                 } footer: {
-                    Text("Charts shade your range lightly and your tight range darker. Your range also sets the high and low status on Live. Standard time in range in Reports stays 3.9–10.0.")
+                    Text("Charts shade your range lightly and your tight range darker. Your range also sets the high and low status on Live. Standard time in range in Reports stays 3.9–10.0. Chart colours: glucose lines are amber above your range and red below it, and compared days each have a colour. Monochrome draws these lines in one colour.")
                 }
                 .plateRows()
 

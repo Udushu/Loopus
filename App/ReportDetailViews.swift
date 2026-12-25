@@ -304,7 +304,7 @@ struct DefinitionsView: View {
         ("Mean, SD, CV", "Mean and SD of the joined line over observed time. CV = SD ÷ mean × 100."),
         ("GMI", "3.31 + 0.02392 × mean (mg/dL). An estimate, not HbA1c. Shown only for windows of 14 days or more with at least 70% coverage."),
         ("AGP", "Each day is read at every 5-minute clock time. Percentiles 5, 25, 50, 75 and 95 across days use linear interpolation (type 7). A slot needs at least \(AGP.minimumDays) days. On a DST change, a skipped clock time gives no value and a repeated one is read once, at its first occurrence."),
-        ("Each day", "Time in the standard range for each local day, midnight to midnight, by the same method. Today counts up to now. The running line takes all readings of a day and the \(DailyRange.runningDays - 1) days before it together; it is not an average of daily percentages, and it stops where those days have less than 70% coverage."),
+        ("Each day", "Time in the standard bands for each local day, midnight to midnight, by the same method. The bands of a day add up to 100% of its time with readings. Today counts up to now. A very thin band is drawn a little thicker, so that it stays visible."),
         ("Windows", "Presets end now and start at the same clock time N days before, so a DST change makes a window one hour shorter or longer. Custom windows are whole local days. Start included, end excluded."),
         ("Versions", "\(GlucoseReport.metricID) v\(GlucoseReport.metricVersion), \(AGP.metricID) v\(AGP.metricVersion), \(HourlyDistribution.metricID) v\(HourlyDistribution.metricVersion), \(DailyRange.metricID) v\(DailyRange.metricVersion). Descriptive and retrospective only; not treatment advice."),
     ]

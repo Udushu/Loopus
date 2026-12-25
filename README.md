@@ -13,7 +13,7 @@ Open exit gates (owner checks on the phone): the glucose and insulin comparisons
 ## What it does
 
 - **Live:** current glucose with its age, trend and range status; a 3–24 h chart with gaps, boluses, carbs, the Loop forecast and a basal panel; IOB, COB, eventual glucose, Loop target, profile and pump status. Touch and hold the chart for a callout with the value and time of a reading. Refresh in the foreground, and an occasional background refresh when iOS allows it. Never an alarm.
-- **Reports:** 1 to 90 days and custom days; time in bands, coverage, mean, SD, CV and GMI; time in range for each day with a running 7-day line; AGP, daily overlays, hourly distribution, weekdays and weekends, period comparison; CSV export.
+- **Reports:** 1 to 90 days and custom days; time in bands, coverage, mean, SD, CV and GMI; time in bands for each day as stacked columns; AGP, daily overlays, hourly distribution, weekdays and weekends, period comparison; CSV export.
 - **Insulin (partial):** daily insulin, basal and bolus split, boluses by kind, scheduled and reconstructed basal, hourly insulin, U/kg with weights kept on the phone, and a Data check.
 - **Analysis:** time windows, meals (rise, peak, return, insulin on board before the bolus, every bolus and carb entry), Loop forecast error, settings changes, pod sites, data quality, and Atlas, a map of days with the closest days of each.
 - **Settings:** connection, units, your range and tight range, refresh and freshness, Live chart options, insulin type, appearance and five palettes.
@@ -50,7 +50,7 @@ To refresh them, download the `screenshots` artifact of a green `ios-ci` run on 
 - `CHANGELOG.md`: what changed, newest first
 - `PRODUCT.md` and `DESIGN.md`: users, purpose and the "Field guide" design system
 - `docs/screenshots/`: the screenshots above
-- `docs/adr/`: architecture decisions (0001–0016)
+- `docs/adr/`: architecture decisions (0001–0020)
 - `docs/metric-definitions.md`: how each metric is calculated
 - `docs/nightscout-api-mapping.md` and `docs/capability-matrix.md`: what Loopus reads from Nightscout
 - `docs/validation/external-comparison.md`: exit-gate comparisons for glucose and insulin
