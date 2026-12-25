@@ -8,6 +8,14 @@
 - Settings › Display › Chart colours: Colour (default) or Monochrome. Monochrome draws these lines as before.
 - `Domain`: `RangeLine.runs`, which splits a line at the limits of a range. `DesignSystem`: `ChartLineTokens`, with tests for contrast on every palette and for colour blindness. No metric changes. No migration.
 
+## Unreleased: reservoir and pod life on Live
+
+- Fix: the Pod cell always said "not reported", because Loop uploads no expiry and nothing replaced it. It now shows the time left and when the pod expires, estimated as the last site change + 72 h. After that it shows "Expired" and when the pod stops (80 h) (ADR 0018).
+- Fix: the Reservoir cell said "not reported" above 50 U, where Loop sends no number. It now shows "50+ U", but only when the data supports it. When Loop leaves the number out on a lower pod, the last number of that pod stays, with its time.
+- Loop's pump message, such as "Signal Loss" or "No Insulin", shows under the pump cells while it is recent. Display only, not an alarm.
+- `AnalyticsCore`: `PodStatus` (`live.pod` v1). `NightscoutClient`: reads the pump message and lists site changes. `Persistence`: reads for the newest pump section, the newest reservoir number and one raw record. No migration or new endpoint.
+- Limits: needs "Site Change" uploads, which are not yet verified on the owner's site. Without them the Pod cell and "50+ U" stay "not reported". Pod times can be some minutes off from Loop's.
+
 ## Unreleased: cycle replay, data foundations (PR 1 of 6)
 
 - The owner opened Phase 5 for cycle replay (ADR 0017). The brief is in `docs/cycle-replay-specification.md`. This PR has no UI. Analysis › Cycle replay comes in PR 2.

@@ -311,6 +311,33 @@ public final class LoopusDatabase: Sendable {
         }
     }
 
+    /// The newest device status with a pump section, which can be older than the newest device status.
+    public func latestPumpSnapshot(site: SiteID) throws -> DeviceSnapshot? {
+        try writer.read { db in
+            try Row.fetchOne(
+                db,
+                sql: "SELECT * FROM deviceSnapshot WHERE site = ? AND hasPump = 1 ORDER BY createdAt DESC, sourceID DESC LIMIT 1",
+                arguments: [site.rawValue]
+            ).map(Self.snapshot)
+        }
+    }
+
+    /// The newest reservoir number uploaded at or after `start`, by upload time. Loop leaves the number out
+    /// of many uploads, so it can be older than the newest device status (ADR 0018).
+    public func latestReservoir(site: SiteID, from start: Date) throws -> ReservoirReading? {
+        try writer.read { db in
+            try Row.fetchOne(
+                db,
+                sql: """
+                    SELECT createdAt, reservoir FROM deviceSnapshot
+                    WHERE site = ? AND reservoir IS NOT NULL AND createdAt >= ?
+                    ORDER BY createdAt DESC, sourceID DESC LIMIT 1
+                    """,
+                arguments: [site.rawValue, start.timeIntervalSince1970]
+            ).map { ReservoirReading(at: Date(timeIntervalSince1970: $0["createdAt"]), units: $0["reservoir"]) }
+        }
+    }
+
     /// Upload times of device statuses with a Loop section in `[start, end)`, oldest first, and
     /// whether the pump said it was suspended. Evidence that Loop was working, not of delivery.
     public func loopActivity(site: SiteID, from start: Date, to end: Date) throws -> [LoopActivity] {
@@ -453,6 +480,17 @@ public final class LoopusDatabase: Sendable {
                     """,
                 arguments: [site.rawValue, collection.rawValue, start.timeIntervalSince1970, end.timeIntervalSince1970]
             ).compactMap { Self.record($0, collection) }
+        }
+    }
+
+    /// One raw record, for a field that has no column. Nil when it is not cached or deleted.
+    public func record(site: SiteID, collection: NightscoutCollection, sourceID: String) throws -> NightscoutRecord? {
+        try writer.read { db in
+            try Row.fetchOne(
+                db,
+                sql: "SELECT payload FROM rawRecord WHERE site = ? AND collection = ? AND sourceID = ? AND isDeleted = 0",
+                arguments: [site.rawValue, collection.rawValue, sourceID]
+            ).flatMap { Self.record($0, collection) }
         }
     }
 

@@ -10,7 +10,7 @@
 - Exit gates still open, both the owner's: Phase 2, the glucose comparison in `docs/validation/external-comparison.md`; Phase 3 (PR #24), the Data check and `docs/capability-matrix.md`, then the insulin comparison in the same file. Until then insulin stays labelled partial, also in Analysis.
 - Phase 5: the owner opened it for Atlas only on 2026-12-16 (ADR 0014). Step 1, the map of days and the closest days, is merged (PR #32). Next come kinds of days, then findings, each its own PR. Background refresh (ADR 0013, PR #30) was a separate owner request. Do not start anything else of Phase 5 until the owner confirms.
 - Cycle replay: the owner opened it on 2026-12-23 (ADR 0017, brief in `docs/cycle-replay-specification.md`). Six PRs: data foundations, replay MVP, context and diagnostics, forecast history and IOB/COB lanes, searchable episodes, journal and export. PR 1 is in review. Start each only after the previous one is merged.
-- Smaller owner requests since then: time in range each day in Reports (ADR 0015, PR #33), the reading callout on the Live and meal charts (ADR 0016, PRs #35–#37), a TestFlight run that ends after upload (PR #34), and chart colours with a monochrome setting (ADR 0019, PR #43).
+- Smaller owner requests since then: time in range each day in Reports (ADR 0015, PR #33), the reading callout on the Live and meal charts (ADR 0016, PRs #35–#37), a TestFlight run that ends after upload (PR #34), the reservoir and pod life on Live (ADR 0018), and chart colours with a monochrome setting (ADR 0019, PR #43).
 
 ## Invariants (never break these)
 

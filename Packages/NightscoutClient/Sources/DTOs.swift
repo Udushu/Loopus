@@ -196,6 +196,8 @@ public struct DeviceStatusDTO: Sendable, Hashable {
         public let bolusing: Bool?
         public let manufacturer: String?
         public let model: String?
+        /// Loop's pump message, such as "Signal Loss" (`reservoir_display_override`).
+        public let message: String?
     }
 
     public static func decode(_ record: NightscoutRecord) -> Result<DeviceStatusDTO, ParseWarning> {
@@ -251,7 +253,8 @@ public struct DeviceStatusDTO: Sendable, Hashable {
             suspended: p["suspended"]?.boolValue,
             bolusing: p["bolusing"]?.boolValue,
             manufacturer: p["manufacturer"]?.stringValue,
-            model: p["model"]?.stringValue
+            model: p["model"]?.stringValue,
+            message: p["reservoir_display_override"]?.stringValue
         )
     }
 }

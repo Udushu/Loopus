@@ -118,6 +118,20 @@ struct DTOTests {
         #expect(ds[2].device == "synthetic-uploader")
     }
 
+    /// An Omnipod above 50 U: Loop sends no reservoir. The message is a separate field.
+    @Test func pumpWithoutReservoirKeepsItMissing() throws {
+        func pump(_ json: String) throws -> DeviceStatusDTO.PumpStatus? {
+            let record = NightscoutRecord(collection: .devicestatus, json: try JSONValue.parse(Data(json.utf8)))
+            return try DeviceStatusDTO.decode(record).get().pump
+        }
+        let full = try #require(try pump(#"{"identifier":"a","created_at":"2026-01-01T00:00:00Z","pump":{"manufacturer":"Insulet","model":"Omnipod 5"}}"#))
+        #expect(full.reservoir == nil)
+        #expect(full.message == nil)
+        let lost = try #require(try pump(#"{"identifier":"b","created_at":"2026-01-01T00:00:00Z","pump":{"manufacturer":"Insulet","reservoir_display_override":"Signal Loss","reservoir_level_override":2}}"#))
+        #expect(lost.message == "Signal Loss")
+        #expect(lost.reservoir == nil)
+    }
+
     @Test func jsonValueKeepsBoolsAndNumbersApart() throws {
         let v = try JSONValue.parse(Data(#"{"a":1,"b":true,"c":0,"d":null,"e":"x","f":[1.5,false]}"#.utf8))
         #expect(v["a"] == .number(1))

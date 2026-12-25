@@ -922,7 +922,14 @@ private struct LoopStrips: View {
                 }
                 RuledStrip(cells: loopCells(status))
                 LoopKeyRows(now: now)
-                RuledStrip(cells: pumpCells(status))
+                let pod = PodStatus(status.pod, now: now)
+                RuledStrip(cells: pumpCells(pod))
+                if let message = pod.message {
+                    Text("Pump message from Loop: \(message)")
+                        .font(.footnote)
+                        .foregroundStyle(theme.ink)
+                        .accessibilityIdentifier("pumpMessage")
+                }
                 Text(statusFootnote(status))
                     .font(.footnote)
                     .foregroundStyle(theme.ink2)
@@ -985,13 +992,36 @@ private struct LoopStrips: View {
         return [iob, cob, eventual, loop]
     }
 
-    private func pumpCells(_ s: DeviceStatusSummary) -> [StripCell] {
-        [
-            s.reservoirUnits.map { StripCell(label: "Reservoir", value: String(format: "%.0f", $0), unit: "U") }
-                ?? notReported("Reservoir"),
-            s.podExpiresAt.map { StripCell(label: "Pod", value: $0.formatted(date: .omitted, time: .shortened), note: "expires") }
-                ?? notReported("Pod"),
-        ]
+    private func pumpCells(_ pod: PodStatus) -> [StripCell] {
+        [reservoirCell(pod.reservoir), pod.expiry.map(podCell) ?? notReported("Pod")]
+    }
+
+    private func reservoirCell(_ reservoir: PodStatus.Reservoir) -> StripCell {
+        switch reservoir {
+        case .units(let units, let at, let isRecent):
+            StripCell(label: "Reservoir", value: String(format: "%.0f", units), unit: "U",
+                      note: isRecent ? nil : "last sent \(dayTime(at))")
+        case .above(let units):
+            StripCell(label: "Reservoir", value: String(format: "%.0f+", units), unit: "U",
+                      spoken: String(format: "more than %.0f units", units))
+        case .notReported:
+            notReported("Reservoir")
+        }
+    }
+
+    /// Time left, and the day with the time, because a pod runs for three days. An estimate (ADR 0018).
+    private func podCell(_ e: PodStatus.Expiry) -> StripCell {
+        if e.isExpired {
+            return StripCell(label: "Pod", value: "Expired", note: "stops about \(dayTime(e.stopsAt))")
+        }
+        let hours = Int(e.remaining / 3600), minutes = Int(e.remaining / 60)
+        return StripCell(label: "Pod", value: "\(hours > 0 ? hours : minutes)", unit: hours > 0 ? "h left" : "min left",
+                         note: "expires about \(dayTime(e.expiresAt))",
+                         spoken: hours > 0 ? "about \(hours) hours left" : "about \(minutes) minutes left")
+    }
+
+    private func dayTime(_ date: Date) -> String {
+        date.formatted(.dateTime.weekday(.abbreviated).hour().minute())
     }
 
     private func unavailable(_ label: String) -> StripCell {
