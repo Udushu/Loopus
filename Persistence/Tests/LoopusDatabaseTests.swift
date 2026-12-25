@@ -247,6 +247,34 @@ struct LoopusDatabaseTests {
         #expect(failed.failureReason == "Synthetic failure")
     }
 
+    /// Loop leaves the reservoir out above 50 U and when its reading is old (ADR 0018).
+    @Test func reservoirIsFoundBehindUploadsWithoutIt() throws {
+        let db = try LoopusDatabase.inMemory()
+        func at(_ minute: Int) -> Date { dayStart.addingTimeInterval(Double(minute) * 60) }
+        func status(_ id: String, _ minute: Int, pump: [String: JSONValue]?) -> NightscoutRecord {
+            var o: [String: JSONValue] = ["identifier": .string(id), "created_at": .string(ISO8601DateFormatter().string(from: at(minute)))]
+            if let pump { o["pump"] = .object(pump) }
+            return NightscoutRecord(collection: .devicestatus, json: .object(o))
+        }
+        try db.ingest(site: siteA, collection: .devicestatus, records: [
+            status("a", 0, pump: ["reservoir": .number(14)]),
+            status("b", 5, pump: ["reservoir": .number(12)]),
+            status("c", 10, pump: ["reservoir_display_override": .string("Signal Loss")]),
+            status("d", 15, pump: nil),
+        ], receivedAt: received)
+
+        let pump = try #require(try db.latestPumpSnapshot(site: siteA))
+        #expect(pump.sourceID == "c")
+        #expect(pump.reservoir == nil)
+        #expect(try db.latestReservoir(site: siteA, from: at(0)) == ReservoirReading(at: at(5), units: 12))
+        #expect(try db.latestReservoir(site: siteA, from: at(6)) == nil)
+        #expect(try db.latestReservoir(site: siteB, from: at(0)) == nil)
+
+        let raw = try #require(try db.record(site: siteA, collection: .devicestatus, sourceID: "c"))
+        #expect(try DeviceStatusDTO.decode(raw).get().pump?.message == "Signal Loss")
+        #expect(try db.record(site: siteB, collection: .devicestatus, sourceID: "c") == nil)
+    }
+
     @Test func sitesAreIsolated() throws {
         let db = try LoopusDatabase.inMemory()
         try db.ingest(site: siteA, collection: .entries, records: [entry("same-id", minute: 0, sgv: 100)], receivedAt: received)

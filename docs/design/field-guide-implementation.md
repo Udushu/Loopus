@@ -162,7 +162,7 @@ Order, top to bottom, all in the first viewport on an iPhone 15/16/17 at the def
 4. Trend line: "Rising slowly" (semibold) + measured slope "+0.3 per 5 min" + age "2 min ago". Hide the trend words when stale.
 5. Freshness line, only when the reading is not current: an icon, the status ("Getting old: 10 min or more", "Older than 15 min — check the Dexcom app", "No data"), "Synced 9:40" and "Display only, not an alarm". Keep `freshness` on this line.
 6. Chart (§6.3), then the 3/6/12/24 h segmented picker.
-7. Loop strip: IOB, COB, Eventual, Loop (cycle age). Then the Basal, Loop target and Profile key rows (PR C). Then a strip: Reservoir, Pod. Values the demo does not have show "—" and "unavailable" or "not reported". A device-status footnote follows the strips.
+7. Loop strip: IOB, COB, Eventual, Loop (cycle age). Then the Basal, Loop target and Profile key rows (PR C). Then a strip: Reservoir, Pod (ADR 0018), and Loop's pump message when there is one. Values the demo does not have show "—" and "unavailable" or "not reported". A device-status footnote follows the strips.
 
 ### 7.2 First launch (mock screen 4)
 Shown when no connection is set up and demo mode has not been chosen. Use a 112 pt app icon (`Image("AppIcon")` does not work for app icons; add a separate image asset `BrandMark` made from `AppIcon-1024.png`). Below it: the wordmark "Loopus" (40 pt `.thin`), a one-sentence description, the buttons (primary: ink fill and ground text; secondary: ink outline; both 50 pt high with a 12 pt radius) and the safety footnote. See §3 for the connect button.

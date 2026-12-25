@@ -21,6 +21,7 @@ Authoritative definitions are in `SPECIFICATION.md` §6. This file records the i
 | `replay.grouping` | 1 | implemented (ADR 0017) | Anchors of cycle replay from device-status uploads. See below. |
 | `analysis.changes` | 1 | implemented (Phase 4) | Days before and after a settings change. See below. |
 | `analysis.sites` | 1 | implemented (ADR 0012) | Pod sites compared with each other. See below. |
+| `live.pod` | 1 | implemented (ADR 0018) | Reservoir and remaining pod life on Live. See below. |
 | `analysis.quality` | 1 | implemented (Phase 4) | Patterns in the CGM data worth a second look. See below. |
 | Freshness | 1 | implemented | Display only: warning at ≥10 min, stale at ≥15 min from source timestamp. |
 
@@ -178,6 +179,16 @@ Golden tests: `Packages/AnalyticsCore/Tests/ReplayTests.swift`, `Persistence/Tes
 - Map, from 28 days: FastMap start, then 300 SMACOF steps, turned so the widest direction is horizontal and higher mean glucose is on the right. Lines: Gaussian density at 10, 25, 40, 55, 70 and 85% of its peak.
 
 Golden tests: `Packages/AnalyticsCore/Tests/AtlasTests.swift`.
+
+## `live.pod` v1 (`AnalyticsCore/PodStatus.swift`, ADR 0018)
+
+- Omnipod: `pump.manufacturer` is "Insulet". Start of the pod: the newest site change that is not in the future, changes ≤ 30 min apart counted as one. Unknown when it is 80 h old or older.
+- Expires = start + 72 h. Stops = start + 80 h. Only for an Omnipod with a known start. An estimate.
+- Reservoir, the first that applies: the number in the newest upload with a pump section; the last number of this pod, with its time; "50+ U"; not reported.
+- A number uploaded ≤ 15 min after the start belongs to the pod before.
+- "50+ U" only when: Omnipod with a known start, upload since the start and ≤ 15 min old, no pump message, and all device statuses since the start downloaded.
+
+Golden tests: `Packages/AnalyticsCore/Tests/PodStatusTests.swift`.
 
 ## `analysis.quality` v1 (`AnalyticsCore/DataQuality.swift`, ADR 0009)
 
