@@ -625,6 +625,11 @@ final class DemoScreenshotTests: XCTestCase {
             let inspector = app.descendants(matching: .any)["replayInspector"].firstMatch
             scrollTo(inspector, in: app, limit: 12)
             attach(app, name: "\(name)-replay-inspector")
+            // PR 3: the profile, schedule, override and temp basal from the saved data, apart from the upload.
+            let context = app.descendants(matching: .any)["replayContext"].firstMatch
+            scrollTo(context, in: app, limit: 16)
+            XCTAssertTrue(context.exists, "Context of the cycle shown")
+            attach(app, name: "\(name)-replay-context")
             app.swipeDown(); app.swipeDown(); app.swipeDown()
             let reveal = app.switches["replayReveal"].firstMatch
             scrollTo(reveal, in: app)
@@ -644,6 +649,17 @@ final class DemoScreenshotTests: XCTestCase {
                 }
                 sleep(1)
                 attach(app, name: "\(name)-replay-duplicate")
+                // The demo profile in effect an hour ago was uploaded only 30 minutes ago (RP11).
+                let late = app.descendants(matching: .any)["replayProfileLate"].firstMatch
+                scrollTo(late, in: app, limit: 16)
+                XCTAssertTrue(late.exists, "A profile uploaded after the cycle is marked")
+                attach(app, name: "\(name)-replay-profile-late")
+                let others = app.descendants(matching: .any)["replayOtherUploadsRow"].firstMatch
+                scrollTo(others, in: app, limit: 16)
+                others.tap()
+                XCTAssertTrue(app.descendants(matching: .any)["replayOtherUpload"].firstMatch.waitForExistence(timeout: 20))
+                attach(app, name: "\(name)-replay-other-uploads")
+                app.navigationBars.buttons.element(boundBy: 0).tap()
                 let evidence = app.descendants(matching: .any)["replayEvidenceRow"].firstMatch
                 scrollTo(evidence, in: app, limit: 16)
                 evidence.tap()
@@ -652,6 +668,42 @@ final class DemoScreenshotTests: XCTestCase {
             }
             app.terminate()
         }
+    }
+
+    /// Replay opened from another history screen (PR 3): a data-quality flag and a meal open the cycle at their time.
+    @MainActor
+    func testCycleReplayLinks() throws {
+        let app = launch(["-UITestLightMode"])
+        try openTab("Analysis", in: app)
+        try openAnalysis("Quality", content: "quality-dropAndRebound", in: app)
+        let row = app.descendants(matching: .any)["quality-dropAndRebound"].firstMatch
+        scrollTo(row, in: app, limit: 30)
+        row.tap()
+        let flag = app.descendants(matching: .any)["qualityFlag"].firstMatch
+        XCTAssertTrue(flag.waitForExistence(timeout: 20))
+        flag.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["replayChart"].firstMatch.waitForExistence(timeout: 60), "Replay opens at the flag")
+        XCTAssertTrue(app.descendants(matching: .any)["replayFocusNote"].firstMatch.waitForExistence(timeout: 20))
+        sleep(1)
+        attach(app, name: "light-replay-from-quality")
+        app.terminate()
+
+        let again = launch(["-UITestLightMode"])
+        try openTab("Analysis", in: again)
+        let meals = again.buttons["Meals"].firstMatch
+        XCTAssertTrue(meals.waitForExistence(timeout: 20))
+        meals.tap()
+        let meal = again.descendants(matching: .any)["comparableMeal"].firstMatch
+        XCTAssertTrue(meal.waitForExistence(timeout: 40))
+        scrollTo(meal, in: again, limit: 30)
+        meal.tap()
+        let link = again.descendants(matching: .any)["replayLink"].firstMatch
+        XCTAssertTrue(link.waitForExistence(timeout: 20))
+        scrollTo(link, in: again, limit: 12)
+        link.tap()
+        XCTAssertTrue(again.descendants(matching: .any)["replayChart"].firstMatch.waitForExistence(timeout: 60), "Replay opens at the meal")
+        sleep(1)
+        attach(again, name: "light-replay-from-meal")
     }
 
     /// Cycle replay without data (RP18): an empty state, never a made-up cycle.

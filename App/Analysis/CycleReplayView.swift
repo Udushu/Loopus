@@ -14,6 +14,14 @@ struct CycleReplayView: View {
     @State private var reveal = false
     /// A tap that found no cycle: shown until the next choice.
     @State private var gapNote: String?
+    @State private var focusApplied = false
+    /// A time another screen asked to show (PR 3), nil when opened from Analysis.
+    private let focus: Date?
+
+    init(focus: Date? = nil) {
+        self.focus = focus
+        _day = State(initialValue: focus ?? Date())
+    }
 
     private var timeZone: TimeZone { .current }
     private var calendar: Calendar { ReportModel.calendar(timeZone) }
@@ -26,7 +34,13 @@ struct CycleReplayView: View {
             content
             Footnote("A record of what Loop uploaded, read from the saved data on this phone. It cannot show everything Loop knew, and it never says why Loop did something. Forecast errors compare a forecast with later readings; carbs, insulin and Loop's later actions also changed those readings.")
         }
-        .task(id: key) { model.load(loader: store.reportLoader, key: key, freshness: store.freshnessPolicy) }
+        .task(id: key) {
+            if let focus, !focusApplied {
+                focusApplied = true
+                model.request(focus: focus)
+            }
+            model.load(loader: store.reportLoader, key: key, freshness: store.freshnessPolicy)
+        }
         .onChange(of: model.selectedID) { gapNote = nil }
     }
 
@@ -128,14 +142,25 @@ struct CycleReplayView: View {
         if let gapNote {
             Footnote(gapNote).accessibilityIdentifier("replayGapNote")
         }
+        if let f = model.focus, f.cycleAt == cycle.anchor.anchorAt {
+            Footnote(focusNote(f, zone: d.timeZone)).accessibilityIdentifier("replayFocusNote")
+        }
         scrubber(cycles: cycles, index: index, zone: d.timeZone)
         CycleInspectorView(cycle: cycle, detail: model.detail?.cycleID == cycle.id ? model.detail : nil, day: d, unit: unit)
+        ReplayContextSection(context: model.detail?.cycleID == cycle.id ? model.detail?.context : nil, anchor: cycle.anchor.anchorAt,
+                             unit: unit, zone: d.timeZone)
         ReplayOutcomeSection(cycle: cycle, detail: model.detail?.cycleID == cycle.id ? model.detail : nil, reveal: reveal,
                              unit: unit, zone: d.timeZone)
         VStack(spacing: 0) {
             Hairline()
             DetailRow(title: "Evidence and timestamps", id: "replayEvidenceRow") {
                 ReplayEvidenceView(cycle: cycle, detail: model.detail?.cycleID == cycle.id ? model.detail : nil, zone: d.timeZone)
+            }
+            if !cycle.alternates.isEmpty {
+                Hairline()
+                DetailRow(title: "Other uploads", value: "\(cycle.alternates.count)", id: "replayOtherUploadsRow") {
+                    ReplayOtherUploadsView(cycle: cycle, unit: unit, zone: d.timeZone)
+                }
             }
         }
         Footnote("\(AnalysisFormat.count(d.window.reportedCycleCount, "reported cycle", "reported cycles")) on this day"
@@ -163,6 +188,16 @@ struct CycleReplayView: View {
             }
             StepButton(systemImage: "chevron.right", label: "Cycle after", isPossible: index < cycles.count - 1, id: "replayNextCycle") { model.step(1) }
         }
+    }
+
+    private func focusNote(_ f: ReplayFocus, zone: TimeZone) -> String {
+        let asked = AnalysisFormat.time(f.requested, zone)
+        let offset = f.cycleAt.timeIntervalSince(f.requested)
+        guard abs(offset) >= 1 else { return "Opened at \(asked), a reported cycle time." }
+        let distance = ReplayFormat.age(abs(offset)) + (offset < 0 ? " before" : " after")
+        return f.isGap
+            ? "No upload near \(asked). The nearest is shown, \(distance)."
+            : "Opened at \(asked); the nearest cycle is \(distance)."
     }
 
     private func pick(_ date: Date, in cycles: [ReplayCycle], zone: TimeZone) {
@@ -198,6 +233,11 @@ struct ReplayOutcomeSection: View {
             } else if let detail {
                 ValueTable(headers: ["Forecast", "Measured", "Forecast − measured"], rows: detail.outcomes.map { row($0) }, columnWidth: 82)
                     .accessibilityIdentifier("replayOutcome")
+                ValueTable(headers: ["Target", "Measured from"],
+                           rows: detail.outcomes.map { ValueTable.Row(name: "+\($0.horizonMinutes) min",
+                                                                       values: [ReplayFormat.seconds($0.targetAt, zone), ReplayFormat.measured($0, zone)]) },
+                           columnWidth: 150)
+                    .accessibilityIdentifier("replayMatching")
                 Footnote(notes(detail))
                 Footnote(later(detail.later))
                     .accessibilityIdentifier("replayLater")
@@ -219,12 +259,8 @@ struct ReplayOutcomeSection: View {
     }
 
     private func notes(_ d: ReplayDetail) -> String {
-        var parts = ["In \(unit.symbol). Positive: the forecast was higher than measured."]
-        let nearest = d.outcomes.compactMap { o -> String? in
-            guard case .nearestReading = o.method, let text = ReplayFormat.method(o.method, zone) else { return nil }
-            return "+\(o.horizonMinutes) min: \(text)"
-        }
-        if !nearest.isEmpty { parts.append("Measured in a gap from the " + nearest.joined(separator: "; ") + ".") }
+        var parts = ["In \(unit.symbol). Positive: the forecast was higher than measured.",
+                     "Measured on the line between readings at most 10 minutes apart, else from the nearest reading within 150 s."]
         if d.forecast?.intervalIsAssumed == true { parts.append("Forecast points are taken as 5 minutes apart; this is not yet verified.") }
         if !d.forecastSpacingChecked { parts.append("This forecast was saved by an older version and may have values at the wrong time. It is checked again when downloaded again.") }
         if cycle.anchor.kind == .uploadOnly { parts.append("No cycle time, so no comparison.") }
@@ -262,6 +298,9 @@ struct ReplayEvidenceView: View {
             ValueTable.Row(name: "Command time", values: [t.enactedRate == nil ? "no command" : time(t.enactedAt)]),
             ValueTable.Row(name: "Pump clock", values: [t.hasPump ? time(t.pumpClock) : "no pump section"]),
         ]
+        out.append(ValueTable.Row(name: "Loop", values: [[t.loopName, t.loopVersion].compactMap { $0 }.joined(separator: " ").nonEmpty ?? "not reported"]))
+        out.append(ValueTable.Row(name: "Device", values: [cycle.anchor.sourceDiscriminator ?? "not reported"]))
+        out.append(ValueTable.Row(name: "Pump", values: [t.hasPump ? ([t.pumpManufacturer, t.pumpModel].compactMap { $0 }.joined(separator: " ").nonEmpty ?? "model not reported") : "no pump section"]))
         if let f = detail?.forecast {
             out.append(ValueTable.Row(name: "Forecast start", values: [time(f.startAt)]))
             out.append(ValueTable.Row(name: "Forecast end", values: [time(f.endAt)]))

@@ -53,6 +53,9 @@ public struct ReplayOutcome: Sendable, Hashable, Identifiable {
     /// Forecast minus measured. Positive: the forecast was higher.
     public let signedErrorMgdL: Double?
     public let method: ForecastMatching.Method?
+    /// The readings the measured value comes from: the one at or the two around the target on the line, or the
+    /// nearest reading. Empty when there is no measured value.
+    public let measuredAt: [Date]
     public let unavailable: Unavailable?
 
     public var id: Int { horizonMinutes }
@@ -100,7 +103,7 @@ public enum ReplayOutcomeEvaluation {
             let target = anchor.anchorAt.addingTimeInterval(Double(minutes) * 60)
             func none(_ reason: ReplayOutcome.Unavailable, forecast value: Double? = nil) -> ReplayOutcome {
                 ReplayOutcome(horizonMinutes: minutes, targetAt: target, forecastMgdL: value, actualMgdL: nil,
-                              signedErrorMgdL: nil, method: nil, unavailable: reason)
+                              signedErrorMgdL: nil, method: nil, measuredAt: [], unavailable: reason)
             }
             guard anchor.kind == .reportedCycle else { return none(.uploadOnly) }
             guard let forecast else { return none(.noForecast) }
@@ -110,7 +113,19 @@ public enum ReplayOutcomeEvaluation {
                 return none(.noReading, forecast: predicted)
             }
             return ReplayOutcome(horizonMinutes: minutes, targetAt: target, forecastMgdL: predicted, actualMgdL: match.mgdL,
-                                 signedErrorMgdL: predicted - match.mgdL, method: match.method, unavailable: nil)
+                                 signedErrorMgdL: predicted - match.mgdL, method: match.method,
+                                 measuredAt: evidence(for: match.method, at: target, readings: readings), unavailable: nil)
+        }
+    }
+
+    /// The reading at the target, else the two around it, for a value on the line; the reading itself otherwise.
+    static func evidence(for method: ForecastMatching.Method, at target: Date, readings: [GlucoseSample]) -> [Date] {
+        switch method {
+        case .nearestReading(let at): return [at]
+        case .timeline:
+            let i = SortedSearch.firstIndex(count: readings.count) { readings[$0].measuredAt >= target }
+            if readings.indices.contains(i), readings[i].measuredAt == target { return [target] }
+            return [i - 1, i].filter { readings.indices.contains($0) }.map { readings[$0].measuredAt }
         }
     }
 

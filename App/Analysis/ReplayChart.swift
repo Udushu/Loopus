@@ -91,9 +91,10 @@ struct ReplayChart: View {
         let boluses = day.log.boluses(from: start, to: laneEnd)
         let carbs = day.log.carbs(from: start, to: laneEnd)
         let temps = BasalTimeline.tempSteps(day.log, from: start, to: shownUntil)
+        let scheduled = day.scheduled.filter { $0.end > start && $0.start < shownUntil }
         let suspensions = BasalTimeline.suspensions(day.log).filter { ($0.end ?? shownUntil) > start && $0.start < shownUntil }
         let hasTreatments = !boluses.isEmpty || !carbs.isEmpty
-        let hasBasal = !temps.isEmpty || !suspensions.isEmpty
+        let hasBasal = !temps.isEmpty || !scheduled.isEmpty || !suspensions.isEmpty
 
         VStack(alignment: .leading, spacing: 6) {
             VStack(spacing: 0) {
@@ -182,7 +183,7 @@ struct ReplayChart: View {
                         .frame(height: BasalLane.height)
                         .overlay {
                             if let plotX {
-                                BasalLane(temps: temps, scheduled: [], suspensions: suspensions, start: start, end: end,
+                                BasalLane(temps: temps, scheduled: scheduled, suspensions: suspensions, start: start, end: end,
                                           now: shownUntil, plot: plotX, selection: $selection)
                             }
                         }
@@ -192,17 +193,23 @@ struct ReplayChart: View {
             if let selection {
                 ChartSelectionDetail(selection: selection) { self.selection = nil }
             }
-            Footnote(legend(hasTreatments: hasTreatments, hasBasal: hasBasal))
+            Footnote(legend(hasTreatments: hasTreatments, hasBasal: hasBasal, hasSchedule: !scheduled.isEmpty))
         }
         .onChange(of: cycle.id) { selection = nil }
     }
 
-    private func legend(hasTreatments: Bool, hasBasal: Bool) -> String {
+    private func legend(hasTreatments: Bool, hasBasal: Bool, hasSchedule: Bool) -> String {
         var parts = ["Solid: measured up to the cycle (vertical line).", "Dashed: this cycle's own forecast."]
         if reveal { parts.append("Thin: measured after the cycle, up to 2 hours.") }
         parts.append("Grey: no readings. Lines never cross a gap.")
         if hasTreatments { parts.append("△ carbs, ▼ bolus, as uploaded.") }
-        if hasBasal { parts.append("Steps: temp basal commands as reported, U/h on their own scale. No schedule is shown.") }
+        if hasBasal { parts.append("Steps: logged temp basals, U/h on their own scale.") }
+        if hasSchedule {
+            parts.append("Dashed steps: the scheduled basal of the profile then in effect, as found in the saved data now.")
+        } else if hasBasal {
+            parts.append("No profile is known for this time, so no schedule is shown.")
+        }
+        if hasBasal { parts.append("Neither is delivered insulin.") }
         if !reveal { parts.append("Later readings and entries are hidden until you reveal the outcome.") }
         return parts.joined(separator: " ")
     }

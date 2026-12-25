@@ -254,6 +254,8 @@ private struct AtlasDaySection: View {
             }
             AtlasChart(lines: [AtlasLine(entry: entry, style: 0)], showsNight: false, unit: store.unit)
             ValueTable(headers: ["This day"], rows: AtlasFormat.rows(entry.day, store.unit), columnWidth: 130)
+            // Noon of the day: replay opens the day, near its middle.
+            ReplayLinkRow(at: entry.id.addingTimeInterval(12 * 3600), title: "Loop cycles of this day", id: "atlasReplayRow")
             if !matches.isEmpty {
                 VStack(spacing: 0) {
                     Hairline()

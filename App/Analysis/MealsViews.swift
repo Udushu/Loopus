@@ -199,6 +199,7 @@ struct MealDetailView: View {
         AnalysisScreen(title: "Meal", note: "\(AnalysisFormat.day(meal.at, timeZone)). \(meal.entryCount > 1 ? "First carbs" : "Carbs") at \(AnalysisFormat.time(meal.at, timeZone)): \(MealFormat.title(meal)).") {
             MealChart(meal: meal, timeline: timeline, unit: unit, timeZone: timeZone)
             RuledStrip(cells: cells, perRow: 2)
+            ReplayLinkRow(at: meal.at, title: "Loop cycle at the carbs")
             if !meal.flags.isEmpty {
                 SectionTitle(title: "Keep in mind")
                 VStack(alignment: .leading, spacing: 6) {

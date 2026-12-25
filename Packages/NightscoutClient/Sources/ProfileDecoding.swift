@@ -53,6 +53,15 @@ public enum ProfileDecoding {
             .max { ($0.startAt ?? .distantPast) < ($1.startAt ?? .distantPast) }
     }
 
+    /// Every usable profile with the time the server received it (`srvCreated`, else `created_at`), for cycle
+    /// replay (ADR 0017). The start can be earlier than the upload: such a profile describes a time Loop may not
+    /// yet have had it.
+    public static func versions(_ records: [NightscoutRecord]) -> [ReplayProfileVersion] {
+        records.compactMap { record in
+            profile(record).map { ReplayProfileVersion(profile: $0, uploadedAt: record.json["srvCreated"]?.dateValue ?? record.json["created_at"]?.dateValue) }
+        }
+    }
+
     /// Every usable profile in `records` as a history, for past windows.
     public static func history(_ records: [NightscoutRecord]) -> ProfileHistory {
         ProfileHistory(records.compactMap(profile))

@@ -53,6 +53,8 @@ struct ReplaySource: Sendable {
     let forecast: @Sendable (_ sourceID: String) throws -> LoopForecast?
     /// The time the cache covers, per collection.
     let coverage: @Sendable () throws -> ReplayCoverage
+    /// Every uploaded profile with its upload time, for the context of a cycle (PR 3). Profiles are few.
+    var profiles: @Sendable () throws -> [ReplayProfileVersion] = { [] }
 
     static let empty = ReplaySource(scope: "none", uploads: { _ in ReplayUploads(telemetry: [], isTruncated: false) },
                                     forecast: { _ in nil }, coverage: { ReplayCoverage(deviceStatus: nil, treatments: nil) })
