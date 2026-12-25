@@ -8,6 +8,13 @@
 - Settings › Display › Chart colours: Colour (default) or Monochrome. Monochrome draws these lines as before.
 - `Domain`: `RangeLine.runs`, which splits a line at the limits of a range. `DesignSystem`: `ChartLineTokens`, with tests for contrast on every palette and for colour blindness. No metric changes. No migration.
 
+## Unreleased: stacked columns for each day
+
+- Reports, Each day: each day is now a 100% stacked column of very low, low, in range, high and very high, with the patterns of the bar in Time in bands (ADR 0021). Before, lows hung under the line and highs were not drawn.
+- The running 7-day line and its figure are gone.
+- From 41 days the columns have plain colours, because patterns do not fit.
+- `AnalyticsCore`: `glucose.daily` v2 without the running figure. The other figures are the same. No migration.
+
 ## Unreleased: Home Screen widget
 
 - A small and a medium Home Screen widget (ADR 0019). Small: the latest glucose, the trend arrow, the range words ("In range", "Above range", ...) and the age of the reading. Medium: the same, plus the last 3 hours over your in range. Tapping it opens Loopus.

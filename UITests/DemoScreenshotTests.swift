@@ -354,12 +354,15 @@ final class DemoScreenshotTests: XCTestCase {
         }
     }
 
-    /// Time in range for each day (ADR 0015): the last finished day is open, and the arrows change the day.
+    /// Time in bands for each day (ADR 0015, ADR 0021): the last finished day is open, and the arrows change the day.
     @MainActor
     private func checkEachDay(appearance: String, in app: XCUIApplication) {
         let chart = app.descendants(matching: .any)["eachDayChart"].firstMatch
         XCTAssertTrue(chart.waitForExistence(timeout: 20))
-        XCTAssertTrue(((chart.value as? String) ?? "").contains("14 days"), "\(String(describing: chart.value))")
+        let spoken = (chart.value as? String) ?? ""
+        for part in ["14 days", "Very low", "In range", "Very high"] {
+            XCTAssertTrue(spoken.contains(part), "\(part) missing in: \(spoken)")
+        }
         scrollTo(app.descendants(matching: .any)["allDaysRow"].firstMatch, in: app)
         attach(app, name: "\(appearance)-reports-14d-each-day")
         let title = app.descendants(matching: .any)["eachDayTitle"].firstMatch

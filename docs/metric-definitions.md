@@ -8,7 +8,7 @@ Authoritative definitions are in `SPECIFICATION.md` §6. This file records the i
 | `glucose.report` | 1 | implemented (Phase 2) | Duration-weighted report over a window. See below. |
 | `glucose.agp` | 1 | implemented (Phase 2) | Ambulatory glucose profile. See below. |
 | `glucose.hourly` | 1 | implemented (Phase 2) | Band time per local hour of day, added up over the window. |
-| `glucose.daily` | 1 | implemented (ADR 0015) | Time in range per local day, with a running 7-day figure. See below. |
+| `glucose.daily` | 2 | implemented (ADR 0015, ADR 0021) | Time in bands per local day and per week. See below. |
 | `insulin.basal` | 1 | implemented (Phase 3) | Basal timeline from temp basals, suspensions and the schedule. See below. |
 | `insulin.report` | 1 | implemented (Phase 3) | Insulin per local day and period, with evidence. See below. |
 | `glucose.episodes` | 1 | implemented (Phase 4) | Stretches below 70 or above 180 mg/dL. See below. |
@@ -47,10 +47,10 @@ Timeline: each pair of adjacent readings at most 10 min apart is a straight piec
 - A slot needs at least 5 days; with fewer it has no percentiles.
 - DST: a clock time that does not exist that day gives no value; a repeated clock time is read at its first occurrence.
 
-## `glucose.daily` v1 (`AnalyticsCore/DailyRange.swift`, ADR 0015)
+## `glucose.daily` v2 (`AnalyticsCore/DailyRange.swift`, ADR 0015, ADR 0021)
 
 - One `glucose.report` per local day, midnight to midnight, cut at now. Coverage of today is of the time up to now.
-- Running figure of a day: in-range time / observed time × 100 over that day and the 6 calendar days before it, also before the window. Nil when coverage of those days is below 70%.
+- v2 removes the running 7-day figure of v1. The other figures are the same.
 - Week: `glucose.report` over the days of a week, Monday to Sunday, that lie in the window.
 - Partial day: cut by the window, or coverage below 70%.
 - Below range = very low + low. Above range = high + very high.

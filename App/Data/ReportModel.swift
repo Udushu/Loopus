@@ -19,7 +19,7 @@ struct ReportResult: Sendable {
     let agp: AGP
     let hourly: HourlyDistribution
     let split: WeekdayWeekendSplit
-    /// Time in range for each whole local day (ADR 0015). A preset of N days gives today and the N − 1 days before.
+    /// Time in bands for each whole local day (ADR 0015, ADR 0021). A preset of N days gives today and the N − 1 days before.
     let daily: DailyRange
     /// Daily overlays, newest last. At most `ReportModel.overlayDayLimit` days, so the chart stays fast.
     let traces: [DailyTrace]
@@ -133,12 +133,8 @@ final class ReportModel {
         let previousInterval = ReportWindow.previous(interval)
         let fetch = ReportWindow.fetchInterval(for: HalfOpenDateInterval(start: previousInterval.start, end: interval.end)!)
         let dailyInterval = Self.dailyInterval(for: selection, now: now, calendar: calendar)
-        let dailyFetch = DailyRange.fetchInterval(for: dailyInterval, calendar: calendar)
-        // One read covers both windows, with a gap length either side for clipping, and the daily figures.
-        let allSamples = try loader.glucose(HalfOpenDateInterval(start: min(fetch.start, dailyFetch.start),
-                                                                 end: max(fetch.end, dailyFetch.end))!)
-        // Days read only for the running figure must not change the count of repeated readings.
-        let samples = allSamples.filter { fetch.contains($0.measuredAt) }
+        // One read covers both windows, with a gap length either side for clipping. The daily figures lie inside.
+        let samples = try loader.glucose(fetch)
         try Task.checkCancellation()
 
         let timeline = GlucoseTimeline(samples: samples, interval: interval)
@@ -151,7 +147,7 @@ final class ReportModel {
         let hourly = HourlyDistribution(timeline: timeline, calendar: calendar)
         let split = WeekdayWeekendSplit(timeline: timeline, calendar: calendar, inRange: inRange, tightRange: tightRange)
         try Task.checkCancellation()
-        let daily = DailyRange(samples: allSamples, interval: dailyInterval, calendar: calendar, inRange: inRange, tightRange: tightRange)
+        let daily = DailyRange(samples: samples, interval: dailyInterval, calendar: calendar, inRange: inRange, tightRange: tightRange)
         try Task.checkCancellation()
         let days = ReportWindow.localDays(in: interval, calendar: calendar)
         let shownDays = days.suffix(overlayDayLimit)
