@@ -19,6 +19,7 @@ Authoritative definitions are in `SPECIFICATION.md` §6. This file records the i
 | `analysis.mealbasal` | 1 | implemented (ADR 0010) | Meals in three groups by the basal still active before them. See below. |
 | `analysis.forecast` | 1 | implemented (Phase 4) | Loop's forecast error. See below. |
 | `replay.grouping` | 1 | implemented (ADR 0017) | Anchors of cycle replay from device-status uploads. See below. |
+| `replay.outcome` | 1 | implemented (ADR 0017) | A cycle's own forecast against later readings. See below. |
 | `analysis.changes` | 1 | implemented (Phase 4) | Days before and after a settings change. See below. |
 | `analysis.sites` | 1 | implemented (ADR 0012) | Pod sites compared with each other. See below. |
 | `live.pod` | 1 | implemented (ADR 0018) | Reservoir and remaining pod life on Live. See below. |
@@ -151,7 +152,21 @@ Crossings of 70 or 180 mg/dL are solved on the line. An episode starts with ≥ 
 - Reading at the anchor: latest measured at or before it, at most 60 min earlier; freshness from the display-only policy (10 / 15 min).
 - Forecast: rejected when empty, when an element is not finite or when the interval is not a positive finite number. Read from its own start; nil outside its points.
 
+- Choosing a time: the nearest anchor, the earlier of two equally near. More than 2.5 min (half of Loop's 5-minute cycle) from every anchor: a gap, and no cycle is chosen.
+
 Golden tests: `Packages/AnalyticsCore/Tests/ReplayTests.swift`, `Persistence/Tests/ReplayTelemetryTests.swift`.
+
+## `replay.outcome` v1 (`AnalyticsCore/ReplayOutcomeEvaluation.swift`, ADR 0017)
+
+- Horizons: +15, +30, +60 and +120 min after the anchor of a reported cycle. Upload-only anchors have no outcome.
+- Forecast value: the cycle's own forecast at that time, read from the forecast's own start. Never a later forecast, never past its last value.
+- Measured value: on the glucose line (readings at most 10 min apart joined), else the nearest reading within 150 s, the earlier on a tie. Same rule as `analysis.forecast`, one shared function.
+- Only readings before the review time are used, also for the line. A target at or after it is "not yet observed" and keeps the forecast value.
+- Error = forecast − measured, in mg/dL; converted only for display.
+- Order of reasons: no cycle time, no forecast, past the forecast, not yet observed, no reading.
+- Later entries: carbs, boluses (manual, automatic, without amount) and overrides in `(anchor, min(anchor + 2 h, now)]`. Listed, never blamed. "None" only when the treatment download covers that time.
+
+Golden tests: `Packages/AnalyticsCore/Tests/ReplayOutcomeTests.swift`.
 
 ## `analysis.changes` v1 (`AnalyticsCore/SettingsChanges.swift`, ADR 0009)
 

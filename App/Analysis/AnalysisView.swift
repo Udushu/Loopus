@@ -30,6 +30,7 @@ struct AnalysisView: View {
                     VStack(spacing: 0) {
                         Hairline()
                         DetailRow(title: "Atlas", value: dynamicTypeSize.isAccessibilitySize ? nil : "days that were alike", id: "atlasRow") { AtlasView() }
+                        DetailRow(title: "Cycle replay", value: dynamicTypeSize.isAccessibilitySize ? nil : "one past Loop cycle", id: "replayRow") { CycleReplayView() }
                     }
                     Picker("Analysis part", selection: $segment) {
                         ForEach(AnalysisSegment.allCases) { Text($0.title).tag($0) }
@@ -319,6 +320,8 @@ struct AnalysisDefinitionsView: View {
         ("Atlas", "Whole days of the last 90 with at least 70% coverage, each compared with every other. Glucose counts for 60%, insulin above the scheduled basal and logged carbs for 20% each. Glucose is compared in half hours, and a pattern may be up to an hour earlier or later. What is not known for a day is left out of its comparisons. The map needs 28 days and closest days need 14."),
         ("Map of days", "Distances on the map follow how different the days were, as well as a flat drawing can. It is not exact, so closest days come from the full comparison, not from the map. Directions have no meaning. The lines mark where many days lie. They are not groups."),
         ("Unlike the others", "Even the closest day differs clearly more than is usual: above the median plus twice the typical spread, and at least 1.5 times the median."),
+        ("Cycle replay", "One past Loop upload as it was saved: its cycle time and upload time, IOB and COB with their own times, its forecast and the commands it reported. Uploads of the same cycle from the same device count as one, and the earliest is shown. Without a cycle time an upload is shown at its upload time and is not a cycle. The glucose shown is the last reading at or before the cycle, at most an hour old. Commands are not proof of delivery, and nothing here says why Loop did something."),
+        ("Replay outcome", "The cycle's own forecast 15, 30, 60 and 120 minutes after the cycle, against the glucose measured then: on the line between readings, or the nearest reading within 150 seconds. Forecast minus measured. Never compared with a later forecast, never extended past its last value, and nothing after now. Later carbs and boluses are listed, not blamed."),
         ("Data quality", "Gaps over 10 minutes; readings less than 30 seconds apart; times more than 5 minutes in the future; the same value for an hour; one reading at least 30 mg/dL (1.7 mmol/L) away from both neighbours; and a drop of at least 3 mg/dL (0.17 mmol/L) per minute for 10 minutes that rebounds as fast within an hour. A flag is a pattern in the data, not a diagnosis. No reading is removed."),
         ("Insulin", "Partial: as reported by Loop or estimated from the schedule. Loop's uploads do not prove delivery."),
         ("Limits", "The limits on this page are reporting rules, not clinical ones."),
@@ -333,6 +336,7 @@ struct AnalysisDefinitionsView: View {
             (ForecastEvaluation.metricID, ForecastEvaluation.metricVersion),
             (SettingsChange.metricID, SettingsChange.metricVersion), (SiteReport.metricID, SiteReport.metricVersion), (DataQualityReport.metricID, DataQualityReport.metricVersion),
             (AtlasReport.metricID, AtlasReport.metricVersion),
+            (ReplayBuilder.policyID, ReplayBuilder.policyVersion), (ReplayOutcomeEvaluation.metricID, ReplayOutcomeEvaluation.metricVersion),
         ]
         return metrics.map { "\($0.0) v\($0.1)" }.joined(separator: ", ") + "."
     }()

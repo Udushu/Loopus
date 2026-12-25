@@ -222,7 +222,34 @@ final class DemoStore: LiveDataSource {
             },
             reportedIOB: { interval in
                 empty ? [] : Self.demoIOB(inputs(), in: interval)
-            }
+            },
+            replay: Self.replaySource(recent: recent, generatedAt: generatedAt, empty: empty)
+        )
+    }
+
+    /// Made-up Loop uploads, one per reading, with a duplicate upload, an upload without a cycle time, a stale
+    /// repeat and a cycle without a forecast in the last few hours (ADR 0017). Generated on request; nothing is stored.
+    nonisolated private static func replaySource(recent: [GlucoseSample], generatedAt: Date, empty: Bool) -> ReplaySource {
+        guard !empty else { return ReplaySource(scope: "demo", uploads: { _ in ReplayUploads(telemetry: [], isTruncated: false) },
+                                                forecast: { _ in nil }, coverage: { ReplayCoverage(deviceStatus: nil, treatments: nil) }) }
+        var oddities: [String: SyntheticReplay.Oddity] = [:]
+        let n = recent.count
+        for (back, oddity) in [(12, SyntheticReplay.Oddity.duplicateUpload), (24, .failureWithoutCycleTime), (36, .staleRepeat), (48, .noForecast)]
+        where n > back {
+            oddities[recent[n - 1 - back].id] = oddity
+        }
+        let odd = oddities
+        let all: @Sendable () -> [GlucoseSample] = { Self.olderSamples(before: generatedAt) + recent }
+        let covered = HalfOpenDateInterval(start: generatedAt.addingTimeInterval(-Double(Self.reportDays) * 86_400), end: generatedAt)
+        return ReplaySource(
+            scope: "demo",
+            uploads: { interval in
+                let samples = all().filter { interval.contains($0.measuredAt) }
+                let uploads = SyntheticReplay.uploads(for: samples, oddities: odd).filter { interval.contains($0.uploadedAt) }
+                return ReplayUploads(telemetry: uploads, isTruncated: false)
+            },
+            forecast: { id in SyntheticReplay.forecast(id: id, samples: all(), oddities: odd) },
+            coverage: { ReplayCoverage(deviceStatus: covered, treatments: covered) }
         )
     }
 

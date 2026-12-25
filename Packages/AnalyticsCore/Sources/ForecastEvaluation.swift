@@ -10,7 +10,7 @@ public struct ForecastEvaluation: Sendable {
     public static let metricVersion = 1
     public static let horizonsMinutes = [15, 30, 60, 120]
     /// Where the target time is in a gap, the nearest reading this close is used.
-    public static let matchTolerance: TimeInterval = 150
+    public static let matchTolerance: TimeInterval = ForecastMatching.tolerance
 
     public typealias Pair = (forecast: Double, actual: Double)
 
@@ -86,16 +86,7 @@ public struct ForecastEvaluation: Sendable {
         let disturbanceTimes = disturbances
 
         func actual(_ target: Date) -> Double? {
-            if let v = timeline.value(at: target) { return v }
-            let i = SortedSearch.firstIndex(count: readings.count) { readings[$0].measuredAt >= target }
-            var best: (distance: TimeInterval, mgdL: Double)?
-            for k in [i - 1, i] where readings.indices.contains(k) {
-                let distance = abs(readings[k].measuredAt.timeIntervalSince(target))
-                if distance <= Self.matchTolerance, distance < (best?.distance ?? .infinity) {
-                    best = (distance: distance, mgdL: readings[k].glucose.mgdL)
-                }
-            }
-            return best?.mgdL
+            ForecastMatching.actual(at: target, timeline: timeline, readings: readings)?.mgdL
         }
         func isDisturbed(_ from: Date, _ to: Date) -> Bool {
             let i = SortedSearch.firstIndex(count: disturbanceTimes.count) { disturbanceTimes[$0] > from }

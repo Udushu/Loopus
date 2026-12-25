@@ -39,6 +39,35 @@ struct ReportLoader: Sendable {
     let forecasts: @Sendable (HalfOpenDateInterval) throws -> [LoopForecast]
     /// Insulin on board as reported by Loop in the window, by upload time.
     let reportedIOB: @Sendable (HalfOpenDateInterval) throws -> [ReportedIOB]
+    /// Cycle replay (ADR 0017). Empty unless a source sets it.
+    var replay: ReplaySource = .empty
+}
+
+/// What cycle replay reads (ADR 0017). Safe to call off the main actor. Holds no credential and no site address.
+struct ReplaySource: Sendable {
+    /// Changes with the site, so that nothing of one site is shown for another. An opaque hash, never displayed.
+    let scope: String
+    /// Device-status uploads by upload time, at most a bounded number.
+    let uploads: @Sendable (HalfOpenDateInterval) throws -> ReplayUploads
+    /// The stored forecast of one upload, nil when none is stored. Checked by `ReplayBuilder.forecast` before use.
+    let forecast: @Sendable (_ sourceID: String) throws -> LoopForecast?
+    /// The time the cache covers, per collection.
+    let coverage: @Sendable () throws -> ReplayCoverage
+
+    static let empty = ReplaySource(scope: "none", uploads: { _ in ReplayUploads(telemetry: [], isTruncated: false) },
+                                    forecast: { _ in nil }, coverage: { ReplayCoverage(deviceStatus: nil, treatments: nil) })
+}
+
+struct ReplayUploads: Sendable {
+    let telemetry: [ReplayTelemetry]
+    /// The read stopped at its limit: some uploads of the interval are not shown.
+    let isTruncated: Bool
+}
+
+/// From the oldest covered time to the last successful sync. Nil when not known.
+struct ReplayCoverage: Sendable, Equatable {
+    let deviceStatus: HalfOpenDateInterval?
+    let treatments: HalfOpenDateInterval?
 }
 
 /// Loop and pump values for the strips. Nil means not reported, never zero.

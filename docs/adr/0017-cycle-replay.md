@@ -1,6 +1,6 @@
 # ADR 0017: Cycle replay, one past Loop cycle as it was reported
 
-Status: accepted for PR 1 (owner approved the scope and asked for PR 1 on 2026-12-23). PR 2–6 are planned, each reviewed before the next starts.
+Status: accepted. PR 1 merged (PR #40). PR 2, the replay MVP, asked for on 2026-12-25. PR 3–6 are planned, each reviewed before the next starts.
 
 ## Context
 The owner wants to look at one moment in the past and see what Loop reported then: the cycle time, IOB and COB, the forecast, the commands and the pump state, and afterwards what was measured. The owner's brief is in `docs/cycle-replay-specification.md` (v1.2).
@@ -36,7 +36,17 @@ Rules of PR 1 (`replay.grouping` v1, `docs/metric-definitions.md`):
 - **Group by cycle time only.** Merges different devices and uploads without a device. Rejected.
 - **Pick the fullest upload of a cycle.** Shows something that may not be the first report. Rejected; the earliest is kept and the rest are listed.
 - **Keep missing forecast positions as gaps.** Would need a new storage format. Rejecting the forecast is simpler and never draws a value at a wrong time.
-- **A new `loopAt` index.** Not needed while cycle and upload times are close; to be measured with the 90-day fixture in PR 2.
+- **A new `loopAt` index.** Not needed while cycle and upload times are close. PR 2's 90-day synthetic test builds a day of 288 cycles well under a second; the database read itself is still to be measured on a device.
+
+## PR 2: replay MVP
+
+- Analysis › Cycle replay, a row under Atlas, not a new tab. One local day at a time, from the oldest downloaded Loop upload to today; the day before and after with buttons.
+- The chart shows measured glucose before the cycle, the cycle's own forecast (dashed), the cycle line and the reported temp basals, boluses and carbs. Reveal outcome, off by default, adds readings and entries of the next two hours, never past now. A gap is shaded and never bridged.
+- Choosing a cycle: a slider over the day's anchors, buttons for the cycle before and after, or a tap on the plot (nearest anchor; a gap says so and chooses nothing).
+- The inspector keeps reported values (cycle and upload time, IOB and COB with their own times, forecast, command, pump, status) apart from context read now (the reading before the cycle). A failure reason is shown on one line, cut at 120 characters, and not at all when it looks like it holds an address or a key. Record IDs and the site are never shown.
+- `replay.outcome` v1 compares the forecast with readings at +15/30/60/120 min. It shares its matching rule with `analysis.forecast`.
+- `ReplayModel` reads one day off the main actor, keeps the last three, and drops everything when the site changes. The demo makes uploads on request, with a duplicate, a failure without a cycle time, a stale repeat and a cycle without a forecast in the last four hours.
+- Not yet: the scheduled basal and profile, overrides and Loop settings of the time (PR 3), the forecast history and IOB/COB lanes (PR 4).
 
 ## Limits
 - Nightscout keeps the latest revision of a record. "Earliest retained upload" may not be the first version Loop sent.

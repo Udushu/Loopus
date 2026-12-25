@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased: cycle replay, replay MVP (PR 2 of 6)
+
+- Analysis › Cycle replay (ADR 0017): choose a day and a Loop cycle, and see the glucose before it, its own forecast, the temp basals, boluses and carbs reported up to it, and what that upload reported: cycle and upload time, IOB and COB with their times, forecast, temp basal command, pump state and failure. Commands are labelled as commands, not as delivered.
+- Reveal outcome (off by default) adds the next two hours of readings and entries, and a table of forecast against measured at +15/30/60/120 min (`replay.outcome` v1). Later carbs and boluses are listed, not blamed.
+- Choosing a cycle: slider, cycle before and after, or a tap on the chart. A tap in a gap says so and chooses nothing. Evidence and timestamps lists every time and the later uploads of the same cycle.
+- Empty and partial states: no Loop upload on the day, uploads without a Loop section, a day not yet fully downloaded, a read cut at its limit, offline.
+- `AnalyticsCore`: `ReplayOutcomeEvaluation`, `ForecastMatching` (now shared with `analysis.forecast`, unchanged results), `ReplayBuilder.pick` and `displayableFailure`, and `SyntheticReplay` for the demo.
+- Demo: uploads made on request, with a duplicate upload, a failure without a cycle time, a stale repeat and a cycle without a forecast.
+- Tests: RP08–RP10, RP16 (90 days, one day under a second) and pick and failure-text tests in `AnalyticsCore`; UI test `testCycleReplay` (light, dark, largest text) and `testCycleReplayNoData` (RP17, RP18).
+- Limits: no scheduled basal or profile yet (PR 3); forecast spacing is still assumed to be 5 minutes; times show in the phone's time zone; only the earliest upload of a cycle is shown, with the later ones' times listed.
+
 ## Unreleased: chart colours
 
 - The Live glucose line and the chart of a meal are amber above your range and red below it. The colour changes where the line crosses the limit (ADR 0020).
