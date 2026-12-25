@@ -28,7 +28,7 @@ Five tabs: Live, Reports, Insulin, Analysis, Settings. Native SwiftUI navigation
 | L06 | Live | Concise chart setting: hides the chart legend and gap labels, keeps the gap hatching and the accessible summary (ADR 0006) | P1 |
 | L07 | Live | Chart settings: a dot on each reading in the 3 h view, and the values of the highest and lowest reading in view; vertical scale auto, 2–16 or 2–22 mmol/L, never cutting off a reading; time axis as clock hours or hours from the current reading (ADR 0006) | P1 |
 | R01 | Reports | 1/3/7/14/30/90 days and custom date ranges; mean, SD, CV, GMI, TIR/TAR/TBR, coverage | P0 |
-| R02 | Reports | Time in range for each day with a running 7-day figure (ADR 0015), daily glucose overlays, AGP percentiles, hourly distribution, weekday/weekend and period comparison | P1 |
+| R02 | Reports | Time in bands for each day as stacked columns (ADR 0015, ADR 0021), daily glucose overlays, AGP percentiles, hourly distribution, weekday/weekend and period comparison | P1 |
 | I01 | Insulin | Total daily insulin, basal and bolus breakdown, automatic/manual/unknown boluses, daily stacked bars, coverage and estimation status | P1 |
 | I02 | Insulin | Scheduled vs reconstructed basal, hourly delivery, suspension time, auto-bolus counts, carbohydrate totals, optional user-entered weight for U/kg | P1 |
 | A01 | Analysis | Configurable recurring time windows, overnight and school-day analysis, meal excursion summaries | P2 |

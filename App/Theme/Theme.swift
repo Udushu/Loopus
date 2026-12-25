@@ -1,4 +1,5 @@
 import DesignSystem
+import Domain
 import SwiftUI
 import UIKit
 
@@ -6,6 +7,7 @@ import UIKit
 /// Each colour is dynamic: it resolves to the light or dark token from the current trait collection.
 struct Theme: Equatable {
     let palette: PaletteID
+    let chartColours: ChartColours
 
     let ground: Color
     let plate: Color
@@ -23,8 +25,14 @@ struct Theme: Equatable {
     let high: Color
     let highWash: Color
 
-    init(palette: PaletteID) {
+    // Lines in charts (ADR 0020). In monochrome they are the ink and the accent.
+    private let lineAbove: Color
+    private let lineBelow: Color
+    private let lineDays: [Color]
+
+    init(palette: PaletteID, chartColours: ChartColours = .colour) {
         self.palette = palette
+        self.chartColours = chartColours
         let t = palette.tokens
         func dynamic(_ path: KeyPath<TokenSet, RGB>) -> Color {
             Theme.dynamic(light: t.light[keyPath: path], dark: t.dark[keyPath: path])
@@ -42,9 +50,31 @@ struct Theme: Equatable {
         lowWash = Theme.dynamic(GlucoseMeaningTokens.lowWash)
         high = Theme.dynamic(GlucoseMeaningTokens.high)
         highWash = Theme.dynamic(GlucoseMeaningTokens.highWash)
+        let isColour = chartColours == .colour
+        lineAbove = isColour ? Theme.dynamic(ChartLineTokens.above) : ink
+        lineBelow = isColour ? Theme.dynamic(ChartLineTokens.below) : ink
+        lineDays = isColour ? ChartLineTokens.days.map { Theme.dynamic($0) } : Array(repeating: accent, count: ChartLineTokens.days.count)
     }
 
-    static func == (lhs: Theme, rhs: Theme) -> Bool { lhs.palette == rhs.palette }
+    static func == (lhs: Theme, rhs: Theme) -> Bool {
+        lhs.palette == rhs.palette && lhs.chartColours == rhs.chartColours
+    }
+
+    var hasColourCharts: Bool { chartColours == .colour }
+
+    /// A glucose line or mark in this zone of the user's range.
+    func line(_ zone: RangeZone) -> Color {
+        switch zone {
+        case .above: lineAbove
+        case .below: lineBelow
+        case .within: ink
+        }
+    }
+
+    /// A compared day: 0 is the chosen day, 1 to 3 are the days most like it.
+    func dayLine(_ index: Int) -> Color {
+        index == 0 ? ink : lineDays[min(index, lineDays.count) - 1]
+    }
 
     /// A fixed colour that ignores the appearance. Used where both modes are drawn side by side.
     static func fixed(_ rgb: RGB) -> Color {
@@ -91,10 +121,27 @@ enum AppearanceSetting: String, CaseIterable, Identifiable {
     }
 }
 
+/// Colour or monochrome lines in charts (ADR 0020). A display preference, stored in UserDefaults.
+enum ChartColours: String, CaseIterable, Identifiable {
+    case colour
+    case monochrome
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .colour: "Colour"
+        case .monochrome: "Monochrome"
+        }
+    }
+}
+
 /// UserDefaults keys for display preferences. Nothing secret is stored here.
 enum SettingsKey {
     static let appearance = "appearance"
     static let palette = "palette"
+    /// Colour or monochrome chart lines (ADR 0020). Colour by default.
+    static let chartColours = "chartColours"
     static let demoChosen = "demoChosen"
     static let inRangeLower = "inRangeLowerMgdL"
     static let inRangeUpper = "inRangeUpperMgdL"

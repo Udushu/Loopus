@@ -274,6 +274,28 @@ private struct MealChart: View {
         return out
     }
 
+    private struct LinePoint: Identifiable {
+        let id: Int
+        let series: String
+        let zone: RangeZone
+        let minute: Double
+        let mgdL: Double
+    }
+
+    /// The line again, split where it crosses your range, so that each part has its colour (ADR 0020).
+    private func linePoints(_ points: [Point]) -> [LinePoint] {
+        var out: [LinePoint] = []
+        for (run, part) in Dictionary(grouping: points, by: \.run).sorted(by: { $0.key < $1.key }) {
+            let line = part.map { RangeLine.Point(x: $0.minute, mgdL: $0.mgdL) }
+            for zoneRun in RangeLine.runs(line, range: ranges.inRange) {
+                for p in zoneRun.points {
+                    out.append(LinePoint(id: out.count, series: "\(run)-\(zoneRun.id)", zone: zoneRun.zone, minute: p.x, mgdL: p.mgdL))
+                }
+            }
+        }
+        return out
+    }
+
     private func y(_ mgdL: Double) -> Double { GlucoseValue(mgdL: mgdL).value(in: unit) }
 
     private var summary: String {
@@ -309,14 +331,14 @@ private struct MealChart: View {
                 if let start = meal.baselineMgdL {
                     RuleMark(y: .value("Start value", y(start))).foregroundStyle(theme.ink2).lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
                 }
-                ForEach(points) { p in
-                    LineMark(x: .value("Time", p.minute), y: .value("Glucose", y(p.mgdL)), series: .value("Run", p.run))
-                        .foregroundStyle(theme.ink)
+                ForEach(linePoints(points)) { p in
+                    LineMark(x: .value("Time", p.minute), y: .value("Glucose", y(p.mgdL)), series: .value("Run", p.series))
+                        .foregroundStyle(theme.line(p.zone))
                         .lineStyle(StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
                 }
                 if let peak = meal.peak {
                     PointMark(x: .value("Time", minute(peak.at)), y: .value("Glucose", y(peak.mgdL)))
-                        .foregroundStyle(theme.ink)
+                        .foregroundStyle(theme.line(RangeStatus.classify(GlucoseValue(mgdL: peak.mgdL), range: ranges.inRange, unit: unit).zone))
                         .symbolSize(50)
                 }
             }
@@ -358,7 +380,7 @@ private struct MealChart: View {
                     ChartSelectionDetail(selection: selection) { self.selection = nil }
                 }
             }
-            Footnote("0 h is the first carb entry. △ carbs, ▼ bolus, short lines: automatic boluses. Tap one for details. Dashed: value before the meal. Dot: peak. Shaded: your range. Touch and hold the chart, then slide, to read a value.")
+            Footnote("0 h is the first carb entry. △ carbs, ▼ bolus, short lines: automatic boluses. Tap one for details. Dashed: value before the meal. Dot: peak. Shaded: your range.\(theme.hasColourCharts ? " Amber: above it. Red: below it." : "") Touch and hold the chart, then slide, to read a value.")
         }
         .onPreferenceChange(PlotXKey.self) { value in plotX = value }
     }

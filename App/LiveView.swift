@@ -468,6 +468,10 @@ private struct GlucoseChart: View {
         let shaded = { (value: GlucoseValue) in min(max(value.value(in: unit), yDomain.lowerBound), yDomain.upperBound) }
         let boluses = store.treatments.boluses(from: start, to: now.addingTimeInterval(60))
         let carbs = store.treatments.carbs(from: start, to: now.addingTimeInterval(60))
+        // One colour for the whole forecast: where Loop's full forecast ends, also when the chart cuts it
+        // before that. It always agrees with Eventual below (ADR 0020).
+        let forecastZone = store.forecast.last.map { RangeStatus.classify($0.glucose, range: inRange, unit: unit).zone } ?? .within
+        let zones = Set(samples.map { RangeStatus.classify($0.glucose, range: inRange, unit: unit).zone })
         let hasTreatments = !boluses.isEmpty || !carbs.isEmpty
         let treatments = store.treatments
         let tempSteps = BasalTimeline.tempSteps(treatments, from: start, to: now)
@@ -501,28 +505,22 @@ private struct GlucoseChart: View {
                             .foregroundStyle(theme.tight)
                         // One series per continuous segment, so a gap is never bridged.
                         ForEach(segments) { segment in
-                            ForEach(segment.samples) { s in
-                                LineMark(x: .value("Time", s.measuredAt),
-                                         y: .value("Glucose", s.glucose.value(in: unit)),
-                                         series: .value("Series", "Observed \(segment.id)"))
-                                    .foregroundStyle(theme.ink)
-                                    .lineStyle(StrokeStyle(lineWidth: showsDots ? 1.2 : 1.8, lineCap: .round, lineJoin: .round))
-                            }
+                            observedLine(segment, range: inRange, unit: unit, showsDots: showsDots)
                         }
                         // The line gets thinner under the dots, so each reading stands out.
                         if showsDots {
                             ForEach(samples) { s in
                                 PointMark(x: .value("Time", s.measuredAt), y: .value("Glucose", s.glucose.value(in: unit)))
                                     .symbolSize(14)
-                                    .foregroundStyle(theme.ink)
+                                    .foregroundStyle(theme.line(RangeStatus.classify(s.glucose, range: inRange, unit: unit).zone))
                             }
                         }
                         ForEach(forecast) { p in
                             LineMark(x: .value("Time", p.date),
                                      y: .value("Glucose", p.glucose.value(in: unit)),
                                      series: .value("Series", "Loop forecast"))
-                                .foregroundStyle(theme.ink)
-                                .lineStyle(StrokeStyle(lineWidth: 1.4, dash: [3, 3]))
+                                .foregroundStyle(theme.line(forecastZone))
+                                .lineStyle(LineSwatch.stroke(dashed: true, isColour: theme.hasColourCharts))
                         }
                         if let latest = samples.last {
                             PointMark(x: .value("Time", latest.measuredAt), y: .value("Glucose", latest.glucose.value(in: unit)))
@@ -530,7 +528,7 @@ private struct GlucoseChart: View {
                                 .foregroundStyle(theme.ground)
                             PointMark(x: .value("Time", latest.measuredAt), y: .value("Glucose", latest.glucose.value(in: unit)))
                                 .symbolSize(40)
-                                .foregroundStyle(theme.ink)
+                                .foregroundStyle(theme.line(RangeStatus.classify(latest.glucose, range: inRange, unit: unit).zone))
                         }
                     }
                     .chartXScale(domain: start...end)
@@ -590,7 +588,7 @@ private struct GlucoseChart: View {
                 }
 
                 if !concise {
-                    ChartLegend(hasForecast: !forecast.isEmpty, hasGaps: !gaps.isEmpty, hasTreatments: hasTreatments,
+                    ChartLegend(hasForecast: !forecast.isEmpty, forecastZone: forecastZone, zones: zones, hasGaps: !gaps.isEmpty, hasTreatments: hasTreatments,
                                 rangeLabel: inRange.label(in: unit), tightLabel: tight.label(in: unit))
                 }
             }
@@ -598,6 +596,22 @@ private struct GlucoseChart: View {
         .onChange(of: hours) {
             selection = nil
             pickedReading = nil
+        }
+    }
+
+    /// One continuous segment, in the colour of each zone it passes through (ADR 0020).
+    @ChartContentBuilder
+    private func observedLine(_ segment: ContinuousSegment, range: UserRange, unit: GlucoseUnit, showsDots: Bool) -> some ChartContent {
+        let points = segment.samples.map { RangeLine.Point(x: $0.measuredAt.timeIntervalSinceReferenceDate, mgdL: $0.glucose.mgdL) }
+        let width: CGFloat = theme.hasColourCharts ? (showsDots ? 1.4 : 1.9) : (showsDots ? 1.2 : 1.8)
+        ForEach(RangeLine.runs(points, range: range)) { run in
+            ForEach(Array(run.points.enumerated()), id: \.offset) { _, p in
+                LineMark(x: .value("Time", Date(timeIntervalSinceReferenceDate: p.x)),
+                         y: .value("Glucose", GlucoseValue(mgdL: p.mgdL).value(in: unit)),
+                         series: .value("Series", "Observed \(segment.id)-\(run.id)"))
+                    .foregroundStyle(theme.line(run.zone))
+                    .lineStyle(StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
+            }
         }
     }
 
@@ -778,6 +792,9 @@ private struct ChartAnnotations: View {
 
 private struct ChartLegend: View {
     let hasForecast: Bool
+    let forecastZone: RangeZone
+    /// The zones that the readings in view reach.
+    let zones: Set<RangeZone>
     let hasGaps: Bool
     let hasTreatments: Bool
     let rangeLabel: String
@@ -788,8 +805,15 @@ private struct ChartLegend: View {
         // Lines on one row, shaded areas on the next, so the legend stays two rows high.
         let lines = Group {
             item("Observed") { LineSwatch(dashed: false) }
-            if hasForecast { item("Loop forecast") { LineSwatch(dashed: true) } }
+            if hasForecast { item("Loop forecast") { LineSwatch(dashed: true, zone: forecastZone) } }
             if hasGaps { item("No data") { MissingHatch().overlay(Rectangle().strokeBorder(theme.hair)) } }
+        }
+        // Only the colours in view, as with the forecast and the gaps.
+        let hasAbove = theme.hasColourCharts && (zones.contains(.above) || (hasForecast && forecastZone == .above))
+        let hasBelow = theme.hasColourCharts && (zones.contains(.below) || (hasForecast && forecastZone == .below))
+        let colours = Group {
+            if hasAbove { item("Above range") { LineSwatch(dashed: false, zone: .above) } }
+            if hasBelow { item("Below range") { LineSwatch(dashed: false, zone: .below) } }
         }
         let areas = Group {
             item("Range \(rangeLabel)") { theme.range.overlay(Rectangle().strokeBorder(theme.hair)) }
@@ -805,11 +829,13 @@ private struct ChartLegend: View {
         ViewThatFits(in: .horizontal) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 14) { lines }
+                if hasAbove || hasBelow { HStack(spacing: 14) { colours } }
                 HStack(spacing: 14) { areas }
                 HStack(spacing: 14) { markers }
             }
             VStack(alignment: .leading, spacing: 6) {
                 lines
+                colours
                 areas
                 markers
             }
@@ -855,6 +881,7 @@ private struct MarkerSwatch: View {
 
 private struct LineSwatch: View {
     let dashed: Bool
+    var zone = RangeZone.within
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -862,9 +889,14 @@ private struct LineSwatch: View {
             var p = Path()
             p.move(to: CGPoint(x: 0, y: size.height / 2))
             p.addLine(to: CGPoint(x: size.width, y: size.height / 2))
-            context.stroke(p, with: .color(theme.ink),
-                           style: StrokeStyle(lineWidth: dashed ? 1.4 : 1.8, dash: dashed ? [3, 3] : []))
+            context.stroke(p, with: .color(theme.line(zone)), style: Self.stroke(dashed: dashed, isColour: theme.hasColourCharts))
         }
+    }
+
+    /// Lines are a little thicker with colour charts: a thin line shows its colour badly (ADR 0020).
+    static func stroke(dashed: Bool, isColour: Bool) -> StrokeStyle {
+        guard dashed else { return StrokeStyle(lineWidth: isColour ? 1.9 : 1.8) }
+        return isColour ? StrokeStyle(lineWidth: 1.8, dash: [4, 3]) : StrokeStyle(lineWidth: 1.4, dash: [3, 3])
     }
 }
 
@@ -873,7 +905,12 @@ private struct LineSwatch: View {
 private struct LoopStrips: View {
     @Environment(LiveData.self) private var store
     @Environment(\.theme) private var theme
+    private var ranges = StoredRanges()
     let now: Date
+
+    init(now: Date) {
+        self.now = now
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -938,8 +975,15 @@ private struct LoopStrips: View {
         let cob: StripCell = s.cobGrams.map { StripCell(label: "COB", value: String(format: "%.0f", $0), unit: "g", spoken: "\(Int($0)) grams") }
             ?? unavailable("COB")
         let eventual: StripCell = store.forecast.last.map {
-            StripCell(label: "Eventual", value: $0.glucose.formatted(in: unit), note: "\(unit.symbol) · forecast",
-                      spoken: "\($0.glucose.formatted(in: unit)) \(unit.symbol)")
+            // In words too, because the chart may cut the forecast before its end (ADR 0020).
+            let zone = RangeStatus.classify($0.glucose, range: ranges.inRange, unit: unit).zone
+            let note = switch zone {
+            case .above: "↑ above range"
+            case .below: "↓ below range"
+            case .within: "\(unit.symbol) · forecast"
+            }
+            return StripCell(label: "Eventual", value: $0.glucose.formatted(in: unit), note: note,
+                             spoken: "\($0.glucose.formatted(in: unit)) \(unit.symbol)")
         } ?? unavailable("Eventual")
         let loop: StripCell = s.loopCompletedAt.map {
             let m = minutes(since: $0, now: now)

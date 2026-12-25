@@ -104,6 +104,45 @@ final class DemoScreenshotTests: XCTestCase {
         attach(app, name: "settings-concise-chart")
     }
 
+    /// Colour and monochrome chart lines (ADR 0020). The setting comes from the launch arguments
+    /// (`-chartColours`), so nothing is saved.
+    @MainActor
+    func testChartColours() throws {
+        for (appearance, flag) in [("light", "-UITestLightMode"), ("dark", "-UITestDarkMode")] {
+            for colours in ["colour", "monochrome"] {
+                for (scenario, words) in [("high", "above range"), ("low", "below range")] {
+                    let app = launch([flag, "-UITestScenario", scenario, "-chartColours", colours], palette: "graphite")
+                    try openTab("Live", in: app)
+                    XCTAssertTrue(app.descendants(matching: .any)["glucoseChart"].firstMatch.waitForExistence(timeout: 10))
+                    let legend = app.descendants(matching: .any)["chartLegend"].firstMatch
+                    XCTAssertEqual(legend.label.lowercased().contains(words), colours == "colour", "\(colours) \(scenario): \(legend.label)")
+                    let eventual = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Eventual")).firstMatch
+                    let value = eventual.value as? String ?? ""
+                    XCTAssertTrue(value.contains(words), "\(colours) \(scenario): \(value)")
+                    sleep(1)
+                    attach(app, name: "\(appearance)-live-\(colours)-\(scenario)")
+                    app.terminate()
+                }
+            }
+        }
+        let app = launch(["-UITestLightMode", "-chartColours", "monochrome"])
+        try openTab("Settings", in: app)
+        let picker = app.descendants(matching: .any)["chartColoursPicker"].firstMatch
+        XCTAssertTrue(picker.waitForExistence(timeout: 20))
+        attach(app, name: "settings-chart-colours")
+        try openTab("Analysis", in: app)
+        let row = app.descendants(matching: .any)["atlasRow"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 20))
+        row.tap()
+        let closest = app.descendants(matching: .any)["atlasClosestRow"].firstMatch
+        XCTAssertTrue(app.descendants(matching: .any)["atlasMap"].firstMatch.waitForExistence(timeout: 60))
+        scrollTo(closest, in: app, limit: 30)
+        closest.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["atlasClosestList"].firstMatch.waitForExistence(timeout: 20))
+        sleep(1)
+        attach(app, name: "light-atlas-closest-monochrome")
+    }
+
     /// Each chart scale with a high and a low reading. The setting comes from the launch arguments
     /// (`-chartScale`), so nothing is saved.
     @MainActor
@@ -315,12 +354,15 @@ final class DemoScreenshotTests: XCTestCase {
         }
     }
 
-    /// Time in range for each day (ADR 0015): the last finished day is open, and the arrows change the day.
+    /// Time in bands for each day (ADR 0015, ADR 0021): the last finished day is open, and the arrows change the day.
     @MainActor
     private func checkEachDay(appearance: String, in app: XCUIApplication) {
         let chart = app.descendants(matching: .any)["eachDayChart"].firstMatch
         XCTAssertTrue(chart.waitForExistence(timeout: 20))
-        XCTAssertTrue(((chart.value as? String) ?? "").contains("14 days"), "\(String(describing: chart.value))")
+        let spoken = (chart.value as? String) ?? ""
+        for part in ["14 days", "Very low", "In range", "Very high"] {
+            XCTAssertTrue(spoken.contains(part), "\(part) missing in: \(spoken)")
+        }
         scrollTo(app.descendants(matching: .any)["allDaysRow"].firstMatch, in: app)
         attach(app, name: "\(appearance)-reports-14d-each-day")
         let title = app.descendants(matching: .any)["eachDayTitle"].firstMatch

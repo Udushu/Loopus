@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<!-- Loopus chart colours, for review. All values are SYNTHETIC. They do not come from a real person. -->
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loopus chart colours</title>
+<meta name="claude:search" content="Interactive mock-up of chart colours for the Loopus glucose app. Switch palette, light or dark, colour or monochrome, and where the forecast ends, and see the Live chart, the Closest days chart and the settings row change. All glucose values are invented.">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0;margin:0}
+body{background:var(--ground);color:var(--ink);font:16px/1.45 -apple-system,"SF Pro Text","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1080px;margin:auto;padding:24px 16px 64px}
+h1{font-size:32px;line-height:1.08;letter-spacing:-.02em}
+h2{font-size:22px;line-height:1.2;letter-spacing:-.01em;margin-bottom:4px}
+p{max-width:66ch;color:var(--ink2)}p b{color:var(--ink)}
+section{margin-top:44px}.lead{margin-top:8px}
+.bar{position:sticky;top:0;z-index:3;background:var(--ground);border-bottom:1px solid var(--hair);padding:8px 0;margin-top:18px;display:grid;gap:6px}
+.seg{display:flex;background:var(--hair);border-radius:10px;padding:2px}
+.seg button{flex:1;min-height:44px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:14px;line-height:1.15;padding:2px 4px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--plate);font-weight:600}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.two{display:grid;grid-template-columns:4fr 5fr;gap:6px}
+.stage{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:36px;margin-top:18px;align-items:start}
+.phone{border:1px solid var(--hair);border-radius:28px;padding:20px 18px;background:var(--ground)}
+.num{font-size:84px;font-weight:200;letter-spacing:-.045em;line-height:.95;font-variant-numeric:tabular-nums}.num small{font-size:17px;font-weight:400;letter-spacing:0;color:var(--ink2);margin-left:8px}
+.ok{font-size:15px;color:var(--ink2);margin:6px 0 14px}
+svg{display:block;width:100%}svg text{font-size:11px;fill:var(--ink2);font-variant-numeric:tabular-nums}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--ink2);margin-top:8px}.leg span{display:inline-flex;align-items:center;gap:5px}.leg svg{width:18px;height:10px;flex:none}
+.leg i{width:16px;height:10px}
+.strip{display:grid;grid-template-columns:1fr 1fr 1.4fr;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);margin-top:14px}
+.strip div{padding:8px 10px;border-left:1px solid var(--hair)}.strip div:first-child{border:0;padding-left:0}
+.strip small{display:block;font-size:12px;color:var(--ink2)}.strip b{font-size:22px;font-weight:400}
+.notes{display:grid;gap:14px}.notes div{border-top:1px solid var(--hair);padding-top:10px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px;margin-top:16px}
+.opts h3{font-size:17px;margin-bottom:2px}.opts p{font-size:14px;margin-bottom:8px}
+.pal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.pal div{padding:12px;border-radius:10px;border:1px solid var(--hair);background:var(--ground);color:var(--ink);font-size:14px;font-weight:600}
+.set{max-width:400px;background:var(--plate);border-radius:12px;margin-top:16px;padding:0 16px}
+.set>*{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:48px;border:0;border-top:1px solid var(--hair);background:none;color:var(--ink);font:inherit;text-align:left}
+.set>*:first-child{border:0}.set em{font-style:normal;color:var(--ink2)}.set button{cursor:pointer;padding:0}.set button em{color:var(--accent);font-weight:600}
+.day{max-width:560px}
+@media(max-width:600px){.pal{grid-template-columns:minmax(0,1fr)}.seg button{font-size:13px}}
+@media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}}
+</style></head><body><main>
+<h1>Chart colours for Loopus</h1>
+<p class="lead">Amber above your range, red below it, plain ink inside it. Change the buttons and every chart follows. All glucose values here are invented.</p>
+<div class="bar">
+ <div class="seg" id="pal" aria-label="Palette"></div>
+ <div class="two"><div class="seg" id="mode" aria-label="Appearance"></div><div class="seg" id="col" aria-label="Chart colours"></div></div>
+</div>
+
+<section><h2>Live chart</h2><p>Choose where Loop's forecast ends:</p>
+<div class="seg" id="end" style="margin-top:10px;max-width:640px" aria-label="Forecast"></div>
+<div class="stage"><div class="phone">
+ <div class="num"><span id="now"></span><small>mmol/L</small></div><div class="ok">In your range (3.9–10.0)</div>
+ <div class="seg" id="win" style="margin-bottom:12px" aria-label="Hours shown"></div>
+ <svg id="live" role="img" aria-label="Glucose with Loop forecast"></svg><div class="leg" id="legend"></div>
+ <div class="strip"><div><small>IOB</small><b>1.42</b></div><div><small>COB</small><b>18</b></div><div><small>Eventual</small><b id="ev"></b><small id="evn"></small></div></div>
+</div>
+<div class="notes">
+ <div><b>Measured line</b><p>It changes colour exactly where it crosses your own range limits from Settings.</p></div>
+ <div><b>Forecast line</b><p>The whole dashed line takes one colour, set by where the forecast finally ends. That is the number under Eventual. A peak on the way does not count: try <b>Peaks, ends in range</b>.</p></div>
+ <div><b>The end can be off the chart</b><p>The chart cuts the forecast at half the time window. The line can be amber before it reaches the limit, so Eventual now says “above range” or “below range” in words.</p></div>
+ <div><b>Colour is never alone</b><p>The shaded range, the dashes and the words stay. Lines are also a little thicker than today, so thin colour is easier to see.</p></div>
+</div></div></section>
+
+<section><h2>Which amber and red?</h2><p>I recommend A. The app's present ochre and rust are close to each other, and with red-green colour blindness they look almost the same.</p>
+<div class="opts"><div><h3>A. Clear amber and red</h3><p>New colours for chart lines only.</p><svg id="oa"></svg></div>
+<div><h3>B. Present ochre and rust</h3><p>Quieter, but harder to tell apart.</p><svg id="ob"></svg></div>
+<div><h3>Today</h3><p>One colour. Monochrome keeps this.</p><svg id="oc"></svg></div></div></section>
+
+<section><h2>All five palettes</h2><p>Amber and red are the same in every palette, so their meaning never changes.</p><div class="pal" id="all"></div></section>
+
+<section><h2>Closest days</h2><p>Here colour shows which day a line is, so high and low are not coloured. Monochrome goes back to one colour with dashes.</p>
+<div class="day"><svg id="cd" style="margin-top:14px"></svg><div class="leg" id="cdl"></div></div></section>
+
+<section><h2>The setting</h2><p>In Settings, under Display, right after Palette. Tap the row to try it. Colour is the default.</p>
+<div class="set"><div>Appearance<em id="sa"></em></div><div>Palette<em id="sp"></em></div><button id="sc">Chart colours<em></em></button></div></section>
+</main><script>
+{
+const P={"Sage":{"light":{"ground":"#EEF0EC","plate":"#F7F8F5","ink":"#1B2629","ink2":"#55625D","hair":"#C6CDC7","accent":"#4F7559","accentSoft":"#7F9C86","range":"#DCE3DB","tight":"#C2CFC3"},
+"dark":{"ground":"#0D1315","plate":"#151D20","ink":"#E3E8E4","ink2":"#9AA6A0","hair":"#2A3538","accent":"#93B79D","accentSoft":"#5F7F68","range":"#16211D","tight":"#25392E"}},
+"Harbour":{"light":{"ground":"#ECEFF1","plate":"#F6F8F9","ink":"#1A2530","ink2":"#53606B","hair":"#C4CCD2","accent":"#46657F","accentSoft":"#7D93A6","range":"#D9E1E7","tight":"#BECBD6"},
+"dark":{"ground":"#0C1217","plate":"#141C23","ink":"#E2E7EB","ink2":"#98A4AE","hair":"#28333C","accent":"#8FAAC2","accentSoft":"#5A7187","range":"#141F28","tight":"#21313E"}},
+"Heather":{"light":{"ground":"#EFEEF1","plate":"#F8F7F9","ink":"#221F2B","ink2":"#5D5868","hair":"#CBC7D1","accent":"#685A7C","accentSoft":"#9488A5","range":"#E1DDE7","tight":"#CCC4D7"},
+"dark":{"ground":"#121016","plate":"#1A1720","ink":"#E7E4EB","ink2":"#A39DAD","hair":"#302B38","accent":"#B3A5C6","accentSoft":"#75688A","range":"#1E1A27","tight":"#312940"}},
+"Dune":{"light":{"ground":"#F1EEE8","plate":"#F9F7F3","ink":"#2A2620","ink2":"#645D52","hair":"#D3CCC0","accent":"#5F6B48","accentSoft":"#939C7E","range":"#E4E2D6","tight":"#D0D1BE"},
+"dark":{"ground":"#14120F","plate":"#1D1A16","ink":"#EAE6DF","ink2":"#A8A196","hair":"#36312A","accent":"#AEB892","accentSoft":"#737C5C","range":"#1D1E16","tight":"#2C2F21"}},
+"Graphite":{"light":{"ground":"#EEEEED","plate":"#F8F8F7","ink":"#1E1F21","ink2":"#5B5D60","hair":"#CACBCB","accent":"#3F4A52","accentSoft":"#81888D","range":"#E0E1E1","tight":"#C9CBCC"},
+"dark":{"ground":"#0F1011","plate":"#18191B","ink":"#E6E6E5","ink2":"#A0A2A4","hair":"#2E3033","accent":"#B9C1C7","accentSoft":"#6C7378","range":"#191B1D","tight":"#282B2E"}}};
+const NEW={light:{hi:'#A66E00',lo:'#A61C28'},dark:{hi:'#E9B44C',lo:'#EF5B55'}},OLD={light:{hi:'#7A6230',lo:'#8E4A3E'},dark:{hi:'#CDB17A',lo:'#D69384'}};
+const DAY={light:['#1F68BC','#A23E7C','#26730E'],dark:['#4AA3E6','#D46BAA','#55A144']};
+const E={'Ends above':11.8,'Ends in range':6.4,'Peaks, ends in range':6.9,'Ends below':3.4};
+const S={pal:'Graphite',mode:document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'),col:'Colour',end:'Ends above',win:'3 h'};
+const $=i=>document.getElementById(i),LO=3.9,HI=10;
+// Measured, mmol/L, every 5 min, hours before now.
+const seen=h=>{const o=[];for(let i=Math.round(h*12);i>=0;i--){const t=-i/12,g=(c,w,a)=>a*Math.exp(-(((t-c)/w)**2));o.push([t,7.2+g(-2.45,.3,-4.1)+g(-1.25,.42,5.4)+g(-4.6,.5,4.6)+.12*Math.sin(i*2.3)])}o[o.length-1][1]=7.2;return o};
+const ahead=(h,e)=>{const o=[];for(let i=0;i<=Math.round(h*12);i++){const t=i/12,u=Math.min(1,t/3.5),s=u*u*(3-2*u);o.push([t,7.2+(E[e]-7.2)*s+(e[0]=='P'?5.2*Math.exp(-(((t-.9)/.45)**2))*(1-Math.exp(-t*4)):0)])}return o};
+const zone=v=>{v=+v.toFixed(1);return v>HI?'hi':v<LO?'lo':'in'};
+// Cut a line where it crosses a limit.
+const cut=p=>{const out=[];let run=[p[0]],z=v=>v>HI?'hi':v<LO?'lo':'in';for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i];
+ const c=[HI,LO].filter(l=>(a[1]-l)*(b[1]-l)<0).map(l=>[a[0]+(b[0]-a[0])*(l-a[1])/(b[1]-a[1]),l]).sort((x,y)=>x[0]-y[0]);
+ for(const q of c){run.push(q);out.push(run);run=[q]}run.push(b)}out.push(run);return out.map(r=>[z(r.reduce((s,q)=>s+q[1],0)/r.length),r])};
+const chart=(el,t,c,o)=>{const W=el.clientWidth||320,H=o.H||150,R=34,B=20,h=o.h,f=h/2,top=13.4,bot=2.4,x=v=>(v+h)/(h+f)*(W-R),y=v=>6+(top-v)/(top-bot)*(H-B-6),col=z=>c&&z!='in'?c[z]:t.ink,pl=(p,k,w,d='')=>`<polyline points="${p.map(q=>x(q[0]).toFixed(1)+','+y(q[1]).toFixed(1)).join(' ')}" fill="none" stroke="${k}" stroke-width="${w}" stroke-linejoin="round" ${d}/>`;
+ let s=`<rect x="0" y="${y(HI)}" width="${W-R}" height="${y(LO)-y(HI)}" fill="${t.range}"/><rect x="0" y="${y(7.8)}" width="${W-R}" height="${y(LO)-y(7.8)}" fill="${t.tight}"/>`;
+ for(const v of [LO,7.8,HI])s+=`<path d="M0 ${y(v)}H${W-R}" stroke="${t.hair}"/><text x="${W-R+6}" y="${y(v)+4}" style="fill:${t.ink2}">${v.toFixed(1)}</text>`;
+ for(let v=-h;v<=f;v+=h/3)s+=`<text x="${Math.max(9,Math.min(W-R-9,x(v)))}" y="${H-4}" text-anchor="middle" style="fill:${t.ink2}">${v?(v>0?'+':'−')+Math.abs(v)+'h':'Now'}</text>`;
+ const p=seen(h),dots=h<=3;for(const[z,r]of cut(p))s+=pl(r,col(z),dots?1.4:1.9,'stroke-linecap="round"');
+ if(dots)for(const q of p)s+=`<circle cx="${x(q[0])}" cy="${y(q[1])}" r="2.1" fill="${col(zone(q[1]))}"/>`;
+ s+=pl(ahead(f,o.e),col(zone(E[o.e])),1.8,'stroke-dasharray="4 3"')+`<circle cx="${x(0)}" cy="${y(7.2)}" r="6" fill="${t.ground}"/><circle cx="${x(0)}" cy="${y(7.2)}" r="3.6" fill="${t.ink}"/>`;
+ el.setAttribute('height',H);el.setAttribute('viewBox',`0 0 ${W} ${H}`);el.innerHTML=s};
+const sw=(c,w,d='',cap='round')=>`<svg viewBox="0 0 18 10"><path d="M1 5H17" stroke="${c}" stroke-width="${w}" stroke-dasharray="${d}" stroke-linecap="${cap}"/></svg>`;
+const D=[[[19,1.8],[37,3.2],[42,4.8],[57,1]],[[3,2],[16,4.4],[24,3.8],[36,3.3],[49,3.2]],[[14,2],[31,4.1],[36,2],[44,4.9]],[[0,2],[20,2.6],[32,3.4],[35,3],[47,3.6]]].map((k,n)=>Array.from({length:60},(_,i)=>k.reduce((v,[c,a])=>v+a*Math.exp(-((i-c)**2)/(i<c?3:9)),5.5+.45*Math.sin(i*1.7+n*2)*Math.cos(i*.6+n))));
+const days=(t,m,colour)=>{const el=$('cd'),W=el.clientWidth||320,H=210,R=34,x=i=>(i+.5)*(W-R)/60,y=v=>8+(12.2-v)/9.6*(H-30);
+ const st=[[t.ink,2.4,''],...[0,1,2].map(i=>[colour?DAY[m][i]:t.accent,colour?2:1.5,['',colour?'8 4':'6 4',colour?'2 4.5':'1.5 4'][i]])];
+ let s=`<rect width="${W-R}" y="${y(HI)}" height="${y(LO)-y(HI)}" fill="${t.range}"/><path d="M${(W-R)*.8} 4V${H-20}" stroke="${t.ink2}"/>`;
+ for(const v of [LO,HI])s+=`<text x="${W-R+6}" y="${y(v)+4}">${v.toFixed(1)}</text>`;
+ ['00','06','12','18','00'].forEach((l,i)=>s+=`<text x="${i*(W-R)/5+2}" y="${H-4}">${l}</text>`);
+ for(const i of [3,2,1,0])s+=`<polyline fill="none" stroke="${st[i][0]}" stroke-width="${st[i][1]}" stroke-dasharray="${st[i][2]}" stroke-linecap="round" stroke-linejoin="round" points="${D[i].map((v,k)=>x(k)+','+y(v)).join(' ')}"/>`;
+ el.setAttribute('height',H);el.setAttribute('viewBox',`0 0 ${W} ${H}`);el.innerHTML=s;
+ $('cdl').innerHTML=['This day','Closest','Second','Third'].map((l,i)=>`<span>${sw(...st[i])}${l}</span>`).join('')};
+const seg=(id,opts,lab=o=>o)=>{$(id).innerHTML=opts.map(o=>`<button data-v="${o}">${lab(o)}</button>`).join('');$(id).onclick=e=>{const b=e.target.closest('button');if(b){S[id]=b.dataset.v;draw()}}};
+seg('pal',Object.keys(P));seg('mode',['light','dark'],o=>o=='light'?'Light':'Dark');seg('col',['Colour','Monochrome']);seg('end',Object.keys(E));seg('win',['3 h','6 h']);
+$('sc').onclick=()=>{S.col=S.col=='Colour'?'Monochrome':'Colour';draw()};
+$('all').innerHTML=Object.keys(P).flatMap(n=>['light','dark'].map(m=>`<div data-n="${n}" data-m="${m}">${n}, ${m}<svg></svg></div>`)).join('');
+function draw(){const t=P[S.pal][S.mode],on=S.col=='Colour',c=on?NEW[S.mode]:null,z=zone(E[S.end]),root=document.documentElement;
+ for(const k in t)root.style.setProperty('--'+k,t[k]);root.style.colorScheme=S.mode;
+ for(const id of ['pal','mode','col','end','win'])for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset.v==S[id]);
+ $('now').textContent='7.2';$('ev').textContent=E[S.end].toFixed(1);$('evn').textContent={hi:'↑ above range',lo:'↓ below range',in:'forecast'}[z];
+ chart($('live'),t,c,{h:parseInt(S.win),e:S.end,H:176});
+ $('legend').innerHTML=`<span>${sw(t.ink,1.9)}Observed</span>`+(c?`<span>${sw(c.hi,1.9)}Above range</span><span>${sw(c.lo,1.9)}Below range</span>`:'')+`<span>${sw(c&&z!='in'?c[z]:t.ink,1.8,'4 3','butt')}Loop forecast</span><span><i style="background:${t.range};border:1px solid ${t.hair}"></i>Range 3.9–10.0</span><span><i style="background:${t.tight}"></i>Tight 3.9–7.8</span>`;
+ const o={h:3,e:S.end};chart($('oa'),t,NEW[S.mode],o);chart($('ob'),t,OLD[S.mode],o);chart($('oc'),t,null,o);
+ for(const d of $('all').children){const q=P[d.dataset.n][d.dataset.m];for(const k of ['ground','ink','hair'])d.style.setProperty('--'+k,q[k]);chart(d.querySelector('svg'),q,on?NEW[d.dataset.m]:null,{h:3,e:S.end,H:120})}
+ days(t,S.mode,on);$('sa').textContent=S.mode=='light'?'Light':'Dark';$('sp').textContent=S.pal;$('sc').querySelector('em').textContent=S.col+' ⌃⌄'}
+draw();addEventListener('resize',draw);
+}
+</script></body></html>

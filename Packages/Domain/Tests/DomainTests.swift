@@ -360,3 +360,67 @@ struct NearestReadingTests {
         #expect(picked?.id == "s60.0" && picked?.glucose.mgdL == 200)
     }
 }
+
+@Suite("Range line")
+struct RangeLineTests {
+    private let range = UserRange.defaultInRange // 70–180
+
+    private func line(_ values: [Double]) -> [RangeLine.Point] {
+        values.enumerated().map { RangeLine.Point(x: Double($0.offset) * 5, mgdL: $0.element) }
+    }
+
+    @Test func noPointsGiveNoRuns() {
+        #expect(RangeLine.runs([], range: range).isEmpty)
+    }
+
+    @Test func oneReadingIsOneRunInItsZone() {
+        #expect(RangeLine.runs(line([200]), range: range).map(\.zone) == [.above])
+        #expect(RangeLine.runs(line([60]), range: range).map(\.zone) == [.below])
+        #expect(RangeLine.runs(line([100]), range: range).map(\.zone) == [.within])
+    }
+
+    @Test func aLineInRangeStaysWhole() {
+        let points = line([100, 120, 90])
+        let runs = RangeLine.runs(points, range: range)
+        #expect(runs.map(\.zone) == [.within])
+        #expect(runs.first?.points == points)
+    }
+
+    @Test func splitsWhereTheLineMeetsTheLimit() {
+        // 160 to 200 in 5 minutes: 180 is halfway.
+        let runs = RangeLine.runs(line([160, 200]), range: range)
+        #expect(runs.map(\.zone) == [.within, .above])
+        #expect(runs[0].points.last == RangeLine.Point(x: 2.5, mgdL: 180))
+        #expect(runs[1].points.first == runs[0].points.last)
+        #expect(runs.map(\.id) == [0, 1])
+    }
+
+    @Test func aFastChangeCrossesBothLimits() {
+        let up = RangeLine.runs(line([60, 190]), range: range)
+        #expect(up.map(\.zone) == [.below, .within, .above])
+        #expect(up[1].points.map(\.mgdL) == [70, 180])
+        let down = RangeLine.runs(line([190, 60]), range: range)
+        #expect(down.map(\.zone) == [.above, .within, .below])
+        #expect(down[1].points.map(\.mgdL) == [180, 70])
+    }
+
+    @Test func theLimitsBelongToTheRange() {
+        #expect(RangeLine.runs(line([180, 180, 70]), range: range).map(\.zone) == [.within])
+        // Touching the limit from above does not start a run in range.
+        #expect(RangeLine.runs(line([200, 180, 200]), range: range).map(\.zone) == [.above])
+        #expect(RangeLine.runs(line([150, 180, 200]), range: range).map(\.zone) == [.within, .above])
+    }
+
+    @Test func noReadingIsLostOrMoved() {
+        let points = line([100, 190, 210, 150, 60, 65, 120])
+        let runs = RangeLine.runs(points, range: range)
+        #expect(runs.map(\.zone) == [.within, .above, .within, .below, .within])
+        let drawn = Set(runs.flatMap(\.points))
+        #expect(points.allSatisfy(drawn.contains))
+        for (a, b) in zip(runs, runs.dropFirst()) { #expect(a.points.last == b.points.first) }
+    }
+
+    @Test func statusGivesTheZone() {
+        #expect([RangeStatus.veryLow, .low, .inRange, .high, .veryHigh].map(\.zone) == [.below, .below, .within, .above, .above])
+    }
+}
