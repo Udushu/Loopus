@@ -133,6 +133,16 @@ struct TreatmentDecodingTests {
         #expect(!String(describing: l).contains("private words"))
     }
 
+    @Test func siteChangesAreReadWithoutTheRest() {
+        let changes = TreatmentDecoding.siteChanges([
+            record("a", "Temp Basal", ["rate": .number(1), "duration": .number(30)]),
+            record("b", "Site Change", ["notes": .string("Pod Change (Omnipod 5)")]),
+            record("c", "Sensor Start", [:]),
+        ])
+        #expect(changes.map(\.id) == ["b"])
+        #expect(changes.map(\.kind) == [.siteChange])
+    }
+
     @Test func shapeSummaryHoldsCountsOnly() throws {
         let treatments = try NightscoutAPI.resultArray(Fixture.json("nightscout-v3-treatments-page"))
             .map { NightscoutRecord(collection: .treatments, json: $0) }
