@@ -7,12 +7,13 @@ struct LoopusApp: App {
     @State private var store = LiveData()
     @AppStorage(SettingsKey.appearance) private var appearance = AppearanceSetting.system
     @AppStorage(SettingsKey.palette) private var palette = PaletteID.default
+    @AppStorage(SettingsKey.chartColours) private var chartColours = ChartColours.colour
     @AppStorage(SettingsKey.demoChosen) private var demoChosen = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
-            let theme = Theme(palette: LaunchOptions.forcedPalette ?? palette)
+            let theme = Theme(palette: LaunchOptions.forcedPalette ?? palette, chartColours: chartColours)
             Group {
                 if LaunchOptions.showsFirstLaunch(demoChosen: demoChosen || !store.isDemo) {
                     FirstLaunchView { demoChosen = true }

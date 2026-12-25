@@ -74,6 +74,23 @@ public enum GlucoseMeaningTokens {
     public static let highWash = ModeColor(light: "#ECE3CC", dark: "#352E20")
 }
 
+/// Colours for lines in charts (ADR 0018). The same in every palette, so a colour never changes its meaning.
+/// Rust and ochre are too close to each other for a thin line, so high and low have clearer versions here.
+/// For lines and marks only: words keep `GlucoseMeaningTokens`, which has the contrast that text needs.
+public enum ChartLineTokens {
+    /// Glucose above the user's range.
+    public static let above = ModeColor(light: "#A66E00", dark: "#E9B44C")
+    /// Glucose below the user's range.
+    public static let below = ModeColor(light: "#A61C28", dark: "#EF5B55")
+    /// Whole days compared with each other, most alike first: blue, plum, green. Here colour names a day,
+    /// so none of them is close to the high or low colour. Each line also has its own dash.
+    public static let days = [
+        ModeColor(light: "#1F68BC", dark: "#4AA3E6"),
+        ModeColor(light: "#A23E7C", dark: "#D46BAA"),
+        ModeColor(light: "#26730E", dark: "#55A144"),
+    ]
+}
+
 /// The five palettes of Settings › Palette. Values copied from `PALETTES` in `mocks/screens.html`
 /// and `.impeccable/design.json`; Sage equals the DESIGN.md frontmatter.
 public enum PaletteID: String, CaseIterable, Codable, Sendable, Identifiable {

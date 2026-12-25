@@ -148,6 +148,13 @@ A fog-and-moss palette of green-cast neutrals: one muted accent, and two earth t
 - **Rust** (#8E4A3E, wash #EAD5CE; night #D69384, wash #3A2521): low and very low bands, the destructive "Delete local data" row, the 403 error mark.
 - **Ochre** (#7A6230, wash #ECE3CC; night #CDB17A, wash #352E20): high and very high bands, warnings, the "data older than 15 minutes" mark, flags on meal rows.
 
+### Chart lines (ADR 0018)
+For lines and marks in charts only, the same in every palette. Words, washes and report bands keep rust and ochre.
+- **Line Amber** (#A66E00; night #E9B44C): glucose above the user's range, and a forecast that ends above it.
+- **Line Red** (#A61C28; night #EF5B55): glucose below the user's range, and a forecast that ends below it.
+- **Day Blue** (#1F68BC; night #4AA3E6), **Day Plum** (#A23E7C; night #D46BAA), **Day Green** (#26730E; night #55A144): the closest, second and third closest day. Only for whole days compared with each other, always with their own dash.
+- Settings › Display › Chart colours › Monochrome draws them in wolf ink, and the compared days in the accent.
+
 ### Range tints
 - **Moss Range** (#DCE3DB; night #16211D): the user's in range, shaded lightly behind every glucose chart (ADR 0003).
 - **Moss Tight** (#C2CFC3; night #25392E): the user's tight range, shaded darker on top of the in range.
@@ -218,7 +225,7 @@ Corner radii follow iOS: 12 pt for grouped lists and buttons, 9 pt for segmented
 
 **Freshness ring.** The signature component, taken from the logo's open ring. A thin sage arc around the trend arrow, open at the upper left (centred about 10 o'clock), as in the logo. The gap widens as the reading ages: 48° when current, 95° from 10 minutes, 150° and dashed from 15 minutes, when the arrow is replaced by the age ("23m"). Display only: it is never an alarm.
 
-**Plate chart.** Range tints behind the line (in range light, tight range darker). Solid wolf-ink observed line, dashed forecast named "Loop forecast" in the legend, hatched gaps labelled "No data 35 min", whole-hour ticks, and value labels on the right. On Live only gaps carry leader labels, two at most: the numeral and the Eventual cell already state the latest reading and the forecast. Each label is in plate-label type with a one-pixel leader.
+**Plate chart.** Range tints behind the line (in range light, tight range darker). Solid observed line, in wolf ink inside the user's range, line amber above it and line red below it, dashed forecast in one colour set by where it ends (ADR 0018) and named "Loop forecast" in the legend, hatched gaps labelled "No data 35 min", whole-hour ticks, and value labels on the right. On Live only gaps carry leader labels, two at most: the numeral and the Eventual cell already state the latest reading and the forecast. Each label is in plate-label type with a one-pixel leader.
 
 **Ruled strip.** Two to four columns: plate label, title-size value with a small unit, and a footnote line (source, age, or "negative is valid").
 
