@@ -599,8 +599,6 @@ private struct GlucoseChart: View {
         }
     }
 
-    /// Clock hours, or hours from the current reading (Settings › Live chart › Time axis).
-    @AxisContentBuilder
     /// One continuous segment, in the colour of each zone it passes through (ADR 0019).
     @ChartContentBuilder
     private func observedLine(_ segment: ContinuousSegment, range: UserRange, unit: GlucoseUnit, showsDots: Bool) -> some ChartContent {
@@ -617,6 +615,8 @@ private struct GlucoseChart: View {
         }
     }
 
+    /// Clock hours, or hours from the current reading (Settings › Live chart › Time axis).
+    @AxisContentBuilder
     private func timeMarks(start: Date, end: Date, latest: Date?) -> some AxisContent {
         let step = hours >= 24 ? 4 : hours >= 12 ? 2 : 1
         // `.aligned` keeps the first and last labels inside the plot instead of clipping them.
