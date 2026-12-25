@@ -121,7 +121,6 @@ enum AppearanceSetting: String, CaseIterable, Identifiable {
     }
 }
 
-/// UserDefaults keys for display preferences. Nothing secret is stored here.
 /// Colour or monochrome lines in charts (ADR 0018). A display preference, stored in UserDefaults.
 enum ChartColours: String, CaseIterable, Identifiable {
     case colour
@@ -137,6 +136,7 @@ enum ChartColours: String, CaseIterable, Identifiable {
     }
 }
 
+/// UserDefaults keys for display preferences. Nothing secret is stored here.
 enum SettingsKey {
     static let appearance = "appearance"
     static let palette = "palette"
