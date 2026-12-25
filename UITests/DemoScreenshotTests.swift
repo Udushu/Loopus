@@ -89,7 +89,7 @@ final class DemoScreenshotTests: XCTestCase {
         attach(app, name: "settings-concise-chart")
     }
 
-    /// Colour and monochrome chart lines (ADR 0018). The setting comes from the launch arguments
+    /// Colour and monochrome chart lines (ADR 0019). The setting comes from the launch arguments
     /// (`-chartColours`), so nothing is saved.
     @MainActor
     func testChartColours() throws {

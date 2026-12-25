@@ -74,7 +74,7 @@ public enum GlucoseMeaningTokens {
     public static let highWash = ModeColor(light: "#ECE3CC", dark: "#352E20")
 }
 
-/// Colours for lines in charts (ADR 0018). The same in every palette, so a colour never changes its meaning.
+/// Colours for lines in charts (ADR 0019). The same in every palette, so a colour never changes its meaning.
 /// Rust and ochre are too close to each other for a thin line, so high and low have clearer versions here.
 /// For lines and marks only: words keep `GlucoseMeaningTokens`, which has the contrast that text needs.
 public enum ChartLineTokens {

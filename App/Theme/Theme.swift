@@ -25,7 +25,7 @@ struct Theme: Equatable {
     let high: Color
     let highWash: Color
 
-    // Lines in charts (ADR 0018). In monochrome they are the ink and the accent.
+    // Lines in charts (ADR 0019). In monochrome they are the ink and the accent.
     private let lineAbove: Color
     private let lineBelow: Color
     private let lineDays: [Color]
@@ -121,7 +121,7 @@ enum AppearanceSetting: String, CaseIterable, Identifiable {
     }
 }
 
-/// Colour or monochrome lines in charts (ADR 0018). A display preference, stored in UserDefaults.
+/// Colour or monochrome lines in charts (ADR 0019). A display preference, stored in UserDefaults.
 enum ChartColours: String, CaseIterable, Identifiable {
     case colour
     case monochrome
@@ -140,7 +140,7 @@ enum ChartColours: String, CaseIterable, Identifiable {
 enum SettingsKey {
     static let appearance = "appearance"
     static let palette = "palette"
-    /// Colour or monochrome chart lines (ADR 0018). Colour by default.
+    /// Colour or monochrome chart lines (ADR 0019). Colour by default.
     static let chartColours = "chartColours"
     static let demoChosen = "demoChosen"
     static let inRangeLower = "inRangeLowerMgdL"

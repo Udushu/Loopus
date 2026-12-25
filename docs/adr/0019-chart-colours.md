@@ -1,4 +1,4 @@
-# ADR 0018: Chart colours
+# ADR 0019: Chart colours
 
 Status: accepted (owner asked for it and approved the mock-up `mocks/chart-colours.html`, 2026-12-25).
 

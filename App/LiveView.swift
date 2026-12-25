@@ -469,7 +469,7 @@ private struct GlucoseChart: View {
         let boluses = store.treatments.boluses(from: start, to: now.addingTimeInterval(60))
         let carbs = store.treatments.carbs(from: start, to: now.addingTimeInterval(60))
         // One colour for the whole forecast: where Loop's full forecast ends, also when the chart cuts it
-        // before that. It always agrees with Eventual below (ADR 0018).
+        // before that. It always agrees with Eventual below (ADR 0019).
         let forecastZone = store.forecast.last.map { RangeStatus.classify($0.glucose, range: inRange, unit: unit).zone } ?? .within
         let zones = Set(samples.map { RangeStatus.classify($0.glucose, range: inRange, unit: unit).zone })
         let hasTreatments = !boluses.isEmpty || !carbs.isEmpty
@@ -601,7 +601,7 @@ private struct GlucoseChart: View {
 
     /// Clock hours, or hours from the current reading (Settings › Live chart › Time axis).
     @AxisContentBuilder
-    /// One continuous segment, in the colour of each zone it passes through (ADR 0018).
+    /// One continuous segment, in the colour of each zone it passes through (ADR 0019).
     @ChartContentBuilder
     private func observedLine(_ segment: ContinuousSegment, range: UserRange, unit: GlucoseUnit, showsDots: Bool) -> some ChartContent {
         let points = segment.samples.map { RangeLine.Point(x: $0.measuredAt.timeIntervalSinceReferenceDate, mgdL: $0.glucose.mgdL) }
@@ -893,7 +893,7 @@ private struct LineSwatch: View {
         }
     }
 
-    /// Lines are a little thicker with colour charts: a thin line shows its colour badly (ADR 0018).
+    /// Lines are a little thicker with colour charts: a thin line shows its colour badly (ADR 0019).
     static func stroke(dashed: Bool, isColour: Bool) -> StrokeStyle {
         guard dashed else { return StrokeStyle(lineWidth: isColour ? 1.9 : 1.8) }
         return isColour ? StrokeStyle(lineWidth: 1.8, dash: [4, 3]) : StrokeStyle(lineWidth: 1.4, dash: [3, 3])
@@ -968,7 +968,7 @@ private struct LoopStrips: View {
         let cob: StripCell = s.cobGrams.map { StripCell(label: "COB", value: String(format: "%.0f", $0), unit: "g", spoken: "\(Int($0)) grams") }
             ?? unavailable("COB")
         let eventual: StripCell = store.forecast.last.map {
-            // In words too, because the chart may cut the forecast before its end (ADR 0018).
+            // In words too, because the chart may cut the forecast before its end (ADR 0019).
             let zone = RangeStatus.classify($0.glucose, range: ranges.inRange, unit: unit).zone
             let note = switch zone {
             case .above: "↑ above range"
