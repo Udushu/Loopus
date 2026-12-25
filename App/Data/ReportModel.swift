@@ -19,7 +19,7 @@ struct ReportResult: Sendable {
     let agp: AGP
     let hourly: HourlyDistribution
     let split: WeekdayWeekendSplit
-    /// Time in bands for each whole local day (ADR 0015, ADR 0018). A preset of N days gives today and the N − 1 days before.
+    /// Time in bands for each whole local day (ADR 0015, ADR 0021). A preset of N days gives today and the N − 1 days before.
     let daily: DailyRange
     /// Daily overlays, newest last. At most `ReportModel.overlayDayLimit` days, so the chart stays fast.
     let traces: [DailyTrace]

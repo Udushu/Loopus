@@ -2,7 +2,7 @@ import AnalyticsCore
 import Domain
 import SwiftUI
 
-// Time in bands for each day (spec R02, ADR 0015, ADR 0018, mocks/daily-range-stacked.html). Every figure comes from
+// Time in bands for each day (spec R02, ADR 0015, ADR 0021, mocks/daily-range-stacked.html). Every figure comes from
 // `DailyRange` in `AnalyticsCore`; this file only draws and formats it.
 
 // MARK: - Section in Reports

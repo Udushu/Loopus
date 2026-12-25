@@ -104,7 +104,8 @@ Top level, from [nskit] `DeviceStatus`: `device`, `created_at`, `identifier`, `l
 | `loop.failureReason` | Loop error text | [nskit] |
 | `pump.reservoir`, `pump.clock`, `pump.suspended`, `pump.bolusing` | Pump state | [nskit] `PumpStatus` |
 | `pump.battery.percent` / `.voltage` / `.status` | Pump battery | [nskit] `BatteryStatus` |
-| `pump.manufacturer`, `pump.model` | Pump type (Omnipod pod expiry is not a known field) | [nskit] |
+| `pump.manufacturer`, `pump.model` | Pump type (Loop uploads no pod expiry; Live estimates it, ADR 0018) | [nskit] |
+| `pump.reservoir_display_override` | Loop's pump message, not a reservoir level. Shown on Live while recent | [nskit] `PumpStatus` |
 
 Since Phase 4 (ADR 0009) the forecast is also compared with later readings. Its issue time is `loop.timestamp`, else `created_at`. A wrong spacing would make that comparison wrong, so check the spacing first.
 

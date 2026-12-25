@@ -41,6 +41,21 @@ final class DemoScreenshotTests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any)["refreshButton"].firstMatch.exists)
     }
 
+    /// A pod above 50 U and its remaining life (ADR 0018). The demo pod was changed 30 h ago.
+    @MainActor
+    func testReservoirAndPodLife() throws {
+        let app = launch(["-UITestLightMode"])
+        try openTab("Live", in: app)
+        func cell(_ label: String) -> XCUIElement {
+            app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+        }
+        scrollTo(cell("Pod"), in: app)
+        XCTAssertEqual(cell("Reservoir").value as? String, "more than 50 units")
+        let pod = cell("Pod").value as? String ?? ""
+        XCTAssertTrue(pod.contains("hours left") && pod.contains("expires about"), pod)
+        attach(app, name: "light-live-pod")
+    }
+
     /// The header says where the reading sits against your range, in words (ADR 0006).
     /// A stale reading gets no status, in the same way as it gets no trend words.
     @MainActor
@@ -300,7 +315,7 @@ final class DemoScreenshotTests: XCTestCase {
         }
     }
 
-    /// Time in bands for each day (ADR 0015, ADR 0018): the last finished day is open, and the arrows change the day.
+    /// Time in bands for each day (ADR 0015, ADR 0021): the last finished day is open, and the arrows change the day.
     @MainActor
     private func checkEachDay(appearance: String, in app: XCUIApplication) {
         let chart = app.descendants(matching: .any)["eachDayChart"].firstMatch

@@ -8,7 +8,7 @@ Authoritative definitions are in `SPECIFICATION.md` §6. This file records the i
 | `glucose.report` | 1 | implemented (Phase 2) | Duration-weighted report over a window. See below. |
 | `glucose.agp` | 1 | implemented (Phase 2) | Ambulatory glucose profile. See below. |
 | `glucose.hourly` | 1 | implemented (Phase 2) | Band time per local hour of day, added up over the window. |
-| `glucose.daily` | 2 | implemented (ADR 0015, ADR 0018) | Time in bands per local day and per week. See below. |
+| `glucose.daily` | 2 | implemented (ADR 0015, ADR 0021) | Time in bands per local day and per week. See below. |
 | `insulin.basal` | 1 | implemented (Phase 3) | Basal timeline from temp basals, suspensions and the schedule. See below. |
 | `insulin.report` | 1 | implemented (Phase 3) | Insulin per local day and period, with evidence. See below. |
 | `glucose.episodes` | 1 | implemented (Phase 4) | Stretches below 70 or above 180 mg/dL. See below. |
@@ -21,6 +21,7 @@ Authoritative definitions are in `SPECIFICATION.md` §6. This file records the i
 | `replay.grouping` | 1 | implemented (ADR 0017) | Anchors of cycle replay from device-status uploads. See below. |
 | `analysis.changes` | 1 | implemented (Phase 4) | Days before and after a settings change. See below. |
 | `analysis.sites` | 1 | implemented (ADR 0012) | Pod sites compared with each other. See below. |
+| `live.pod` | 1 | implemented (ADR 0018) | Reservoir and remaining pod life on Live. See below. |
 | `analysis.quality` | 1 | implemented (Phase 4) | Patterns in the CGM data worth a second look. See below. |
 | Freshness | 1 | implemented | Display only: warning at ≥10 min, stale at ≥15 min from source timestamp. |
 
@@ -46,7 +47,7 @@ Timeline: each pair of adjacent readings at most 10 min apart is a straight piec
 - A slot needs at least 5 days; with fewer it has no percentiles.
 - DST: a clock time that does not exist that day gives no value; a repeated clock time is read at its first occurrence.
 
-## `glucose.daily` v2 (`AnalyticsCore/DailyRange.swift`, ADR 0015, ADR 0018)
+## `glucose.daily` v2 (`AnalyticsCore/DailyRange.swift`, ADR 0015, ADR 0021)
 
 - One `glucose.report` per local day, midnight to midnight, cut at now. Coverage of today is of the time up to now.
 - v2 removes the running 7-day figure of v1. The other figures are the same.
@@ -178,6 +179,16 @@ Golden tests: `Packages/AnalyticsCore/Tests/ReplayTests.swift`, `Persistence/Tes
 - Map, from 28 days: FastMap start, then 300 SMACOF steps, turned so the widest direction is horizontal and higher mean glucose is on the right. Lines: Gaussian density at 10, 25, 40, 55, 70 and 85% of its peak.
 
 Golden tests: `Packages/AnalyticsCore/Tests/AtlasTests.swift`.
+
+## `live.pod` v1 (`AnalyticsCore/PodStatus.swift`, ADR 0018)
+
+- Omnipod: `pump.manufacturer` is "Insulet". Start of the pod: the newest site change that is not in the future, changes ≤ 30 min apart counted as one. Unknown when it is 80 h old or older.
+- Expires = start + 72 h. Stops = start + 80 h. Only for an Omnipod with a known start. An estimate.
+- Reservoir, the first that applies: the number in the newest upload with a pump section; the last number of this pod, with its time; "50+ U"; not reported.
+- A number uploaded ≤ 15 min after the start belongs to the pod before.
+- "50+ U" only when: Omnipod with a known start, upload since the start and ≤ 15 min old, no pump message, and all device statuses since the start downloaded.
+
+Golden tests: `Packages/AnalyticsCore/Tests/PodStatusTests.swift`.
 
 ## `analysis.quality` v1 (`AnalyticsCore/DataQuality.swift`, ADR 0009)
 
