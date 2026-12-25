@@ -549,6 +549,68 @@ final class DemoScreenshotTests: XCTestCase {
         }
     }
 
+    /// Cycle replay (ADR 0017, RP17): the newest demo cycle, the outcome revealed, a step back to a duplicated
+    /// upload and the evidence, also at the largest text size.
+    @MainActor
+    func testCycleReplay() throws {
+        let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        for (name, arguments) in [("light", ["-UITestLightMode"]), ("dark", ["-UITestDarkMode"]), ("a11y-xxxl", ["-UITestLightMode"] + largest)] {
+            let app = launch(arguments)
+            try openTab("Analysis", in: app)
+            let row = app.descendants(matching: .any)["replayRow"].firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 20))
+            scrollTo(row, in: app)
+            row.tap()
+            let chart = app.descendants(matching: .any)["replayChart"].firstMatch
+            XCTAssertTrue(chart.waitForExistence(timeout: 60), "The demo has cycles today")
+            sleep(1)
+            attach(app, name: "\(name)-replay")
+            let inspector = app.descendants(matching: .any)["replayInspector"].firstMatch
+            scrollTo(inspector, in: app, limit: 12)
+            attach(app, name: "\(name)-replay-inspector")
+            app.swipeDown(); app.swipeDown(); app.swipeDown()
+            let reveal = app.switches["replayReveal"].firstMatch
+            scrollTo(reveal, in: app)
+            reveal.tap()
+            sleep(1)
+            attach(app, name: "\(name)-replay-revealed")
+            let outcome = app.descendants(matching: .any)["replayOutcome"].firstMatch
+            scrollTo(outcome, in: app, limit: 16)
+            XCTAssertTrue(outcome.exists, "Revealed outcome shown")
+            attach(app, name: "\(name)-replay-outcome")
+            if name == "light" {
+                // The demo duplicates the upload twelve readings back.
+                let previous = app.buttons["replayPreviousCycle"].firstMatch
+                for _ in 0..<12 {
+                    scrollTo(previous, in: app)
+                    previous.tap()
+                }
+                sleep(1)
+                attach(app, name: "\(name)-replay-duplicate")
+                let evidence = app.descendants(matching: .any)["replayEvidenceRow"].firstMatch
+                scrollTo(evidence, in: app, limit: 16)
+                evidence.tap()
+                XCTAssertTrue(app.descendants(matching: .any)["replayEvidence"].firstMatch.waitForExistence(timeout: 20))
+                attach(app, name: "\(name)-replay-evidence")
+            }
+            app.terminate()
+        }
+    }
+
+    /// Cycle replay without data (RP18): an empty state, never a made-up cycle.
+    @MainActor
+    func testCycleReplayNoData() throws {
+        let app = launch(["-UITestLightMode", "-UITestScenario", "noData"])
+        try openTab("Analysis", in: app)
+        let row = app.descendants(matching: .any)["replayRow"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 20))
+        scrollTo(row, in: app)
+        row.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["analysisUnavailable"].firstMatch.waitForExistence(timeout: 30))
+        XCTAssertFalse(app.descendants(matching: .any)["replayChart"].firstMatch.exists)
+        attach(app, name: "nodata-replay")
+    }
+
     /// Pod sites compared with each other (ADR 0012), also at the largest text size.
     @MainActor
     func testSites() throws {

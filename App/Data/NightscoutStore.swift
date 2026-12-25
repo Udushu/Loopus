@@ -277,7 +277,27 @@ final class NightscoutStore: LiveDataSource {
             },
             reportedIOB: { interval in
                 try database.reportedIOB(site: site, from: interval.start, to: interval.end)
-            }
+            },
+            replay: ReplaySource(
+                scope: site.rawValue,
+                uploads: { interval in
+                    let page = try database.replayTelemetry(site: site, uploadedFrom: interval.start, to: interval.end)
+                    return ReplayUploads(telemetry: page.telemetry, isTruncated: page.isTruncated)
+                },
+                forecast: { id in
+                    try database.prediction(site: site, snapshotID: id).map {
+                        LoopForecast(id: $0.snapshotID, issuedAt: $0.startAt, startAt: $0.startAt, interval: $0.interval, valuesMgdL: $0.valuesMgdL)
+                    }
+                },
+                coverage: {
+                    func covered(_ collection: NightscoutCollection) throws -> HalfOpenDateInterval? {
+                        guard let state = try database.syncState(site: site, collection: collection),
+                              let oldest = state.oldestCoveredAt, let newest = state.lastSuccessAt else { return nil }
+                        return HalfOpenDateInterval(start: oldest, end: newest)
+                    }
+                    return ReplayCoverage(deviceStatus: try covered(.devicestatus), treatments: try covered(.treatments))
+                }
+            )
         )
     }
 

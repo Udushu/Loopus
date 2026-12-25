@@ -100,6 +100,45 @@ public enum ReplayBuilder {
                                    freshness: policy.classify(sourceTimestamp: sample.measuredAt, now: anchor))
     }
 
+    /// Loop's usual time between cycles. Used only to decide when a chosen time is in a gap.
+    public static let nominalCyclePeriod: TimeInterval = 5 * 60
+
+    /// What a tap or a drag at a time chooses.
+    public enum Pick: Sendable, Hashable {
+        /// The anchor at this index, `offset` seconds from the chosen time (anchor minus chosen).
+        case cycle(index: Int, offset: TimeInterval)
+        /// No anchor within half a cycle period: the nearest ones before and after, if any.
+        /// A gap is never shown as a cycle.
+        case gap(previous: Int?, next: Int?)
+    }
+
+    /// The anchor nearest to `date` among `cycles` (sorted by anchor time), or a gap when the nearest is more
+    /// than half a nominal cycle period away. Of two equally near, the earlier.
+    public static func pick(near date: Date, in cycles: [ReplayCycle]) -> Pick {
+        let i = SortedSearch.firstIndex(count: cycles.count) { cycles[$0].anchor.anchorAt >= date }
+        let previous = i > 0 ? i - 1 : nil
+        let next = i < cycles.count ? i : nil
+        func distance(_ k: Int?) -> TimeInterval { k.map { abs(cycles[$0].anchor.anchorAt.timeIntervalSince(date)) } ?? .infinity }
+        let best = distance(previous) <= distance(next) ? previous : next
+        guard let best, distance(best) <= nominalCyclePeriod / 2 else { return .gap(previous: previous, next: next) }
+        return .cycle(index: best, offset: cycles[best].anchor.anchorAt.timeIntervalSince(date))
+    }
+
+    /// A failure reason is shown at most this long.
+    public static let failureReasonLength = 120
+
+    /// A failure reason as reported, for display: one line, at most `failureReasonLength` characters. Nil when it
+    /// may hold an address, a token or an e-mail address; the screen then says only that a failure was reported.
+    public static func displayableFailure(_ reason: String?) -> String? {
+        guard let reason else { return nil }
+        let oneLine = reason.unicodeScalars.map { CharacterSet.controlCharacters.contains($0) ? " " : String($0) }.joined()
+            .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        guard !oneLine.isEmpty else { return nil }
+        let lower = oneLine.lowercased()
+        if ["://", "www.", "token", "secret", "api_key", "apikey", "password", "@"].contains(where: { lower.contains($0) }) { return nil }
+        return oneLine.count > failureReasonLength ? String(oneLine.prefix(failureReasonLength - 1)) + "…" : oneLine
+    }
+
     /// Why a stored forecast is not shown.
     public enum ForecastIssue: Error, Sendable, Hashable {
         case noValues

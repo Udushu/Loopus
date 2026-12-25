@@ -145,3 +145,81 @@ public enum SyntheticForecast {
         return points
     }
 }
+
+/// Made-up Loop uploads for cycle replay (ADR 0017): one cycle per reading, 30 s after it, uploaded 20 s later.
+/// Not Loop's behaviour, only shaped like it. Every value is a pure function of the readings.
+public enum SyntheticReplay {
+    public static let device = "loop://synthetic-demo"
+
+    /// The awkward cases a real cache can hold, attached to one reading each.
+    public enum Oddity: Sendable, Hashable {
+        /// The cycle is uploaded a second time, 40 s later.
+        case duplicateUpload
+        /// A Loop upload without a cycle time, with a failure, 2.5 min after the cycle.
+        case failureWithoutCycleTime
+        /// The cycle time is uploaded again 6 min later, with a failure.
+        case staleRepeat
+        /// The cycle has no forecast.
+        case noForecast
+    }
+
+    public static func id(for sample: GlucoseSample) -> String { "syn-cycle-\(sample.id)" }
+
+    /// - Parameter samples: sorted by time, oldest first.
+    public static func uploads(for samples: [GlucoseSample], oddities: [String: Oddity] = [:]) -> [ReplayTelemetry] {
+        var out: [ReplayTelemetry] = []
+        out.reserveCapacity(samples.count + oddities.count)
+        for (i, s) in samples.enumerated() {
+            let loopAt = s.measuredAt.addingTimeInterval(30)
+            let uploadedAt = loopAt.addingTimeInterval(20)
+            let hours = s.measuredAt.timeIntervalSince1970 / 3600
+            // IOB goes below zero for part of each cycle of the made-up pattern: negative IOB is valid.
+            let iob = ((1.1 * sin(hours / 2.3) + 0.25 * cos(hours * 1.7) + 0.3) * 100).rounded() / 100
+            let cob = max(0, (28 * sin(hours / 3.1 + 1)).rounded())
+            let rate = (max(0, 0.8 + 0.6 * sin(hours / 1.9)) * 20).rounded() / 20
+            let oddity = oddities[s.id]
+            let hasForecast = i > 0 && oddity != .noForecast
+            let eventual = hasForecast ? forecastValues(samples[i - 1], s).last : nil
+            func telemetry(_ id: String, uploadedAt: Date, loopAt: Date?, failure: String? = nil, full: Bool = true) -> ReplayTelemetry {
+                ReplayTelemetry(
+                    sourceID: id, uploadedAt: uploadedAt, device: device, hasLoop: true, loopAt: loopAt,
+                    loopName: "Loop", loopVersion: "0.0.0-synthetic",
+                    iob: full ? iob : nil, iobAt: full ? loopAt : nil, cob: full ? cob : nil, cobAt: full ? loopAt : nil,
+                    eventualMgdL: full ? eventual : nil,
+                    enactedRate: full ? rate : nil, enactedDurationAsUploaded: full ? 30 : nil, enactedAt: full ? loopAt.addingTimeInterval(1) : nil,
+                    enactedReceived: full ? true : nil, enactedBolusVolume: full ? 0 : nil, failureReason: failure,
+                    hasPump: true, pumpClock: loopAt.addingTimeInterval(-15), reservoir: 120 - Double(i % 2000) * 0.05,
+                    batteryPercent: nil, suspended: false, bolusing: false,
+                    forecast: full && hasForecast ? .stored(spacingChecked: true) : .notStored
+                )
+            }
+            out.append(telemetry(id(for: s), uploadedAt: uploadedAt, loopAt: loopAt))
+            switch oddity {
+            case .duplicateUpload?:
+                out.append(telemetry(id(for: s) + "-copy", uploadedAt: uploadedAt.addingTimeInterval(40), loopAt: loopAt))
+            case .failureWithoutCycleTime?:
+                out.append(telemetry(id(for: s) + "-failed", uploadedAt: loopAt.addingTimeInterval(150), loopAt: nil,
+                                     failure: "Synthetic failure: pump did not respond", full: false))
+            case .staleRepeat?:
+                out.append(telemetry(id(for: s) + "-stale", uploadedAt: loopAt.addingTimeInterval(360), loopAt: loopAt,
+                                     failure: "Synthetic failure: no new glucose reading", full: false))
+            case .noForecast?, nil:
+                break
+            }
+        }
+        return out
+    }
+
+    /// The forecast of the upload `id`, nil when it has none. Starts at the reading, 30 s before the cycle.
+    public static func forecast(id: String, samples: [GlucoseSample], oddities: [String: Oddity] = [:]) -> LoopForecast? {
+        guard let i = samples.firstIndex(where: { Self.id(for: $0) == id || Self.id(for: $0) + "-copy" == id }), i > 0,
+              oddities[samples[i].id] != .noForecast else { return nil }
+        let s = samples[i]
+        return LoopForecast(id: id, issuedAt: s.measuredAt.addingTimeInterval(30), startAt: s.measuredAt, interval: 5 * 60,
+                            valuesMgdL: forecastValues(samples[i - 1], s))
+    }
+
+    private static func forecastValues(_ previous: GlucoseSample, _ sample: GlucoseSample) -> [Double] {
+        SyntheticForecast.generate(after: [previous, sample], minutes: 180).map { $0.glucose.mgdL }
+    }
+}
