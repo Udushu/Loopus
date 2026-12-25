@@ -56,12 +56,14 @@ What the owner's Nightscout site actually sends, field by field. `docs/nightscou
 | `device` | string | Uploading device | Cycle replay: only way to tell two uploaders apart | unknown | to verify on device | | Stable across uploads? Unique per phone? |
 | `loop.iob.timestamp`, `loop.cob.timestamp` | ISO 8601 | Time of the value | Cycle replay, value time | unknown | to verify on device | | Same as `loop.timestamp`, or later? |
 | Repeated uploads | | One cycle uploaded more than once | Cycle replay groups them (ADR 0017) | unknown | to verify on device | | How often, and with the same values? |
-| `pump.reservoir` | number, U | Reservoir | Reservoir cell | unknown | documented | | Omnipod may report only below 50 U |
+| `pump.reservoir` | number, U | Reservoir | Reservoir cell | unknown | documented | | Omnipod: missing above 50 U and when the reading is older than 15 min (Loop source). The cell then follows ADR 0018 |
+| `pump.manufacturer` | string | "Insulet" for every Omnipod | Reservoir and Pod cells | unknown | documented | | |
+| `pump.reservoir_display_override` | string | Loop's pump message, such as "Signal Loss" | Line under the pump cells | unknown | documented | | In the language of Loop's phone |
 | `pump.battery.percent` | number, % | Pump battery | Not shown yet | unknown | documented | | |
 | `pump.suspended` | boolean | Pump suspended | Stored only | unknown | documented | | |
 | `uploader.battery` | number, % | Phone battery | Not used | unknown | documented | | |
 
-The Pod cell (expiry) has no documented Loop field yet; it shows "not reported".
+Loop uploads no pod expiry. The Pod cell estimates it from the last "Site Change" (ADR 0018); without one it shows "not reported".
 
 ## treatments and profile (Live since ADR 0006, Insulin since ADR 0008)
 
@@ -83,7 +85,7 @@ The Pod cell (expiry) has no documented Loop field yet; it shows "not reported".
 | profile: history | More than one profile? Start date and time zone understood? | to verify on device | | Estimated basal uses the profile in effect then |
 | profile: schedules | `basal`, `target_low`, `target_high` with `timeAsSeconds`; `units`; `timezone` | to verify on device | | Scheduled basal, Loop target |
 | profile: schedules | `sens` and `carbratio` with `timeAsSeconds`? | to verify on device | | Analysis › Changes |
-| treatments: events | "Site Change" at every pod change? | to verify on device | | Analysis › Changes › Pod sites; empty without it |
+| treatments: events | "Site Change" at every pod change? | to verify on device | | Analysis › Changes › Pod sites, and the Pod and Reservoir cells on Live; empty without it |
 | treatments: events | Sensor change, site change, exercise or notes logged? | to verify on device | | Context in Analysis |
 | devicestatus | How far back do forecasts go? (Analysis › Forecast shows the first one) | to verify on device | | Forecast error |
 

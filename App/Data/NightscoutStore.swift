@@ -35,6 +35,8 @@ final class NightscoutStore: LiveDataSource {
     /// The typed error of the last failed refresh, for the backoff (Retry-After). Nil after a success.
     @ObservationIgnored private(set) var lastFailure: NightscoutError?
 
+    /// Pod or site changes of the last pod life, for the reservoir and the pod's age.
+    @ObservationIgnored private var siteChanges: [LoggedEvent] = []
     @ObservationIgnored private var database: LoopusDatabase?
     @ObservationIgnored private var engine: SyncEngine?
     @ObservationIgnored private let usesSavedConnection: Bool
@@ -125,6 +127,7 @@ final class NightscoutStore: LiveDataSource {
         forecast = []
         deviceStatus = nil
         treatments = .empty
+        siteChanges = []
         profile = nil
         lastSuccessfulSync = nil
         reportRevision = nil
@@ -203,7 +206,10 @@ final class NightscoutStore: LiveDataSource {
         switch collection {
         case .entries: reloadGlucose(database, site, now)
         case .devicestatus: reloadDeviceStatus(database, site)
-        case .treatments: reloadTreatments(database, site, now)
+        case .treatments:
+            reloadTreatments(database, site, now)
+            // A pod change arrives as a treatment and changes the pump values.
+            reloadDeviceStatus(database, site)
         case .profile:
             // A few recent profile records cover one that starts later than it was uploaded.
             profile = ProfileDecoding.active((try? database.latestRecords(site: site, collection: .profile, limit: 5)) ?? [], now: now)
@@ -217,9 +223,11 @@ final class NightscoutStore: LiveDataSource {
     private func reloadTreatments(_ database: LoopusDatabase, _ site: SiteID, _ now: Date) {
         // Treatments are cached raw; decode the recent ones. A wider window than the chart keeps
         // long overrides and the 24 h list complete.
-        let treatmentRecords = (try? database.records(site: site, collection: .treatments,
-                                                      from: now.addingTimeInterval(-treatmentWindow), to: now.addingTimeInterval(3600))) ?? []
-        treatments = TreatmentDecoding.log(treatmentRecords)
+        let treatmentStart = now.addingTimeInterval(-treatmentWindow)
+        let records = (try? database.records(site: site, collection: .treatments,
+                                             from: now.addingTimeInterval(-PodStatus.serviceLife), to: now.addingTimeInterval(3600))) ?? []
+        treatments = TreatmentDecoding.log(records.filter { ($0.eventAt ?? .distantPast) >= treatmentStart })
+        siteChanges = TreatmentDecoding.siteChanges(records)
     }
 
     private func reloadDeviceStatus(_ database: LoopusDatabase, _ site: SiteID) {
@@ -228,9 +236,28 @@ final class NightscoutStore: LiveDataSource {
             forecast = []
             return
         }
-        deviceStatus = DeviceStatusSummary(snapshot)
+        deviceStatus = DeviceStatusSummary(snapshot, pod: podInputs(database, site))
         let prediction = try? database.prediction(site: site, snapshotID: snapshot.sourceID)
         forecast = prediction?.points.map { ForecastPoint(date: $0.at, glucose: $0.glucose) } ?? []
+    }
+
+    /// The pump values come from the newest upload with a pump section, and the reservoir also from
+    /// earlier ones, because Loop often leaves it out (ADR 0018).
+    private func podInputs(_ database: LoopusDatabase, _ site: SiteID) -> PodStatusInputs {
+        let pump = try? database.latestPumpSnapshot(site: site)
+        // The message has no column; read it from the raw record.
+        let raw = pump.flatMap { try? database.record(site: site, collection: .devicestatus, sourceID: $0.sourceID) }
+        let message = raw.flatMap { try? DeviceStatusDTO.decode($0).get() }?.pump?.message
+        let last = try? database.latestReservoir(site: site, from: Date().addingTimeInterval(-PodStatus.serviceLife))
+        let state = try? database.syncState(site: site, collection: .devicestatus)
+        var covered: HalfOpenDateInterval?
+        if let oldest = state?.oldestCoveredAt, let newest = state?.lastSuccessAt {
+            covered = HalfOpenDateInterval(start: oldest, end: newest)
+        }
+        return PodStatusInputs(
+            pump: pump.map { PumpReport(at: $0.createdAt, reservoirUnits: $0.reservoir, manufacturer: $0.pumpManufacturer, message: message) },
+            lastReservoir: last,
+            siteChanges: siteChanges, covered: covered)
     }
 
     /// Reads report windows from the cache. Empty when no site is connected.
@@ -318,14 +345,13 @@ final class NightscoutStore: LiveDataSource {
 
 extension DeviceStatusSummary {
     /// Maps a cached Nightscout device status. Absent values stay nil and show as "not reported".
-    init(_ s: DeviceSnapshot) {
+    init(_ s: DeviceSnapshot, pod: PodStatusInputs) {
         self.init(
             iobUnits: s.iob,
             cobGrams: s.cob,
             loopCompletedAt: s.loopAt,
             tempBasalUnitsPerHour: s.enactedRate,
-            reservoirUnits: s.reservoir,
-            podExpiresAt: nil,
+            pod: pod,
             reportedAt: s.createdAt,
             isSynthetic: false
         )

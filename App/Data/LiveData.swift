@@ -76,8 +76,8 @@ struct DeviceStatusSummary: Equatable {
     let cobGrams: Double?
     let loopCompletedAt: Date?
     let tempBasalUnitsPerHour: Double?
-    let reservoirUnits: Double?
-    let podExpiresAt: Date?
+    /// For the reservoir and the pod life, worked out by `PodStatus` at the time shown (ADR 0018).
+    let pod: PodStatusInputs
     /// When the device status was uploaded.
     let reportedAt: Date?
     let isSynthetic: Bool
