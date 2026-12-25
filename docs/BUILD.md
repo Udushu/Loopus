@@ -65,7 +65,9 @@ Repository **variables** (Settings → Secrets and variables → Actions → Var
 ### 1.6 Create the identifier, certificate and profile
 Actions → **testflight** → Run workflow → branch `main`, lane **certs** → approve the environment.
 
-This registers `<prefix>.loopus`, creates an Apple Distribution certificate (or reuses one already in the match repo) and an App Store provisioning profile, and stores them encrypted in `Loopus-Match-Secrets`.
+This registers `<prefix>.loopus` and `<prefix>.loopus.widget` (the Home Screen widget, ADR 0019), creates an Apple Distribution certificate (or reuses one already in the match repo) and an App Store provisioning profile for each, and stores them encrypted in `Loopus-Match-Secrets`.
+
+**After the widget was added:** run **certs** once more before the next **beta**. It keeps the app's certificate and profile and adds the widget's. Otherwise **beta** stops with "match did not return a profile name for `<prefix>.loopus.widget`". No step on developer.apple.com is needed: the widget shares data with the app through a Keychain group, which App Store profiles already allow, not through an App Group.
 
 Note: a team can hold only a few distribution certificates. If certificate creation fails with a limit error, revoke an unused one at developer.apple.com → Certificates. Do not revoke the one your Loop builds use unless you are prepared to rebuild Loop.
 
@@ -81,7 +83,7 @@ App → TestFlight → Internal Testing → **+** group, e.g. `Owner`, add yours
 
 Actions → **testflight** → Run workflow → `main`, lane **beta** → approve.
 
-The lane: creates a temporary keychain → downloads the certificate and profile with match (read-only) → sets manual signing on the app target → archives Release with build number = run number + offset → exports the IPA → uploads with the API key → deletes the keychain. The run ends once the upload succeeds; it does not wait for App Store Connect to process the build. TestFlight emails you when the build is ready.
+The lane: creates a temporary keychain → downloads the certificate and profile with match (read-only) → sets manual signing on the app and widget targets → archives Release with build number = run number + offset → exports the IPA → uploads with the API key → deletes the keychain. The run ends once the upload succeeds; it does not wait for App Store Connect to process the build. TestFlight emails you when the build is ready.
 
 Export compliance is pre-answered: `ITSAppUsesNonExemptEncryption = NO` (the app uses only system HTTPS).
 
@@ -108,6 +110,7 @@ An upload is not a success by itself. Done means: the build shows **Ready to Tes
 | match: authentication or 404 on git clone | `GH_PAT` lacks access to `Loopus-Match-Secrets`, or the repo name/owner differs (`MATCH_REPO_NAME`). |
 | match: "Couldn't decrypt the repo" | `MATCH_PASSWORD` differs from the one used when **certs** ran. |
 | "No profile for bundle ID" in beta | Run **certs** first; check `BUNDLE_ID_PREFIX` matches. |
+| "match did not return a profile name for …loopus.widget" | Run **certs** once after the widget was added (1.6). |
 | Upload: "No suitable application records" | Create the app record (1.7) with the exact bundle ID. |
 | Upload: agreement or invalid SDK errors | Accept agreements in App Store Connect; update the pinned Xcode. |
 | Run is green but the build is not in TestFlight | Apple is still processing it, or processing failed: check App Store Connect → TestFlight and your email from Apple. Rerun only if the build never appears. |

@@ -10,6 +10,7 @@ struct LoopusApp: App {
     @AppStorage(SettingsKey.chartColours) private var chartColours = ChartColours.colour
     @AppStorage(SettingsKey.demoChosen) private var demoChosen = false
     @Environment(\.scenePhase) private var scenePhase
+    private var ranges = StoredRanges()
 
     var body: some Scene {
         WindowGroup {
@@ -31,6 +32,10 @@ struct LoopusApp: App {
                 guard scenePhase == .active, !store.isDemo else { return }
                 await store.pollWhileActive()
             }
+            // The Home Screen widget follows the connection, the display settings and the newest reading (ADR 0019).
+            .onChange(of: widgetInputs, initial: true) { _, inputs in
+                WidgetBridge.publish(inputs)
+            }
             .onChange(of: scenePhase) { _, phase in
                 switch phase {
                 case .active: store.nightscout.loadSavedConnection()
@@ -49,6 +54,12 @@ struct LoopusApp: App {
         store.nightscout.loadSavedConnection()
         BackgroundRefresh.schedule(connected: !store.isDemo)
         await store.nightscout.refreshInBackground()
+        WidgetBridge.publish(widgetInputs)
+    }
+
+    private var widgetInputs: WidgetInputs {
+        WidgetInputs(siteURL: store.isDemo ? nil : store.nightscout.siteURL, unit: store.unit, range: ranges.inRange,
+                     policy: store.freshnessPolicy, palette: palette, latestReadingID: store.latest?.id)
     }
 }
 
