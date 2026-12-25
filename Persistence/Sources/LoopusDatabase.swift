@@ -401,6 +401,38 @@ public final class LoopusDatabase: Sendable {
         }
     }
 
+    /// Device statuses uploaded in `[start, end)` for cycle replay (ADR 0017), oldest first, at most `limit`.
+    /// Uploads without a Loop section, without a cycle time and without a forecast are all kept. Forecast values
+    /// are not read: `prediction(site:snapshotID:)` reads them for the one upload that is selected.
+    /// The interval is by upload time; callers widen it with `ReplayBuilder.uploadInterval(for:)`.
+    public func replayTelemetry(site: SiteID, uploadedFrom start: Date, to end: Date, limit: Int = 20_000) throws -> ReplayTelemetryPage {
+        try writer.read { db in
+            let rows = try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT s.*, p.snapshotID IS NOT NULL AS hasPrediction, r.schemaVersion AS parserVersion
+                    FROM deviceSnapshot s
+                    LEFT JOIN prediction p ON p.site = s.site AND p.snapshotID = s.sourceID
+                    LEFT JOIN rawRecord r ON r.site = s.site AND r.collection = ? AND r.sourceID = s.sourceID
+                    WHERE s.site = ? AND s.createdAt >= ? AND s.createdAt < ?
+                    ORDER BY s.createdAt, s.sourceID
+                    LIMIT ?
+                    """,
+                arguments: [NightscoutCollection.devicestatus.rawValue, site.rawValue,
+                            start.timeIntervalSince1970, end.timeIntervalSince1970, max(limit, 0) + 1]
+            )
+            let telemetry = rows.prefix(max(limit, 0)).map { row -> ReplayTelemetry in
+                let hasPrediction: Bool = row["hasPrediction"]
+                let parserVersion: Int? = row["parserVersion"]
+                let forecast: ReplayForecastStatus = hasPrediction
+                    ? .stored(spacingChecked: (parserVersion ?? 0) >= Schema.firstParserKeepingForecastSpacing)
+                    : .notStored
+                return ReplayTelemetry(Self.snapshot(row), forecast: forecast)
+            }
+            return ReplayTelemetryPage(telemetry: Array(telemetry), isTruncated: rows.count > max(limit, 0))
+        }
+    }
+
     /// The first numbers of a JSON array of numbers, as written by this class. Empty when one cannot be read.
     static func leadingValues(_ json: String, _ count: Int) -> [Double] {
         let parts = json.drop { $0 == "[" }.split(separator: ",", maxSplits: count).prefix(count)

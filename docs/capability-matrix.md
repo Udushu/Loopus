@@ -48,11 +48,14 @@ What the owner's Nightscout site actually sends, field by field. `docs/nightscou
 | `loop.iob.iob` | number, U | Insulin on board, may be negative | IOB cell, meal detail (ADR 0010) | unknown | documented | | |
 | `loop.cob.cob` | number, g | Carbs on board | COB cell | unknown | documented | | |
 | `loop.predicted.startDate` | ISO 8601 | Forecast start | Dashed forecast line | unknown | documented | | |
-| `loop.predicted.values` | array of numbers, mg/dL | Forecast, 5 min apart expected | Dashed line, Eventual cell (last value) | unknown | to verify on device | | Spacing |
+| `loop.predicted.values` | array of numbers, mg/dL | Forecast, 5 min apart expected | Dashed line, Eventual cell (last value), cycle replay | unknown | to verify on device | | Spacing. A forecast with an element that is not a number is rejected whole (ADR 0017) |
 | `loop.enacted.rate` | number, U/h | Enacted temp basal | Temp basal cell | unknown | documented | | |
 | `loop.enacted.duration` | number, unit unknown | Temp basal duration | Stored only | unknown | to verify on device | | Minutes or seconds? |
 | `loop.enacted.bolusVolume` | number, U | Automatic bolus | Stored only (Phase 3) | unknown | documented | | |
-| `loop.failureReason` | string | Why a cycle failed | Stored only | unknown | documented | | |
+| `loop.failureReason` | string | Why a cycle failed | Stored only; cycle replay (ADR 0017) | unknown | documented | | Does a failed upload repeat the last cycle time? |
+| `device` | string | Uploading device | Cycle replay: only way to tell two uploaders apart | unknown | to verify on device | | Stable across uploads? Unique per phone? |
+| `loop.iob.timestamp`, `loop.cob.timestamp` | ISO 8601 | Time of the value | Cycle replay, value time | unknown | to verify on device | | Same as `loop.timestamp`, or later? |
+| Repeated uploads | | One cycle uploaded more than once | Cycle replay groups them (ADR 0017) | unknown | to verify on device | | How often, and with the same values? |
 | `pump.reservoir` | number, U | Reservoir | Reservoir cell | unknown | documented | | Omnipod may report only below 50 U |
 | `pump.battery.percent` | number, % | Pump battery | Not shown yet | unknown | documented | | |
 | `pump.suspended` | boolean | Pump suspended | Stored only | unknown | documented | | |

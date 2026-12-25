@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased: cycle replay, data foundations (PR 1 of 6)
+
+- The owner opened Phase 5 for cycle replay (ADR 0017). The brief is in `docs/cycle-replay-specification.md`. This PR has no UI. Analysis › Cycle replay comes in PR 2.
+- `Domain`: `CycleReplay.swift` with the anchor, the telemetry of one upload, the cycle with its alternate uploads, the window of a day, the reading at an anchor and a checked forecast. Unknown stays nil, and negative IOB is kept.
+- `AnalyticsCore`: `ReplayBuilder` (`replay.grouping` v1). Groups repeated uploads of one cycle only when the device and the cycle time match. Picks the earliest upload as the original and never merges fields. Keeps uploads without a cycle time apart from cycles, and shows a repeated cycle time with a new failure at its upload time. Also finds the reading at or before an anchor and gives local days across clock changes.
+- `Persistence`: `replayTelemetry(site:uploadedFrom:to:limit:)`, a bounded read by upload time that leaves out forecast values. It keeps uploads without a forecast or a cycle time, and says when the limit cut the read short. No migration, index or new endpoint.
+- Fix: a forecast with an element that is not a number is now rejected whole. Before, that element was dropped, so the values after it were drawn 5 minutes too early. Such a forecast now also has no eventual value on Live. The parser version is now 2. Forecasts cached by an older build are marked "spacing not checked" in replay until they are downloaded again.
+- Tests: synthetic fixture `nightscout-v3-devicestatus-replay.json`, with tests RP01–RP07, RP13 and RP14 in `AnalyticsCore`, `Persistence` and `NightscoutClient`.
+- Limits: `device` is the only source discriminator. Nightscout keeps only the latest revision of a record. Forecast spacing and enacted duration units are still unverified.
+
 ## Unreleased: screenshots in the README
 
 - `README.md` has a Screenshots section: 14 demo-mode screens (Live, Reports, Insulin, Analysis, Atlas, Settings; light and dark) from the `ios-ci` UI tests, stored in `docs/screenshots/` at 390 px wide. Synthetic data only. Docs only, no code change.

@@ -66,6 +66,23 @@ struct DTOTests {
         }
     }
 
+    /// RP06 (ADR 0017): dropping a bad element would move every later value 5 minutes earlier.
+    @Test func forecastWithABadElementIsRejectedWhole() throws {
+        let recs = try records("nightscout-v3-devicestatus-replay", .devicestatus)
+        let ds = try recs.map { try DeviceStatusDTO.decode($0).get() }
+        let bad = try #require(ds.first { $0.sourceID == "syn-rp-009" }?.loop)
+        #expect(bad.predictedValues.isEmpty)
+        #expect(bad.predictedValuesRejected)
+        #expect(bad.eventualGlucose == nil)
+        #expect(bad.predictedStart != nil) // the start is still read; the values are not used
+        let good = try #require(ds.first { $0.sourceID == "syn-rp-011" }?.loop)
+        #expect(good.predictedValues == [150, 152, 155, 157, 158])
+        #expect(!good.predictedValuesRejected)
+        let none = try #require(ds.first { $0.sourceID == "syn-rp-007" }?.loop)
+        #expect(none.predictedValues.isEmpty && !none.predictedValuesRejected)
+        #expect(none.timestamp == nil)
+    }
+
     @Test func deviceStatusPage() throws {
         let recs = try records("nightscout-v3-devicestatus-page", .devicestatus)
         let ds = try recs.map { try DeviceStatusDTO.decode($0).get() }
@@ -76,6 +93,7 @@ struct DTOTests {
         #expect(loop.iob == -0.35) // negative IOB is valid
         #expect(loop.cob == 12.5)
         #expect(loop.predictedValues == [120, 118, 116, 115, 114, 112])
+        #expect(!loop.predictedValuesRejected)
         #expect(loop.eventualGlucose == GlucoseValue(mgdL: 112))
         #expect(loop.predictedStart == ISO8601.parse("2026-01-01T00:05:00Z"))
         #expect(loop.enactedRate == 0.4)

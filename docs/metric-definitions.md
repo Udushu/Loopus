@@ -18,6 +18,7 @@ Authoritative definitions are in `SPECIFICATION.md` §6. This file records the i
 | `insulin.onboard` | 1 | implemented (ADR 0010) | Estimate of insulin still active at one moment, by source. See below. |
 | `analysis.mealbasal` | 1 | implemented (ADR 0010) | Meals in three groups by the basal still active before them. See below. |
 | `analysis.forecast` | 1 | implemented (Phase 4) | Loop's forecast error. See below. |
+| `replay.grouping` | 1 | implemented (ADR 0017) | Anchors of cycle replay from device-status uploads. See below. |
 | `analysis.changes` | 1 | implemented (Phase 4) | Days before and after a settings change. See below. |
 | `analysis.sites` | 1 | implemented (ADR 0012) | Pod sites compared with each other. See below. |
 | `analysis.quality` | 1 | implemented (Phase 4) | Patterns in the CGM data worth a second look. See below. |
@@ -137,6 +138,19 @@ Crossings of 70 or 180 mg/dL are solved on the line. An episode starts with ≥ 
 - Forecast value: linear between its points. Nil outside them. Measured value: the timeline, else the nearest reading within 150 s.
 - Eligible: target time before now and inside the forecast. Coverage = compared / eligible × 100.
 - One forecast per issue time. "No later entries": no carbs and no manual, unknown-type or unknown-amount bolus in (issue time, target].
+
+## `replay.grouping` v1 (`AnalyticsCore/ReplayBuilder.swift`, ADR 0017)
+
+- Reported cycle: an upload with a Loop section and `loop.timestamp`; anchor = that time. Upload-only: a Loop section without it; anchor = `created_at`, not counted as a cycle. No Loop section: context only.
+- One cycle = same non-empty `device` and exactly the same cycle time. Original = earliest upload time, then lowest record ID; the others are alternates, oldest first. Without a device every upload is its own anchor.
+- A later upload of the same cycle with a failure reason different from the original's: upload-only at its upload time, flagged as repeating the earlier cycle time.
+- Flags: no device; another anchor at the same cycle time; uploaded more than 60 s before its cycle time.
+- Order: anchor time, reported before upload-only, record ID. An anchor belongs to `[start, end)`; a day is a local calendar day.
+- Cache read by upload time, `[start − 6 h, end + 6 h)`.
+- Reading at the anchor: latest measured at or before it, at most 60 min earlier; freshness from the display-only policy (10 / 15 min).
+- Forecast: rejected when empty, when an element is not finite or when the interval is not a positive finite number. Read from its own start; nil outside its points.
+
+Golden tests: `Packages/AnalyticsCore/Tests/ReplayTests.swift`, `Persistence/Tests/ReplayTelemetryTests.swift`.
 
 ## `analysis.changes` v1 (`AnalyticsCore/SettingsChanges.swift`, ADR 0009)
 
