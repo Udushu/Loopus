@@ -622,6 +622,18 @@ final class DemoScreenshotTests: XCTestCase {
             XCTAssertTrue(chart.waitForExistence(timeout: 60), "The demo has cycles today")
             sleep(1)
             attach(app, name: "\(name)-replay")
+            // PR 4: IOB and COB as reported, under the chart, and the forecasts of earlier cycles.
+            let lane = app.descendants(matching: .any)["replayIOBLane"].firstMatch
+            scrollTo(lane, in: app, limit: 8)
+            XCTAssertTrue(lane.exists, "IOB lane shown")
+            attach(app, name: "\(name)-replay-lanes")
+            let earlier = app.switches["replayEarlier"].firstMatch
+            scrollTo(earlier, in: app, limit: 8)
+            earlier.tap()
+            XCTAssertTrue(app.descendants(matching: .any)["replayEarlierNote"].firstMatch.waitForExistence(timeout: 20))
+            sleep(1)
+            app.swipeDown(); app.swipeDown()
+            attach(app, name: "\(name)-replay-earlier-forecasts")
             let inspector = app.descendants(matching: .any)["replayInspector"].firstMatch
             scrollTo(inspector, in: app, limit: 12)
             attach(app, name: "\(name)-replay-inspector")

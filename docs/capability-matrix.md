@@ -54,7 +54,8 @@ What the owner's Nightscout site actually sends, field by field. `docs/nightscou
 | `loop.enacted.bolusVolume` | number, U | Automatic bolus | Stored only (Phase 3) | unknown | documented | | |
 | `loop.failureReason` | string | Why a cycle failed | Stored only; cycle replay (ADR 0017) | unknown | documented | | Does a failed upload repeat the last cycle time? |
 | `device` | string | Uploading device | Cycle replay: only way to tell two uploaders apart | unknown | to verify on device | | Stable across uploads? Unique per phone? |
-| `loop.iob.timestamp`, `loop.cob.timestamp` | ISO 8601 | Time of the value | Cycle replay, value time | unknown | to verify on device | | Same as `loop.timestamp`, or later? |
+| `loop.iob.timestamp`, `loop.cob.timestamp` | ISO 8601 | Time of the value | Cycle replay, value time and the IOB/COB lanes | unknown | to verify on device | | Same as `loop.timestamp`, or later? |
+| `loop.cob.timestamp` present when `loop.cob.cob` is | ISO 8601 | Time of COB | COB lane; a hollow dot when only the upload time is known | unknown | to verify on device | | How often is it missing? |
 | Repeated uploads | | One cycle uploaded more than once | Cycle replay groups them (ADR 0017) | unknown | to verify on device | | How often, and with the same values? |
 | `pump.reservoir` | number, U | Reservoir | Reservoir cell | unknown | documented | | Omnipod: missing above 50 U and when the reading is older than 15 min (Loop source). The cell then follows ADR 0018 |
 | `pump.manufacturer` | string | "Insulet" for every Omnipod | Reservoir and Pod cells | unknown | documented | | |

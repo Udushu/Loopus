@@ -12,6 +12,10 @@ struct CycleReplayView: View {
     @State private var day = Date()
     @State private var hours = 6
     @State private var reveal = false
+    /// PR 4: forecasts of earlier cycles beside the chosen one, and the reported IOB and COB lanes.
+    @State private var showsEarlier = false
+    @State private var earlierCount = ReplayForecastHistory.defaultCount
+    @State private var showsLanes = true
     /// A tap that found no cycle: shown until the next choice.
     @State private var gapNote: String?
     @State private var focusApplied = false
@@ -42,6 +46,8 @@ struct CycleReplayView: View {
             model.load(loader: store.reportLoader, key: key, freshness: store.freshnessPolicy)
         }
         .onChange(of: model.selectedID) { gapNote = nil }
+        .onChange(of: showsEarlier) { model.showEarlierForecasts(showsEarlier ? earlierCount : 0) }
+        .onChange(of: earlierCount) { if showsEarlier { model.showEarlierForecasts(earlierCount) } }
     }
 
     // MARK: Day and controls
@@ -81,6 +87,19 @@ struct CycleReplayView: View {
                 .foregroundStyle(theme.ink)
                 .accessibilityHint("Shows what was measured and logged after the chosen cycle")
                 .accessibilityIdentifier("replayReveal")
+            Toggle("Earlier forecasts", isOn: $showsEarlier)
+                .foregroundStyle(theme.ink)
+                .accessibilityHint("Draws the forecasts of the cycles before the chosen one, for comparison")
+                .accessibilityIdentifier("replayEarlier")
+            if showsEarlier {
+                Stepper("\(earlierCount) cycles before", value: $earlierCount, in: 1...ReplayForecastHistory.maxCount)
+                    .foregroundStyle(theme.ink)
+                    .accessibilityIdentifier("replayEarlierCount")
+            }
+            Toggle("IOB and COB lanes", isOn: $showsLanes)
+                .foregroundStyle(theme.ink)
+                .accessibilityHint("Shows IOB and COB as reported by Loop under the chart")
+                .accessibilityIdentifier("replayLanes")
         }
     }
 
@@ -137,8 +156,14 @@ struct CycleReplayView: View {
         let unit = store.unit
         let cycles = d.window.cycles
         let index = model.selectedIndex ?? 0
+        let history = showsEarlier && model.history?.anchorID == cycle.id ? model.history : nil
         ReplayChart(day: d, cycle: cycle, detail: model.detail?.cycleID == cycle.id ? model.detail : nil, hours: hours,
-                    reveal: reveal, unit: unit) { date in pick(date, in: cycles, zone: d.timeZone) }
+                    reveal: reveal, unit: unit, earlier: history?.forecasts ?? [], showsLanes: showsLanes) { date in
+            pick(date, in: cycles, zone: d.timeZone)
+        }
+        if showsEarlier {
+            Footnote(history.map { earlierNote($0) } ?? "Reading the earlier forecasts…").accessibilityIdentifier("replayEarlierNote")
+        }
         if let gapNote {
             Footnote(gapNote).accessibilityIdentifier("replayGapNote")
         }
@@ -188,6 +213,15 @@ struct CycleReplayView: View {
             }
             StepButton(systemImage: "chevron.right", label: "Cycle after", isPossible: index < cycles.count - 1, id: "replayNextCycle") { model.step(1) }
         }
+    }
+
+    private func earlierNote(_ h: ReplayForecastHistory) -> String {
+        var parts = ["\(AnalysisFormat.count(h.forecasts.count, "earlier forecast", "earlier forecasts")) shown"]
+        if h.cyclesFound < h.requested { parts.append("only \(AnalysisFormat.count(h.cyclesFound, "reported cycle", "reported cycles")) earlier on this day") }
+        if h.notStored > 0 { parts.append("\(h.notStored) without a stored forecast") }
+        if h.rejected > 0 { parts.append("\(h.rejected) rejected as not readable") }
+        if h.skippedUploadOnly > 0 { parts.append("\(AnalysisFormat.count(h.skippedUploadOnly, "upload", "uploads")) without a cycle time left out") }
+        return parts.joined(separator: "; ") + "."
     }
 
     private func focusNote(_ f: ReplayFocus, zone: TimeZone) -> String {

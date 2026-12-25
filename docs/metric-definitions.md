@@ -170,6 +170,8 @@ Golden tests: `Packages/AnalyticsCore/Tests/ReplayTests.swift`, `Persistence/Tes
 
 Golden tests: `Packages/AnalyticsCore/Tests/ReplayOutcomeTests.swift`, `ReplayContextJoinTests.swift`.
 
+Earlier forecasts (PR 4, `AnalyticsCore/ReplayHistory.swift`) are displayed, not scored: no error, average or trend is computed from them. The forecasts of the 1–6 reported cycles before the chosen one, each from its own start; upload-only anchors, forecasts not stored and rejected forecasts are left out and counted. Reported IOB and COB lanes: one point per cycle at the value's own time, runs broken after more than 10 minutes, nothing filled in. Golden tests: `ReplayHistoryTests.swift`.
+
 ## `replay.context` v1 (`AnalyticsCore/ReplayContextJoin.swift`, ADR 0017)
 
 Reconstructed from the cache when the cycle is shown, and labelled as such. Not what Loop knew at the time.

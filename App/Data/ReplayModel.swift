@@ -18,6 +18,11 @@ struct ReplayDay: Sendable {
     let profiles: [ReplayProfileVersion]
     /// The scheduled basal over `samples`' time, from the profile version then in effect. Reconstructed context.
     let scheduled: [BasalTimeline.Step]
+    /// IOB and COB as reported by Loop in the uploads read for the day (PR 4), one point per cycle.
+    let iob: ReplayReportedSeries
+    let cob: ReplayReportedSeries
+    /// The uploads read for the day, by upload time: outside it the lanes show nothing known.
+    let uploadsRead: HalfOpenDateInterval
     let isTruncated: Bool
     /// The review time. Nothing at or after it is shown or compared.
     let now: Date
@@ -83,9 +88,14 @@ final class ReplayModel {
     private(set) var detail: ReplayDetail?
     /// Set when a deep link chose the cycle; cleared by the next choice.
     private(set) var focus: ReplayFocus?
+    /// The earlier forecasts of the chosen cycle, when asked for (PR 4).
+    private(set) var history: ReplayForecastHistory?
 
     @ObservationIgnored private var dayTask: Task<Void, Never>?
     @ObservationIgnored private var detailTask: Task<Void, Never>?
+    @ObservationIgnored private var historyTask: Task<Void, Never>?
+    /// Earlier forecasts asked for; 0 when the comparison is off.
+    @ObservationIgnored private var historyCount = 0
     @ObservationIgnored private var requested: DayKey?
     @ObservationIgnored private var cache: [DayKey: ReplayDay] = [:]
     @ObservationIgnored private var cacheOrder: [DayKey] = []
@@ -147,8 +157,10 @@ final class ReplayModel {
     func clear() {
         dayTask?.cancel()
         detailTask?.cancel()
+        historyTask?.cancel()
         day = nil
         detail = nil
+        history = nil
         selectedID = nil
         focus = nil
         failure = nil
@@ -161,6 +173,7 @@ final class ReplayModel {
         guard let day, let cycle = day.window.cycles.first(where: { $0.id == id }), let loader else { return }
         if focus.map({ $0.cycleAt != cycle.anchor.anchorAt }) ?? false { focus = nil }
         selectedID = id
+        loadHistory()
         if detail?.cycleID == id, detail?.dayKey == day.key { return }
         detail = nil
         detailTask?.cancel()
@@ -173,6 +186,41 @@ final class ReplayModel {
             guard let self, !Task.isCancelled, self.selectedID == id, self.day?.key == day.key,
                   case .success(let d) = outcome else { return }
             self.detail = d
+        }
+    }
+
+    /// Shows the forecasts of up to `count` reported cycles before the chosen one; 0 turns the comparison off.
+    func showEarlierForecasts(_ count: Int) {
+        historyCount = min(max(count, 0), ReplayForecastHistory.maxCount)
+        loadHistory()
+    }
+
+    /// Reads only the forecasts of the few cycles shown, by their uploads (spec §11.1).
+    private func loadHistory() {
+        let count = historyCount
+        guard count > 0, let day, let i = selectedIndex, let loader else {
+            historyTask?.cancel()
+            history = nil
+            return
+        }
+        let cycles = day.window.cycles
+        let id = cycles[i].id
+        if let h = history, h.anchorID == id, h.requested == count { return }
+        historyTask?.cancel()
+        history = nil
+        historyTask = Task { [weak self] in
+            let work = Task.detached(priority: .userInitiated) {
+                let previous = ReplayForecastHistory.previous(before: i, in: cycles, count: count)
+                return try ReplayForecastHistory.build(anchorID: id, requested: count, previous: previous.cycles,
+                                                       skippedUploadOnly: previous.skippedUploadOnly) { t in
+                    try Task.checkCancellation()
+                    return try loader.replay.forecast(t.sourceID)
+                }
+            }
+            let outcome = await withTaskCancellationHandler { await work.result } onCancel: { work.cancel() }
+            guard let self, !Task.isCancelled, self.selectedID == id, self.historyCount == count, self.day?.key == day.key,
+                  case .success(let h) = outcome else { return }
+            self.history = h
         }
     }
 
@@ -201,6 +249,7 @@ final class ReplayModel {
         } else {
             selectedID = nil
             detail = nil
+            history = nil
         }
     }
 
@@ -230,7 +279,8 @@ final class ReplayModel {
         let timeZone = TimeZone(identifier: key.timeZone) ?? .current
         let calendar = ReportModel.calendar(timeZone)
         let interval = ReplayBuilder.day(containing: key.day, calendar: calendar)
-        let uploads = try loader.replay.uploads(ReplayBuilder.uploadInterval(for: interval))
+        let read = ReplayBuilder.uploadInterval(for: interval)
+        let uploads = try loader.replay.uploads(read)
         try Task.checkCancellation()
         let window = ReplayBuilder.window(uploads: uploads.telemetry, in: interval)
         // A day of history before the first cycle for the longest view, and the outcome window after the last.
@@ -245,6 +295,8 @@ final class ReplayModel {
         let oldest = coverage.deviceStatus?.start ?? now.addingTimeInterval(-90 * 86_400)
         return ReplayDay(key: key, interval: interval, window: window, samples: samples, log: log, coverage: coverage,
                          profiles: profiles, scheduled: ReplayContextJoin.scheduledSteps(profiles, in: span),
+                         iob: ReplayReportedLanes.iob(uploads.telemetry), cob: ReplayReportedLanes.cob(uploads.telemetry),
+                         uploadsRead: read,
                          isTruncated: uploads.isTruncated, now: now, timeZone: timeZone,
                          firstDay: min(calendar.startOfDay(for: oldest), lastDay), lastDay: lastDay)
     }

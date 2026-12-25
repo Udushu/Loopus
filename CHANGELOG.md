@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased: cycle replay, forecast history and IOB/COB lanes (PR 4 of 6)
+
+- Earlier forecasts (off by default): the forecasts of the 1–6 reported cycles before the chosen one, each from its own start, lighter and labelled by cycle time. Uploads without a cycle time, forecasts not stored and rejected forecasts are left out and counted. Only those forecasts are read. Shown for comparison, not scored.
+- IOB and COB lanes under the chart (on by default): the values Loop reported, one step per cycle at their own times. Time without a value is hatched, never filled with zero or bridged. IOB below zero is drawn below the zero line.
+- `AnalyticsCore`: `ReplayForecastHistory` and `ReplayReportedLanes` in `ReplayHistory.swift`.
+- Tests: RP19 and RP20 with the bound on earlier cycles and repeated uploads in `ReplayHistoryTests.swift`; the UI test takes the lanes and the earlier forecasts in light, dark and the largest text size.
+- Limits: the lanes use the uploads read for the day, 6 hours on either side, so a long view of an early cycle is hatched before that; a lane value cannot be tapped yet.
+
 ## Unreleased: cycle replay, context and diagnostics (PR 3 of 6)
 
 - Cycle replay shows "Context from the saved data" under what the upload reported: the profile then in effect, its scheduled basal and correction range, and the override and temp basal logged then (`replay.context` v1). A profile uploaded after the cycle is marked, because Loop may not have had it. Before the first known profile nothing is shown, never today's settings.
