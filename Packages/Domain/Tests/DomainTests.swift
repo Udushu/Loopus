@@ -268,6 +268,14 @@ struct FreshnessSettingsTests {
 
 @Suite("Range status on Live (ADR 0006, display only)")
 struct RangeStatusTests {
+    @Test func shortTitlesForTheWidget() {
+        #expect(RangeStatus.veryLow.shortTitle == "Very low")
+        #expect(RangeStatus.low.shortTitle == "Below range")
+        #expect(RangeStatus.inRange.shortTitle == "In range")
+        #expect(RangeStatus.high.shortTitle == "Above range")
+        #expect(RangeStatus.veryHigh.shortTitle == "Very high")
+    }
+
     let range = UserRange.defaultInRange          // 70–180 mg/dL, shown 3.9–10.0
     let owner = UserRange(lower: .init(mmolL: 3.9), upper: .init(mmolL: 10.0))!
 

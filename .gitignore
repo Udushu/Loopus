@@ -3,6 +3,9 @@
 *.xcworkspace
 App/Info.plist
 UITests/Info.plist
+Widget/Info.plist
+App/Loopus.entitlements
+Widget/LoopusWidget.entitlements
 
 # Build output
 build/
