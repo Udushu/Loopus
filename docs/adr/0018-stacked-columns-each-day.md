@@ -1,4 +1,4 @@
-# ADR 0017: Stacked columns for each day
+# ADR 0018: Stacked columns for each day
 
 Status: accepted (owner chose from a mock-up, 2026-12-25). Replaces "Columns on one line", "Running line" and the outline colours of ADR 0015. The rest of ADR 0015 stays.
 

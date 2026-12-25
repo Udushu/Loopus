@@ -1,0 +1,100 @@
+{
+  "synthetic": true,
+  "description": "Hand-made API v3 SEARCH response for cycle replay (ADR 0017). One hour of made-up uploads: one cycle uploaded three times, a second device at the same cycle time, two uploads without a device, an upload without a cycle time, a stale repeat with a new failure, a forecast with a bad element, a device-only record, and a COB time after the cycle. Not patient data.",
+  "status": 200,
+  "result": [
+    {
+      "identifier": "syn-rp-001",
+      "created_at": "2026-01-01T00:05:20Z",
+      "device": "loop://synthetic-phone-a",
+      "loop": {
+        "name": "Loop",
+        "version": "0.0.0-synthetic",
+        "timestamp": "2026-01-01T00:05:00Z",
+        "iob": { "iob": -0.4, "timestamp": "2026-01-01T00:05:00Z" },
+        "predicted": { "startDate": "2026-01-01T00:05:00Z", "values": [110, 112, 115, 118, 120, 121, 122] },
+        "enacted": { "rate": 0.6, "duration": 30, "timestamp": "2026-01-01T00:05:01Z", "received": true, "bolusVolume": 0.2 }
+      },
+      "pump": { "clock": "2026-01-01T00:04:50Z", "reservoir": 90, "suspended": false, "bolusing": false }
+    },
+    {
+      "identifier": "syn-rp-002",
+      "created_at": "2026-01-01T00:05:50Z",
+      "device": "loop://synthetic-phone-a",
+      "loop": {
+        "timestamp": "2026-01-01T00:05:00Z",
+        "iob": { "iob": -0.4, "timestamp": "2026-01-01T00:05:00Z" },
+        "predicted": { "startDate": "2026-01-01T00:05:00Z", "values": [110, 112, 115, 118, 120, 121, 122] }
+      }
+    },
+    {
+      "identifier": "syn-rp-003",
+      "created_at": "2026-01-01T00:06:40Z",
+      "device": "loop://synthetic-phone-a",
+      "loop": {
+        "timestamp": "2026-01-01T00:05:00Z",
+        "iob": { "iob": -0.4, "timestamp": "2026-01-01T00:05:00Z" },
+        "predicted": { "startDate": "2026-01-01T00:05:00Z", "values": [110, 112, 115, 118, 120, 121, 122] }
+      }
+    },
+    {
+      "identifier": "syn-rp-004",
+      "created_at": "2026-01-01T00:05:30Z",
+      "device": "loop://synthetic-phone-b",
+      "loop": {
+        "timestamp": "2026-01-01T00:05:00Z",
+        "iob": { "iob": 0.8, "timestamp": "2026-01-01T00:05:00Z" },
+        "predicted": { "startDate": "2026-01-01T00:05:00Z", "values": [140, 138, 136] }
+      }
+    },
+    {
+      "identifier": "syn-rp-005",
+      "created_at": "2026-01-01T00:10:20Z",
+      "loop": { "timestamp": "2026-01-01T00:10:00Z", "iob": { "iob": 0.1 } }
+    },
+    {
+      "identifier": "syn-rp-006",
+      "created_at": "2026-01-01T00:10:40Z",
+      "loop": { "timestamp": "2026-01-01T00:10:00Z", "iob": { "iob": 0.1 } }
+    },
+    {
+      "identifier": "syn-rp-007",
+      "created_at": "2026-01-01T00:15:10Z",
+      "device": "loop://synthetic-phone-a",
+      "loop": { "failureReason": "Synthetic failure" }
+    },
+    {
+      "identifier": "syn-rp-008",
+      "created_at": "2026-01-01T00:20:10Z",
+      "device": "loop://synthetic-phone-a",
+      "loop": { "timestamp": "2026-01-01T00:05:00Z", "failureReason": "Synthetic stale failure" }
+    },
+    {
+      "identifier": "syn-rp-009",
+      "created_at": "2026-01-01T00:25:15Z",
+      "device": "loop://synthetic-phone-a",
+      "loop": {
+        "timestamp": "2026-01-01T00:25:00Z",
+        "predicted": { "startDate": "2026-01-01T00:25:30Z", "values": [130, 128, "bad", 124] }
+      },
+      "pump": { "reservoir": 88 }
+    },
+    {
+      "identifier": "syn-rp-010",
+      "created_at": "2026-01-01T00:30:00Z",
+      "device": "synthetic-uploader",
+      "uploader": { "battery": 70 }
+    },
+    {
+      "identifier": "syn-rp-011",
+      "created_at": "2026-01-01T00:30:20Z",
+      "device": "loop://synthetic-phone-a",
+      "loop": {
+        "timestamp": "2026-01-01T00:30:00Z",
+        "iob": { "iob": 1.2, "timestamp": "2026-01-01T00:30:00Z" },
+        "cob": { "cob": 20, "timestamp": "2026-01-01T00:31:30Z" },
+        "predicted": { "startDate": "2026-01-01T00:31:00Z", "values": [150, 152, 155, 157, 158] }
+      }
+    }
+  ]
+}

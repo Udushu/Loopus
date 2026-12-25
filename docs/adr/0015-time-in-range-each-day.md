@@ -1,6 +1,6 @@
 # ADR 0015: Time in range for each day
 
-Status: accepted (owner chose the mock-up and asked for the implementation, 2026-12-17). The look of the columns and the running line are replaced by ADR 0017.
+Status: accepted (owner chose the mock-up and asked for the implementation, 2026-12-17). The look of the columns and the running line are replaced by ADR 0018.
 
 ## Context
 Reports gave one time in range for the whole window. The owner asked for a running time in range, or at least the time in range day by day. Insulin already has its "Each day"; glucose had only Daily overlays, which draws curves without figures. The mock-up is `mocks/daily-range.html`.

@@ -166,8 +166,11 @@ public struct DeviceStatusDTO: Sendable, Hashable {
         public let cob: Double?
         public let cobAt: Date?
         public let predictedStart: Date?
-        /// mg/dL, assumed 5 minutes apart (to verify on device).
+        /// mg/dL, assumed 5 minutes apart (to verify on device). Empty when the forecast was rejected.
         public let predictedValues: [Double]
+        /// True when `predicted.values` held something that is not a finite number. Dropping that element
+        /// would move every later value 5 minutes earlier, so the whole forecast is rejected instead.
+        public let predictedValuesRejected: Bool
         /// Enacted temp basal rate, U/h.
         public let enactedRate: Double?
         /// Enacted duration as uploaded (unit to verify on device).
@@ -215,7 +218,9 @@ public struct DeviceStatusDTO: Sendable, Hashable {
 
     private static func loopStatus(_ l: JSONValue) -> LoopStatus? {
         guard l.objectValue != nil else { return nil }
-        let values = l.value(at: "predicted.values")?.arrayValue?.compactMap(\.doubleValue) ?? []
+        let elements = l.value(at: "predicted.values")?.arrayValue ?? []
+        let numbers = elements.compactMap(\.doubleValue)
+        let rejected = numbers.count != elements.count
         return LoopStatus(
             timestamp: l["timestamp"]?.dateValue,
             name: l["name"]?.stringValue,
@@ -225,7 +230,8 @@ public struct DeviceStatusDTO: Sendable, Hashable {
             cob: l.value(at: "cob.cob")?.doubleValue,
             cobAt: l.value(at: "cob.timestamp")?.dateValue,
             predictedStart: l.value(at: "predicted.startDate")?.dateValue,
-            predictedValues: values,
+            predictedValues: rejected ? [] : numbers,
+            predictedValuesRejected: rejected,
             enactedRate: l.value(at: "enacted.rate")?.doubleValue,
             enactedDuration: l.value(at: "enacted.duration")?.doubleValue,
             enactedAt: l.value(at: "enacted.timestamp")?.dateValue,

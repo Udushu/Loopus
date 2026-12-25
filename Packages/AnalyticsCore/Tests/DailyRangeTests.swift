@@ -61,7 +61,7 @@ struct DailyRangeTests {
         #expect(daily.days.map(\.isPartial) == [false, true])
     }
 
-    /// The columns in Reports stack the five bands to 100% (ADR 0017).
+    /// The columns in Reports stack the five bands to 100% (ADR 0018).
     @Test func bandsOfEachDayAddUpTo100() {
         // Every band on every day, with today cut at 09:30.
         let values = [45.0, 60, 100, 200, 300]

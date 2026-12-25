@@ -300,7 +300,7 @@ final class DemoScreenshotTests: XCTestCase {
         }
     }
 
-    /// Time in bands for each day (ADR 0015, ADR 0017): the last finished day is open, and the arrows change the day.
+    /// Time in bands for each day (ADR 0015, ADR 0018): the last finished day is open, and the arrows change the day.
     @MainActor
     private func checkEachDay(appearance: String, in app: XCUIApplication) {
         let chart = app.descendants(matching: .any)["eachDayChart"].firstMatch

@@ -1,7 +1,7 @@
 import Foundation
 import Domain
 
-/// Time in the standard bands for each local day (spec R02, ADR 0015, ADR 0017).
+/// Time in the standard bands for each local day (spec R02, ADR 0015, ADR 0018).
 ///
 /// Each day is a `GlucoseReport` of that day alone, so every rule of `glucose.report` holds: weighted by
 /// time, gaps are missing time, and a day without readings has no percentage. Descriptive only.

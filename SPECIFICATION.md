@@ -28,12 +28,13 @@ Five tabs: Live, Reports, Insulin, Analysis, Settings. Native SwiftUI navigation
 | L06 | Live | Concise chart setting: hides the chart legend and gap labels, keeps the gap hatching and the accessible summary (ADR 0006) | P1 |
 | L07 | Live | Chart settings: a dot on each reading in the 3 h view, and the values of the highest and lowest reading in view; vertical scale auto, 2–16 or 2–22 mmol/L, never cutting off a reading; time axis as clock hours or hours from the current reading (ADR 0006) | P1 |
 | R01 | Reports | 1/3/7/14/30/90 days and custom date ranges; mean, SD, CV, GMI, TIR/TAR/TBR, coverage | P0 |
-| R02 | Reports | Time in bands for each day as stacked columns (ADR 0015, ADR 0017), daily glucose overlays, AGP percentiles, hourly distribution, weekday/weekend and period comparison | P1 |
+| R02 | Reports | Time in bands for each day as stacked columns (ADR 0015, ADR 0018), daily glucose overlays, AGP percentiles, hourly distribution, weekday/weekend and period comparison | P1 |
 | I01 | Insulin | Total daily insulin, basal and bolus breakdown, automatic/manual/unknown boluses, daily stacked bars, coverage and estimation status | P1 |
 | I02 | Insulin | Scheduled vs reconstructed basal, hourly delivery, suspension time, auto-bolus counts, carbohydrate totals, optional user-entered weight for U/kg | P1 |
 | A01 | Analysis | Configurable recurring time windows, overnight and school-day analysis, meal excursion summaries | P2 |
 | A02 | Analysis | Loop prediction error, settings-change comparison, data quality flags, retrospective response analysis (the last one in Phase 5, ADR 0009; pod sites earlier, ADR 0012) | P2 |
 | A03 | Analysis | Atlas: whole days compared with each other on the phone, a map of days and the closest days of each (ADR 0014). Kinds of days and checked findings follow. Descriptive only, no prediction | P2 |
+| A04 | Analysis | Cycle replay: one past Loop cycle as it was uploaded (cycle and upload time, IOB/COB, original forecast, reported commands, pump state), then what was measured. Never a simulation, a dose or proof of delivery (ADR 0017, `docs/cycle-replay-specification.md`) | P2 |
 | S01 | Settings | Site URL, read-only token, connection test, units, timezone, reporting ranges, refresh and cache preferences | P0 |
 | S02 | Settings | Data coverage by collection, last successful sync, diagnostics without secrets, CSV export, delete local data | P1 |
 | X01 | Extras | Widgets, Watch companion and Live Activities; optional supplementary notifications only after delivery limitations tested | P3 |
@@ -190,7 +191,7 @@ Provide exact setup steps in `docs/BUILD.md` after tool versions are selected, i
 | 2 | Glucose reports, export, AGP | Golden tests pass; documented external comparison | Merged (PR #23, ADR 0007); time in range each day added (ADR 0015, PR #33). Golden tests pass. Gate open: the owner's record in `docs/validation/external-comparison.md` is not filled in |
 | 3 | Insulin reporting | Actual schema mapping and reconciliation complete; uncertainty visible; otherwise release partial reporting only | Merged as partial reporting (PR #24, ADR 0008). Gate open: owner's Data check, `docs/capability-matrix.md` and insulin comparison |
 | 4 | Time windows, meals, prediction evaluation, profile comparisons | Synthetic validation, coverage/confounder handling verified | Merged (PR #25, ADR 0009), extended by insulin on board before meals (ADR 0010, PR #26), boluses and carbs of a meal (ADR 0011, PR #27) and pod sites (ADR 0012, PR #28) |
-| 5 | Optional retrospective research and Apple integrations | Separate review; no treatment recommendations or alarm guarantees | Open for Atlas only (ADR 0014): step 1, map and closest days, merged (PR #32). Next: kinds of days, then findings. Background refresh (ADR 0013) was asked for on its own. Widgets, Watch, Live Activities, notifications and response analysis are not started |
+| 5 | Optional retrospective research and Apple integrations | Separate review; no treatment recommendations or alarm guarantees | Open for Atlas (ADR 0014): step 1, map and closest days, merged (PR #32); next kinds of days, then findings. Open for cycle replay (ADR 0017): PR 1 of 6, data foundations, in review. Background refresh (ADR 0013) was asked for on its own. Widgets, Watch, Live Activities, notifications and response analysis are not started |
 
 For each milestone: small PRs, tests, changelog, updated docs, screenshot artifacts, list of limitations and next steps. Definition of done: reproducible build, reviewed tests, no leaked secrets, clear missing-data behavior, no writes to Nightscout, owner acceptance. Avoid speculative abstractions; implement MVP first.
 

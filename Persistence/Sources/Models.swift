@@ -92,6 +92,33 @@ public struct StoredPrediction: Sendable, Hashable {
     }
 }
 
+/// Uploads read for cycle replay. `isTruncated` is true when the interval held more than the limit.
+public struct ReplayTelemetryPage: Sendable, Hashable {
+    public var telemetry: [ReplayTelemetry]
+    public var isTruncated: Bool
+
+    public init(telemetry: [ReplayTelemetry], isTruncated: Bool) {
+        self.telemetry = telemetry
+        self.isTruncated = isTruncated
+    }
+}
+
+extension ReplayTelemetry {
+    /// The stored snapshot as reported, for cycle replay. The enacted duration keeps its uploaded number.
+    public init(_ s: DeviceSnapshot, forecast: ReplayForecastStatus) {
+        self.init(
+            sourceID: s.sourceID, uploadedAt: s.createdAt, device: s.device,
+            hasLoop: s.hasLoop, loopAt: s.loopAt, loopName: s.loopName, loopVersion: s.loopVersion,
+            iob: s.iob, iobAt: s.iobAt, cob: s.cob, cobAt: s.cobAt, eventualMgdL: s.eventualGlucose?.mgdL,
+            enactedRate: s.enactedRate, enactedDurationAsUploaded: s.enactedDuration, enactedAt: s.enactedAt,
+            enactedReceived: s.enactedReceived, enactedBolusVolume: s.enactedBolusVolume, failureReason: s.failureReason,
+            hasPump: s.hasPump, pumpClock: s.pumpClock, reservoir: s.reservoir, batteryPercent: s.batteryPercent,
+            suspended: s.suspended, bolusing: s.bolusing,
+            forecast: forecast
+        )
+    }
+}
+
 /// Sync checkpoint of one collection of one site. Persisted in the same transaction as the page it describes.
 public struct SyncState: Sendable, Hashable {
     public var site: SiteID
