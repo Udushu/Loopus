@@ -745,6 +745,45 @@ final class DemoScreenshotTests: XCTestCase {
         attach(app, name: "light-replay-from-search")
     }
 
+    /// My note on a cycle and the cycle export (PR 6): the note is shown apart from Loop's values, and the export
+    /// warns about health data before the share sheet.
+    @MainActor
+    func testReplayNoteAndExport() throws {
+        let app = launch(["-UITestLightMode"])
+        try openTab("Analysis", in: app)
+        let row = app.descendants(matching: .any)["replayRow"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 20))
+        scrollTo(row, in: app)
+        row.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["replayChart"].firstMatch.waitForExistence(timeout: 60))
+        let edit = app.buttons["replayNoteEdit"].firstMatch
+        scrollTo(edit, in: app, limit: 14)
+        XCTAssertTrue(edit.exists, "The note section is shown")
+        edit.tap()
+        let field = app.descendants(matching: .any)["replayNoteField"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("Synthetic note: sensor changed")
+        attach(app, name: "light-replay-note-editor")
+        app.buttons["replayNoteSave"].firstMatch.tap()
+        let text = app.descendants(matching: .any)["replayNoteText"].firstMatch
+        XCTAssertTrue(text.waitForExistence(timeout: 10), "The saved note is shown")
+        scrollTo(text, in: app, limit: 4)
+        sleep(1)
+        attach(app, name: "light-replay-note")
+
+        let export = app.buttons["replayExportButton"].firstMatch
+        XCTAssertTrue(export.waitForExistence(timeout: 10))
+        export.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["replayExportWarning"].firstMatch.waitForExistence(timeout: 10),
+                      "The health data warning comes before sharing")
+        attach(app, name: "light-replay-export")
+        app.buttons["replayExportShare"].firstMatch.tap()
+        sleep(4)
+        XCTAssertFalse(app.alerts["Export failed"].exists, "The files were written")
+        attach(app, name: "light-replay-export-share")
+    }
+
     /// Cycle replay without data (RP18): an empty state, never a made-up cycle.
     @MainActor
     func testCycleReplayNoData() throws {

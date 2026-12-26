@@ -19,6 +19,8 @@ struct CycleReplayView: View {
     /// A tap that found no cycle: shown until the next choice.
     @State private var gapNote: String?
     @State private var focusApplied = false
+    /// PR 6: the export sheet.
+    @State private var exporting = false
     /// A time another screen asked to show (PR 3), nil when opened from Analysis.
     private let focus: Date?
 
@@ -48,6 +50,22 @@ struct CycleReplayView: View {
                 model.request(focus: focus)
             }
             model.load(loader: store.reportLoader, key: key, freshness: store.freshnessPolicy)
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    exporting = true
+                } label: {
+                    Label("Export", systemImage: "square.and.arrow.up")
+                }
+                .disabled(model.selected == nil || model.day == nil)
+                .accessibilityIdentifier("replayExportButton")
+            }
+        }
+        .sheet(isPresented: $exporting) {
+            if let cycle = model.selected, let d = model.day {
+                ReplayExportSheet(cycle: cycle, day: d)
+            }
         }
         .onChange(of: model.selectedID) { gapNote = nil }
         .onChange(of: showsEarlier) { model.showEarlierForecasts(showsEarlier ? earlierCount : 0) }
@@ -178,6 +196,7 @@ struct CycleReplayView: View {
         CycleInspectorView(cycle: cycle, detail: model.detail?.cycleID == cycle.id ? model.detail : nil, day: d, unit: unit)
         ReplayContextSection(context: model.detail?.cycleID == cycle.id ? model.detail?.context : nil, anchor: cycle.anchor.anchorAt,
                              unit: unit, zone: d.timeZone)
+        ReplayNoteSection(cycle: cycle)
         ReplayOutcomeSection(cycle: cycle, detail: model.detail?.cycleID == cycle.id ? model.detail : nil, reveal: reveal,
                              unit: unit, zone: d.timeZone)
         VStack(spacing: 0) {

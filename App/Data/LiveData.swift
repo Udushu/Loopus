@@ -55,8 +55,9 @@ struct ReplaySource: Sendable {
     let coverage: @Sendable () throws -> ReplayCoverage
     /// Every uploaded profile with its upload time, for the context of a cycle (PR 3). Profiles are few.
     var profiles: @Sendable () throws -> [ReplayProfileVersion] = { [] }
-    /// The stored forecasts of the uploads in an interval, by upload time, for search (PR 5). The same IDs as `uploads`.
-    var forecasts: @Sendable (HalfOpenDateInterval) throws -> [LoopForecast] = { _ in [] }
+    /// The stored forecasts of the uploads in an interval, by upload time, at most `maxValues` values each: for search
+    /// (PR 5) and export (PR 6). The same IDs as `uploads`.
+    var forecasts: @Sendable (_ interval: HalfOpenDateInterval, _ maxValues: Int) throws -> [LoopForecast] = { _, _ in [] }
 
     static let empty = ReplaySource(scope: "none", uploads: { _ in ReplayUploads(telemetry: [], isTruncated: false) },
                                     forecast: { _ in nil }, coverage: { ReplayCoverage(deviceStatus: nil, treatments: nil) })
@@ -95,6 +96,8 @@ final class LiveData {
     let demo: DemoStore
     let nightscout: NightscoutStore
     let weights = WeightStore()
+    /// The owner's notes on replayed cycles (PR 6).
+    let journal = ReplayJournalStore()
 
     var unit: GlucoseUnit = .mmolL
 

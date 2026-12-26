@@ -174,9 +174,12 @@ struct SettingsView: View {
                     .disabled(ns.isSyncing)
                 Button("Disconnect and delete local data", role: .destructive) { confirmDisconnect = true }
                     .confirmationDialog("Disconnect Nightscout?", isPresented: $confirmDisconnect, titleVisibility: .visible) {
-                        Button("Disconnect and delete", role: .destructive) { ns.disconnect() }
+                        Button("Disconnect and delete", role: .destructive) {
+                            store.journal.deleteSaved()
+                            ns.disconnect()
+                        }
                     } message: {
-                        Text("This deletes the token from the Keychain and all data cached from this site on this iPhone. Nothing on Nightscout changes.")
+                        Text("This deletes the token from the Keychain, all data cached from this site on this iPhone and your notes on its cycles. Nothing on Nightscout changes.")
                     }
             } else {
                 NavigationLink {

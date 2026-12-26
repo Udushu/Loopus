@@ -185,6 +185,10 @@ Lists the cycles (`replay.grouping` anchors) of a range that meet any chosen cri
 
 Range: the last N local days up to today (default 14), never before the oldest saved Loop upload; read 3 days at a time. At most 500 results listed. Golden tests: `Packages/AnalyticsCore/Tests/ReplaySearchTests.swift` (RP21, with a 90-day fixture of about 26,000 cycles).
 
+## Cycle export v1
+
+`ReplayExport` (ADR 0017, PR 6): a description of the cache, not a metric. Cycles, forecasts and outcomes exactly as replay shows them (`replay.grouping` v1, `replay.outcome` v1); nothing is added up or ranked. Missing values are empty, never 0. Golden tests: `ReplayJournalExportTests.swift` (RP23).
+
 ## `replay.context` v1 (`AnalyticsCore/ReplayContextJoin.swift`, ADR 0017)
 
 Reconstructed from the cache when the cycle is shown, and labelled as such. Not what Loop knew at the time.

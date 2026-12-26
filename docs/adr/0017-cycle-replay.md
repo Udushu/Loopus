@@ -1,6 +1,6 @@
 # ADR 0017: Cycle replay, one past Loop cycle as it was reported
 
-Status: accepted. PR 1 merged (PR #40), PR 2 merged (PR #41), PR 3 merged (PR #47), PR 4 merged (PR #48). PR 4 was asked for on 2026-12-25, before the owner's check of PR 3 on a device. PR 5, searchable episodes, asked for on 2026-12-26. PR 6 is planned, reviewed before it starts.
+Status: accepted. PR 1 merged (PR #40), PR 2 merged (PR #41), PR 3 merged (PR #47), PR 4 merged (PR #48). PR 4 was asked for on 2026-12-25, before the owner's check of PR 3 on a device. PR 5 merged (PR #51). PR 6, journal and export, asked for on 2026-12-26.
 
 ## Context
 The owner wants to look at one moment in the past and see what Loop reported then: the cycle time, IOB and COB, the forecast, the commands and the pump state, and afterwards what was measured. The owner's brief is in `docs/cycle-replay-specification.md` (v1.2).
@@ -74,7 +74,20 @@ Rules of PR 1 (`replay.grouping` v1, `docs/metric-definitions.md`):
 - The forecast criterion uses `replay.outcome` itself on the readings after each cycle, so search and replay never disagree.
 - The bulk forecast read keeps the first 30 values (145 minutes), enough for the 120-minute horizon.
 
-## Limits
+## PR 6: journal and export
+
+### My notes
+- A short note (at most 500 characters, trimmed) on one cycle, in "My note" under the context. Shown apart from Loop's values: an accent bar, italic, labelled "your words, not from Loop". Never read by any calculation.
+- The key is the site's opaque scope, the anchor time, the anchor kind and the source discriminator, not the opaque record ID: a cycle synced again under a new ID keeps its note, and an upload-only anchor at the same time is another cycle.
+- Stored like the weights (ADR 0008): `LoopusPersonal/replay-notes.json` in Application Support, complete file protection, the folder excluded from backups, never sent. Disconnecting deletes the file, so a note of one site is never shown for another. A site can only be connected after a disconnect, and notes are looked up by site as well (RP22).
+- Demo notes stay in memory and go with the app.
+
+### Export
+- From the replay toolbar: this cycle or this day. A sheet says what the files hold and warns that they contain health data and leave the app's protection once shared; "Export and share" opens the share sheet. No automatic destination. The temporary folder is deleted when the share sheet closes, as in ADR 0007.
+- Four CSV files in the `CSVExport` conventions (RFC 4180, formula-safe text, UTC and local times): cycles (reported values with their times and how each time is known, commands labelled "not proof of delivery", failure text only as replay shows it), forecasts (every original point from its own start), outcomes (with method, measured-from times or the reason none), summary (format, policies, synthetic flag, range, coverage, display unit; values in mg/dL).
+- Never written: tokens, the host or address, opaque record IDs, the device name, raw JSON, treatment notes. Notes only when "Include my notes" is on; it is off each time the sheet opens. Demo exports say `synthetic, true` and are named `loopus-demo-replay-…` (RP23).
+- Forecasts are read for the range at once, up to 1,000 values each.
+
 - Nightscout keeps the latest revision of a record. "Earliest retained upload" may not be the first version Loop sent.
 - `device` is the only source discriminator. Two phones uploading under the same name cannot be told apart.
 - A rejected forecast and no forecast both show as "not stored".
