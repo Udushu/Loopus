@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased: Home Screen widget redesign
+
+- Insulin on board on both sizes: "IOB 1.25 U · Loop 3m", as Loop reported it. When Loop's cycle is stale, a warning icon, because the value may be out of date. Not reported: "IOB not reported", never zero.
+- Loop's forecast after a dotted now line: 1 hour on the medium widget with its end value, 30 minutes on the small one, dashed, in the colour of the zone where it ends. Hidden when the reading or Loop's cycle is stale.
+- Redesign (ADR 0019 amendment): the freshness ring of Live around the trend arrow; change per 5 minutes; a flag outside the range; the in range with hairline edges and its limits, and the tight range inside it, instead of a dark box; the line in the colour of its zone; gaps hatched; time labels to "+1 h". The small widget gets a chart of the last hour.
+- The widget follows the app's palette, Light/Dark/System setting and chart colours (monochrome too). On Clear and Tinted Home Screens the bands are outlines.
+- `NightscoutClient`: `LatestLoop`, one read-only GET for the newest device statuses. It skips failed cycles and uploads without Loop. `Domain`: `LoopReport`. `AnalyticsCore`: `LoopGlance`.
+- Tests: `LoopGlanceTests` (age, stale, negative and missing IOB, 1 hour of forecast) and `LatestLoopTests` (query, one GET, failed cycle skipped).
+- Limits: iOS still decides when the widget reloads; the forecast spacing of 5 minutes is assumed; how it looks on the owner's Home Screen is checked on the phone, CI only builds it.
+
 ## Unreleased: cycle replay, context and diagnostics (PR 3 of 6)
 
 - Cycle replay shows "Context from the saved data" under what the upload reported: the profile then in effect, its scheduled basal and correction range, and the override and temp basal logged then (`replay.context` v1). A profile uploaded after the cycle is marked, because Loop may not have had it. Before the first known profile nothing is shown, never today's settings.

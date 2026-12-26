@@ -3,12 +3,20 @@ import Domain
 import Foundation
 
 /// The widget's own last fetch, in the widget's own container (ADR 0019). Used when a fetch fails, so the
-/// widget shows the last reading it had, which the stale rule soon marks. Excluded from backup and
+/// widget shows the last reading and Loop report it had, which the stale rule soon marks. Excluded from backup and
 /// protected until first unlock, like the app's cache. The site is kept only as a hash.
 enum WidgetCache {
+    /// The readings and Loop's newest report, as last fetched.
+    struct Contents {
+        var samples: [GlucoseSample]
+        var loop: LoopReport?
+    }
+
     private struct Stored: Codable {
         var siteHash: String
         var samples: [GlucoseSample]
+        /// Absent in a cache written before the widget showed Loop's values.
+        var loop: LoopReport?
     }
 
     private static var file: URL? {
@@ -29,16 +37,17 @@ enum WidgetCache {
         SHA256.hash(data: Data(site.absoluteString.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
-    /// The cached readings of this site, or nil (another site, nothing cached, or unreadable).
-    static func load(site: URL) -> [GlucoseSample]? {
+    /// What is cached for this site, or nil (another site, nothing cached, or unreadable).
+    static func load(site: URL) -> Contents? {
         guard let file, let data = try? Data(contentsOf: file),
               let stored = try? JSONDecoder().decode(Stored.self, from: data),
               stored.siteHash == hash(site) else { return nil }
-        return stored.samples
+        return Contents(samples: stored.samples, loop: stored.loop)
     }
 
-    static func save(_ samples: [GlucoseSample], site: URL) {
-        guard let file, let data = try? JSONEncoder().encode(Stored(siteHash: hash(site), samples: samples)) else { return }
+    static func save(_ contents: Contents, site: URL) {
+        let stored = Stored(siteHash: hash(site), samples: contents.samples, loop: contents.loop)
+        guard let file, let data = try? JSONEncoder().encode(stored) else { return }
         try? data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 

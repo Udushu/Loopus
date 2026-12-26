@@ -59,7 +59,8 @@ struct LoopusApp: App {
 
     private var widgetInputs: WidgetInputs {
         WidgetInputs(siteURL: store.isDemo ? nil : store.nightscout.siteURL, unit: store.unit, range: ranges.inRange,
-                     policy: store.freshnessPolicy, palette: palette, latestReadingID: store.latest?.id)
+                     tightRange: ranges.tightRange, policy: store.freshnessPolicy, palette: palette,
+                     appearance: appearance, chartColours: chartColours, latestReadingID: store.latest?.id)
     }
 }
 
