@@ -44,18 +44,18 @@ SCENES = {
         readings=keyed([(NOW - 180, 7.0), (NOW - 135, 8.1), (NOW - 105, 7.9), (NOW - 75, 9.4), (NOW - 50, 7.6),
                         (NOW - 20, 5.6), (NOW - 8, 5.2), (NOW - 2, 5.5)], NOW - 180, NOW - 2, gaps=[(NOW - 112, NOW - 96)]),
         forecast=[(NOW - 2, 5.5), (NOW + 18, 5.3), (NOW + 40, 5.8), (NOW + 58, 6.1)],
-        value="5.5", arrow=0, delta="−0.2 / 5 min", status="In range", age="2 min ago", loop="IOB 1.2 U · Loop 3m",
+        value="5.5", arrow=0, delta="−0.2 / 5 min", status="In range", age="2 min ago", iob="1.2 U", loopAge="3m",
         stale=False, loopWarn=False),
     "above": dict(
         readings=keyed([(NOW - 180, 6.2), (NOW - 120, 6.8), (NOW - 70, 7.4), (NOW - 40, 9.3), (NOW - 15, 10.9),
                         (NOW - 3, 11.4)], NOW - 180, NOW - 3),
         forecast=[(NOW - 3, 11.4), (NOW + 20, 12.1), (NOW + 40, 12.0), (NOW + 57, 11.3)],
-        value="11.4", arrow=-45, delta="+0.5 / 5 min", status="Above range", age="3 min ago", loop="IOB 3.4 U · Loop 2m",
+        value="11.4", arrow=-45, delta="+0.5 / 5 min", status="Above range", age="3 min ago", iob="3.4 U", loopAge="2m",
         stale=False, loopWarn=False),
     "stale": dict(
         readings=keyed([(NOW - 180, 6.4), (NOW - 120, 7.2), (NOW - 80, 6.6), (NOW - 40, 6.0), (NOW - 23, 6.2)],
                        NOW - 180, NOW - 23),
-        forecast=[], value="6.2", arrow=None, delta=None, status=None, age="23m", loop="Loop 24 min ago",
+        forecast=[], value="6.2", arrow=None, delta=None, status=None, age="23m", iob="0.8 U", loopAge="24m",
         stale=True, loopWarn=True),
 }
 
@@ -207,13 +207,13 @@ def status_lines(scene, c, small=False):
             out.append(f'<div class="st">{flag}<span style="color:{c["ink2"]}">{scene["age"].replace(" min ago", "m")}</span></div>')
         else:
             out.append(flag + f'<div class="st" style="color:{c["ink2"]}">{scene["age"]}</div>')
-    if not small:
-        if scene["loopWarn"]:
-            out.append(f'<div class="st warn" style="color:{c["high"]}">{icon_warn(c["high"])} {scene["loop"]}</div>')
-        else:
-            out.append(f'<div class="st" style="color:{c["ink2"]}">{scene["loop"]}</div>')
-    elif scene["loopWarn"]:
-        out.append(f'<div class="st warn" style="color:{c["high"]}">{icon_warn(c["high"])} Loop 24m</div>')
+    # Insulin on board on every widget (owner, 2026-12-26): what Dexcom Follow cannot show. Reported by Loop,
+    # so it carries the age of Loop's last cycle; when Loop has not cycled, the whole line turns ochre with a warning.
+    if scene["loopWarn"]:
+        out.append(f'<div class="st iob warn" style="color:{c["high"]}">{icon_warn(c["high"])} IOB {scene["iob"]} · Loop {scene["loopAge"]}</div>')
+    else:
+        out.append(f'<div class="st iob" style="color:{c["ink2"]}">IOB <b style="color:{c["ink"]}">{scene["iob"]}</b>'
+                   f'<span>· Loop {scene["loopAge"]}</span></div>')
     return "".join(out)
 
 
@@ -261,6 +261,9 @@ body { font-family: Inter, sans-serif; -webkit-font-smoothing: antialiased; font
 .sub { font-size: 11.5px; margin-top: 5px; letter-spacing: .005em; }
 .st { font-size: 11.5px; line-height: 1.45; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
 .st.strong, .st.warn { font-weight: 600; }
+.st svg { flex: none; }
+.st.iob { font-size: 12.5px; margin-top: 2px; }
+.st.iob b { font-weight: 600; font-size: 13.5px; }
 .st.flag { font-weight: 600; padding: 1px 6px 1px 4px; border-radius: 4px; align-self: flex-start; margin-bottom: 2px; display: inline-flex; }
 .chart { flex: none; margin-top: -2px; overflow: visible; }
 .spark { margin: 8px 0 6px; overflow: visible; }
