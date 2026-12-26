@@ -24,9 +24,11 @@ struct WidgetStyle: Equatable {
         self.init(palette: settings.palette, appearance: settings.appearance, chartColours: settings.chartColours)
     }
 
-    /// The app's setting, else the phone's.
-    func theme(system: ColorScheme) -> Theme {
-        Theme(palette: palette, chartColours: chartColours, scheme: appearance.colorScheme ?? system)
+    /// Light or Dark in the app: colours fixed to that mode. System: dynamic colours, which iOS resolves to the
+    /// phone's mode when it shows the widget. The widget does not read the mode itself: WidgetKit can render it
+    /// in light while the Home Screen is dark, and then dims the light drawing.
+    var theme: Theme {
+        Theme(palette: palette, chartColours: chartColours, scheme: appearance.colorScheme)
     }
 }
 

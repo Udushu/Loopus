@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: widget colours in System appearance
+
+- Fix: with the app's appearance set to System, the widget drew its light colours on a dark Home Screen, and iOS dimmed them (grey plate, dark text, pale band). In System it now uses adaptive colours, which iOS resolves to the phone's mode when it shows the widget. Light and Dark in the app still fix the widget to that mode.
+
 ## Unreleased: Home Screen widget redesign
 
 - Insulin on board on both sizes: "IOB 1.25 U · Loop 3m", as Loop reported it. When Loop's cycle is stale, a warning icon, because the value may be out of date. Not reported: "IOB not reported", never zero.
