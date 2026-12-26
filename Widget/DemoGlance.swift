@@ -19,17 +19,32 @@ enum DemoGlance {
         }
     }
 
-    static func entry(now: Date, unit: GlucoseUnit = .mmolL) -> GlanceEntry {
-        let range = UserRange.defaultInRange
-        let glance = GlucoseGlance(samples: samples(now: now), now: now, range: range, unit: unit, policy: .default)
-        return GlanceEntry(date: now, content: .glance(glance, unit: unit, range: range), palette: .default, isDemo: true)
+    /// A synthetic Loop report 3 minutes before `now`: 1.2 U on board and a forecast that levels out.
+    static func loop(now: Date) -> LoopReport {
+        let at = now.addingTimeInterval(-3 * 60)
+        let last = samples(now: now).last?.glucose.mgdL ?? 110
+        let values = (0..<25).map { i in last - 8 * (1 - exp(-Double(i) / 5)) + 0.6 * Double(max(0, i - 8)) }
+        return LoopReport(id: "synthetic-loop", cycleAt: at, iobUnits: 1.2, forecastStart: at,
+                          forecastInterval: 300, forecastMgdL: values)
     }
 
-    /// The same series, 25 minutes later: stale. For previews.
+    static func entry(now: Date, unit: GlucoseUnit = .mmolL, style: WidgetStyle = .default) -> GlanceEntry {
+        make(samples: samples(now: now), loop: loop(now: now), now: now, unit: unit, style: style)
+    }
+
+    /// The same series, 25 minutes later: stale, and Loop has not cycled since. For previews.
     static func staleEntry(now: Date) -> GlanceEntry {
-        let range = UserRange.defaultInRange
-        let glance = GlucoseGlance(samples: samples(now: now.addingTimeInterval(-25 * 60)), now: now, range: range,
-                                   unit: .mmolL, policy: .default)
-        return GlanceEntry(date: now, content: .glance(glance, unit: .mmolL, range: range), palette: .default, isDemo: true)
+        let then = now.addingTimeInterval(-25 * 60)
+        return make(samples: samples(now: then), loop: loop(now: then), now: now, unit: .mmolL, style: .default)
+    }
+
+    private static func make(samples: [GlucoseSample], loop: LoopReport, now: Date, unit: GlucoseUnit,
+                             style: WidgetStyle) -> GlanceEntry {
+        let data = GlanceData(
+            glance: GlucoseGlance(samples: samples, now: now, range: .defaultInRange, unit: unit, policy: .default),
+            loop: LoopGlance(report: loop, now: now, policy: .default),
+            unit: unit, range: .defaultInRange, tightRange: .defaultTightRange
+        )
+        return GlanceEntry(date: now, content: .glance(data), style: style, isDemo: true)
     }
 }
