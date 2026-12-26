@@ -718,6 +718,33 @@ final class DemoScreenshotTests: XCTestCase {
         attach(again, name: "light-replay-from-meal")
     }
 
+    /// Search of saved cycles (PR 5): the default criteria find the demo's failures and gaps, and a result opens replay.
+    @MainActor
+    func testReplaySearch() throws {
+        let app = launch(["-UITestLightMode"])
+        try openTab("Analysis", in: app)
+        let row = app.descendants(matching: .any)["replaySearchRow"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 20))
+        scrollTo(row, in: app, limit: 8)
+        row.tap()
+        let run = app.buttons["searchRun"].firstMatch
+        XCTAssertTrue(run.waitForExistence(timeout: 20))
+        attach(app, name: "light-replay-search")
+        run.tap()
+        let summary = app.descendants(matching: .any)["searchSummary"].firstMatch
+        XCTAssertTrue(summary.waitForExistence(timeout: 90), "The search finishes")
+        let result = app.descendants(matching: .any)["searchResult"].firstMatch
+        XCTAssertTrue(result.waitForExistence(timeout: 10), "The demo has failures and gaps to find")
+        scrollTo(result, in: app, limit: 8)
+        sleep(1)
+        attach(app, name: "light-replay-search-results")
+        result.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["replayChart"].firstMatch.waitForExistence(timeout: 60), "A result opens replay")
+        XCTAssertTrue(app.descendants(matching: .any)["replayFocusNote"].firstMatch.waitForExistence(timeout: 20))
+        sleep(1)
+        attach(app, name: "light-replay-from-search")
+    }
+
     /// Cycle replay without data (RP18): an empty state, never a made-up cycle.
     @MainActor
     func testCycleReplayNoData() throws {

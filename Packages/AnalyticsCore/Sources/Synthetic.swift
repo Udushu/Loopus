@@ -219,6 +219,23 @@ public enum SyntheticReplay {
                             valuesMgdL: forecastValues(samples[i - 1], s))
     }
 
+    /// The forecasts of all uploads of `samples`, as `forecast(id:samples:oddities:)` gives them one at a time, in one pass.
+    /// The first reading has none: its forecast needs the reading before.
+    public static func forecasts(for samples: [GlucoseSample], oddities: [String: Oddity] = [:]) -> [LoopForecast] {
+        var out: [LoopForecast] = []
+        for i in samples.indices.dropFirst() where oddities[samples[i].id] != .noForecast {
+            let s = samples[i]
+            let values = forecastValues(samples[i - 1], s)
+            var ids = [id(for: s)]
+            if oddities[s.id] == .duplicateUpload { ids.append(id(for: s) + "-copy") }
+            for id in ids {
+                out.append(LoopForecast(id: id, issuedAt: s.measuredAt.addingTimeInterval(30), startAt: s.measuredAt,
+                                        interval: 5 * 60, valuesMgdL: values))
+            }
+        }
+        return out
+    }
+
     private static func forecastValues(_ previous: GlucoseSample, _ sample: GlucoseSample) -> [Double] {
         SyntheticForecast.generate(after: [previous, sample], minutes: 180).map { $0.glucose.mgdL }
     }

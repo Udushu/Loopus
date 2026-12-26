@@ -172,6 +172,19 @@ Golden tests: `Packages/AnalyticsCore/Tests/ReplayOutcomeTests.swift`, `ReplayCo
 
 Earlier forecasts (PR 4, `AnalyticsCore/ReplayHistory.swift`) are displayed, not scored: no error, average or trend is computed from them. The forecasts of the 1–6 reported cycles before the chosen one, each from its own start; upload-only anchors, forecasts not stored and rejected forecasts are left out and counted. Reported IOB and COB lanes: one point per cycle at the value's own time, runs broken after more than 10 minutes, nothing filled in. Golden tests: `ReplayHistoryTests.swift`.
 
+## replay.search v1
+
+Lists the cycles (`replay.grouping` anchors) of a range that meet any chosen criterion, oldest first, cycles at the same time by ID. Each criterion is a fact of the cache, never a ranking or a clinical label:
+
+- **Failure reported**: the shown upload of the cycle has a failure reason that is not blank. The text is not searched.
+- **Upload without a cycle time**: an upload-only anchor.
+- **Forecast error**: the `replay.outcome` v1 signed error at the chosen horizon (15, 30, 60 or 120 min) is at least the chosen size either way (inclusive). A target not yet observed, without a reading, beyond the forecast, without a forecast or on an upload-only anchor never matches.
+- **Pump reported suspended**: `suspended` is true. Not reported is not suspended.
+- **More than one upload**: the cycle has alternates.
+- **No reading in the 10 minutes before**: the latest reading at or before the anchor is more than 10 minutes older (`GapPolicy` bridged gap), or there is none.
+
+Range: the last N local days up to today (default 14), never before the oldest saved Loop upload; read 3 days at a time. At most 500 results listed. Golden tests: `Packages/AnalyticsCore/Tests/ReplaySearchTests.swift` (RP21, with a 90-day fixture of about 26,000 cycles).
+
 ## `replay.context` v1 (`AnalyticsCore/ReplayContextJoin.swift`, ADR 0017)
 
 Reconstructed from the cache when the cycle is shown, and labelled as such. Not what Loop knew at the time.

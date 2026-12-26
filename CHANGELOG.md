@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased: cycle replay, searchable episodes (PR 5 of 6)
+
+- "Search cycles", from Analysis and from replay: saved cycles of the last 1–90 days (14 by default) that meet any chosen criterion: failure reported, upload without a cycle time, forecast off by at least a chosen amount at a chosen time, pump reported suspended, uploaded more than once, no reading in the 10 minutes before. Oldest first, at most 500 listed; a result opens replay at its time.
+- Off the main actor, 3 days at a time, with Stop; another range, criteria or site cancels it. No ranking, no clinical labels, no search of notes or failure text.
+- `AnalyticsCore`: `ReplaySearch` (`replay.search` v1) and `SyntheticReplay.forecasts`. `ReplaySource.forecasts` reads stored forecasts by upload time.
+- Tests: RP21 in `ReplaySearchTests.swift` (exact anchors per criterion, stable order, cancellation, range bounds, 90 days timed); UI test `testReplaySearch`.
+- Limits: matches any chosen criterion, not all; the forecast criterion needs forecasts stored with their first 30 values.
+
 ## Unreleased: cycle replay, forecast history and IOB/COB lanes (PR 4 of 6)
 
 - Earlier forecasts (off by default): the forecasts of the 1–6 reported cycles before the chosen one, each from its own start, lighter and labelled by cycle time. Uploads without a cycle time, forecasts not stored and rejected forecasts are left out and counted. Only those forecasts are read. Shown for comparison, not scored.

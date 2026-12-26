@@ -36,6 +36,10 @@ struct CycleReplayView: View {
             dayBar
             controls
             content
+            VStack(spacing: 0) {
+                Hairline()
+                DetailRow(title: "Search cycles", id: "replaySearchLink") { ReplaySearchView() }
+            }
             Footnote("A record of what Loop uploaded, read from the saved data on this phone. It cannot show everything Loop knew, and it never says why Loop did something. Forecast errors compare a forecast with later readings; carbs, insulin and Loop's later actions also changed those readings.")
         }
         .task(id: key) {

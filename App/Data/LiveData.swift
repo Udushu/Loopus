@@ -55,6 +55,8 @@ struct ReplaySource: Sendable {
     let coverage: @Sendable () throws -> ReplayCoverage
     /// Every uploaded profile with its upload time, for the context of a cycle (PR 3). Profiles are few.
     var profiles: @Sendable () throws -> [ReplayProfileVersion] = { [] }
+    /// The stored forecasts of the uploads in an interval, by upload time, for search (PR 5). The same IDs as `uploads`.
+    var forecasts: @Sendable (HalfOpenDateInterval) throws -> [LoopForecast] = { _ in [] }
 
     static let empty = ReplaySource(scope: "none", uploads: { _ in ReplayUploads(telemetry: [], isTruncated: false) },
                                     forecast: { _ in nil }, coverage: { ReplayCoverage(deviceStatus: nil, treatments: nil) })

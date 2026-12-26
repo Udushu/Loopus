@@ -1,6 +1,6 @@
 # ADR 0017: Cycle replay, one past Loop cycle as it was reported
 
-Status: accepted. PR 1 merged (PR #40), PR 2 merged (PR #41), PR 3 merged (PR #47). PR 4, forecast history and IOB/COB lanes, asked for on 2026-12-25, before the owner's check of PR 3 on a device. PR 5–6 are planned, each reviewed before the next starts.
+Status: accepted. PR 1 merged (PR #40), PR 2 merged (PR #41), PR 3 merged (PR #47), PR 4 merged (PR #48). PR 4 was asked for on 2026-12-25, before the owner's check of PR 3 on a device. PR 5, searchable episodes, asked for on 2026-12-26. PR 6 is planned, reviewed before it starts.
 
 ## Context
 The owner wants to look at one moment in the past and see what Loop reported then: the cycle time, IOB and COB, the forecast, the commands and the pump state, and afterwards what was measured. The owner's brief is in `docs/cycle-replay-specification.md` (v1.2).
@@ -65,6 +65,14 @@ Rules of PR 1 (`replay.grouping` v1, `docs/metric-definitions.md`):
 - IOB and COB lanes, on by default: one point per cycle (the upload shown in replay), at the value's own time, as steps with a dot per value. A value with only an upload time has a hollow dot. Runs break where points are more than 10 minutes apart, and the time without a value is hatched: no zero fill, no bridging (RP20). IOB below zero is drawn below the zero line. Labelled "reported by Loop".
 - The lanes come from the uploads already read for the day (`replayTelemetry`), not from a new query. That read covers the day and 6 hours on either side, so a 12 or 24 hour view of an early cycle is hatched before it.
 - Not in this PR: values of later uploads of a cycle in the lanes; a tap on a lane value.
+
+## PR 5: searchable episodes
+
+- "Search cycles", from Analysis and from replay: the saved cycles of the last 1, 3, 7, 14 (default), 30 or 90 days, never before the oldest saved Loop upload, that meet any chosen criterion of `replay.search` v1: failure reason reported, upload without a cycle time, forecast error at a chosen horizon at least a chosen size, pump reported suspended, more than one upload, no reading in the 10 minutes before the cycle.
+- Oldest first, the criteria met listed on each row; at most 500 listed, the rest counted. A row opens replay at its time, with the focus note. No ranking, no clinical label, no search of notes or failure text.
+- Off the main actor, 3 local days at a time, each a bounded cache read (uploads with the 6-hour margin, readings, and forecasts only when the forecast criterion is chosen). Stop, another range, other criteria, another site or leaving the screen cancels it; nothing found for another range or site is shown (RP21).
+- The forecast criterion uses `replay.outcome` itself on the readings after each cycle, so search and replay never disagree.
+- The bulk forecast read keeps the first 30 values (145 minutes), enough for the 120-minute horizon.
 
 ## Limits
 - Nightscout keeps the latest revision of a record. "Earliest retained upload" may not be the first version Loop sent.

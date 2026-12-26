@@ -269,7 +269,15 @@ final class DemoStore: LiveDataSource {
             },
             forecast: { id in SyntheticReplay.forecast(id: id, samples: all(), oddities: odd) },
             coverage: { ReplayCoverage(deviceStatus: covered, treatments: covered) },
-            profiles: { profiles }
+            profiles: { profiles },
+            forecasts: { interval in
+                // One reading before the interval: a forecast needs the reading before its own.
+                let every = all()
+                let first = every.firstIndex { interval.contains($0.measuredAt) } ?? every.endIndex
+                let samples = every[max(0, first - 1)...].prefix { $0.measuredAt < interval.end }
+                let ids = Set(SyntheticReplay.uploads(for: Array(samples), oddities: odd).filter { interval.contains($0.uploadedAt) }.map(\.sourceID))
+                return SyntheticReplay.forecasts(for: Array(samples), oddities: odd).filter { ids.contains($0.id) }
+            }
         )
     }
 
