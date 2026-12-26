@@ -30,12 +30,21 @@ struct Theme: Equatable {
     private let lineBelow: Color
     private let lineDays: [Color]
 
-    init(palette: PaletteID, chartColours: ChartColours = .colour) {
+    /// `scheme` fixes every colour to the light or dark token. Nil keeps them dynamic. The Home Screen widget
+    /// fixes them, so it can follow the app's Light or Dark setting while the phone is in the other mode.
+    init(palette: PaletteID, chartColours: ChartColours = .colour, scheme: ColorScheme? = nil) {
         self.palette = palette
         self.chartColours = chartColours
         let t = palette.tokens
+        func pick(light: RGB, dark: RGB) -> Color {
+            guard let scheme else { return Theme.dynamic(light: light, dark: dark) }
+            return Theme.fixed(scheme == .dark ? dark : light)
+        }
         func dynamic(_ path: KeyPath<TokenSet, RGB>) -> Color {
-            Theme.dynamic(light: t.light[keyPath: path], dark: t.dark[keyPath: path])
+            pick(light: t.light[keyPath: path], dark: t.dark[keyPath: path])
+        }
+        func meaning(_ c: ModeColor) -> Color {
+            pick(light: c.light, dark: c.dark)
         }
         ground = dynamic(\.ground)
         plate = dynamic(\.plate)
@@ -46,14 +55,14 @@ struct Theme: Equatable {
         accentSoft = dynamic(\.accentSoft)
         range = dynamic(\.range)
         tight = dynamic(\.tight)
-        low = Theme.dynamic(GlucoseMeaningTokens.low)
-        lowWash = Theme.dynamic(GlucoseMeaningTokens.lowWash)
-        high = Theme.dynamic(GlucoseMeaningTokens.high)
-        highWash = Theme.dynamic(GlucoseMeaningTokens.highWash)
+        low = meaning(GlucoseMeaningTokens.low)
+        lowWash = meaning(GlucoseMeaningTokens.lowWash)
+        high = meaning(GlucoseMeaningTokens.high)
+        highWash = meaning(GlucoseMeaningTokens.highWash)
         let isColour = chartColours == .colour
-        lineAbove = isColour ? Theme.dynamic(ChartLineTokens.above) : ink
-        lineBelow = isColour ? Theme.dynamic(ChartLineTokens.below) : ink
-        lineDays = isColour ? ChartLineTokens.days.map { Theme.dynamic($0) } : Array(repeating: accent, count: ChartLineTokens.days.count)
+        lineAbove = isColour ? meaning(ChartLineTokens.above) : ink
+        lineBelow = isColour ? meaning(ChartLineTokens.below) : ink
+        lineDays = isColour ? ChartLineTokens.days.map { meaning($0) } : Array(repeating: accent, count: ChartLineTokens.days.count)
     }
 
     static func == (lhs: Theme, rhs: Theme) -> Bool {
@@ -97,7 +106,7 @@ extension EnvironmentValues {
 }
 
 /// Light, dark or follow the system. A display preference, stored in UserDefaults.
-enum AppearanceSetting: String, CaseIterable, Identifiable {
+enum AppearanceSetting: String, CaseIterable, Identifiable, Codable, Sendable {
     case system
     case light
     case dark
@@ -122,7 +131,7 @@ enum AppearanceSetting: String, CaseIterable, Identifiable {
 }
 
 /// Colour or monochrome lines in charts (ADR 0020). A display preference, stored in UserDefaults.
-enum ChartColours: String, CaseIterable, Identifiable {
+enum ChartColours: String, CaseIterable, Identifiable, Codable, Sendable {
     case colour
     case monochrome
 

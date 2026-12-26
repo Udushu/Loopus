@@ -1,7 +1,7 @@
 import Domain
 import Foundation
 
-/// The one request of the Home Screen widget (ADR 0019): the glucose of the last few hours, newest first,
+/// The first request of the Home Screen widget (ADR 0019): the glucose of the last few hours, newest first,
 /// in one page. Read-only, through the same client, allowlist and token exchange as the app.
 public enum RecentGlucose {
     /// 3 hours of 5-minute readings is 36; the limit leaves room for 1-minute sensors.

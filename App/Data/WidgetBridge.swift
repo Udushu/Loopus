@@ -8,8 +8,11 @@ struct WidgetInputs: Equatable {
     var siteURL: URL?
     var unit: GlucoseUnit
     var range: UserRange
+    var tightRange: UserRange
     var policy: FreshnessPolicy
     var palette: PaletteID
+    var appearance: AppearanceSetting
+    var chartColours: ChartColours
     /// The newest reading the app has. A new one asks the widget to reload.
     var latestReadingID: String?
 }
@@ -43,7 +46,11 @@ enum WidgetBridge {
             inRangeUpperMgdL: inputs.range.upper.mgdL,
             warningMinutes: inputs.policy.warningMinutes,
             staleMinutes: inputs.policy.staleMinutes,
-            palette: inputs.palette
+            palette: inputs.palette,
+            appearance: inputs.appearance,
+            chartColours: inputs.chartColours,
+            tightLowerMgdL: inputs.tightRange.lower.mgdL,
+            tightUpperMgdL: inputs.tightRange.upper.mgdL
         )
         let changed = settings.save()
         if changed || inputs.latestReadingID != lastReadingID {
