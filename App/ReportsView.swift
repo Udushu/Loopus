@@ -149,13 +149,13 @@ struct ReportsView: View {
     }
 }
 
-private struct ExportFiles: Identifiable {
+struct ExportFiles: Identifiable {
     let id = UUID()
     let urls: [URL]
 }
 
 /// The system share sheet. `onFinish` runs when it closes, shared or not.
-private struct ActivityView: UIViewControllerRepresentable {
+struct ActivityView: UIViewControllerRepresentable {
     let items: [URL]
     let onFinish: () -> Void
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased: cycle replay, journal and export (PR 6 of 6)
+
+- My note: a short note on a cycle (up to 500 characters), shown apart from Loop's values as your own words. Kept only on this iPhone in a protected file left out of backups, never sent, never used in a calculation, and deleted when the site is disconnected.
+- Export of this cycle or this day from the replay toolbar, after a health-data warning: cycles, original forecasts, outcomes with method, and a summary with coverage, as CSV in mg/dL. No host, token, record ID, device name or raw notes; failure text only as replay shows it. Notes only with "Include my notes", off each time.
+- `AnalyticsCore`: `ReplayNoteBook` and `ReplayExport`. `ReplaySource.forecasts` takes the number of values to read.
+- Tests: RP22 and RP23 in `ReplayJournalExportTests.swift`; UI test `testReplayNoteAndExport`.
+- Limits: the backup exclusion and file protection are set as for weights but not checked by a test (iOS only); export covers one cycle or one day.
+
 ## Unreleased: cycle replay, searchable episodes (PR 5 of 6)
 
 - "Search cycles", from Analysis and from replay: saved cycles of the last 1–90 days (14 by default) that meet any chosen criterion: failure reported, upload without a cycle time, forecast off by at least a chosen amount at a chosen time, pump reported suspended, uploaded more than once, no reading in the 10 minutes before. Oldest first, at most 500 listed; a result opens replay at its time.

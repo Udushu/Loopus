@@ -72,7 +72,7 @@ final class ReplaySearchModel {
                         .sorted { $0.measuredAt < $1.measuredAt }
                     var forecasts: [String: LoopForecast] = [:]
                     if query.criteria.contains(.forecastError) {
-                        for f in try loader.replay.forecasts(read) where forecasts[f.id] == nil { forecasts[f.id] = f }
+                        for f in try loader.replay.forecasts(read, 30) where forecasts[f.id] == nil { forecasts[f.id] = f }
                     }
                     try Task.checkCancellation()
                     matches += try ReplaySearch.matches(in: window, query: query, samples: samples, forecasts: forecasts, now: now)

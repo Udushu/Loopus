@@ -328,8 +328,8 @@ final class NightscoutStore: LiveDataSource {
                 profiles: {
                     ProfileDecoding.versions(try database.records(site: site, collection: .profile, from: .distantPast, to: .distantFuture))
                 },
-                forecasts: { interval in
-                    try database.forecasts(site: site, from: interval.start, to: interval.end)
+                forecasts: { interval, maxValues in
+                    try database.forecasts(site: site, from: interval.start, to: interval.end, maxValues: maxValues)
                 }
             )
         )
