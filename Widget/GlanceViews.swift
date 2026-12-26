@@ -10,17 +10,25 @@ import WidgetKit
 struct GlanceWidgetView: View {
     let entry: GlanceEntry
     @Environment(\.widgetFamily) private var family
-    @Environment(\.colorScheme) private var systemScheme
     @Environment(\.widgetRenderingMode) private var renderingMode
 
-    private var theme: Theme { entry.style.theme(system: systemScheme) }
+    private var theme: Theme { entry.style.theme }
     /// Clear and Tinted Home Screens draw the widget in one colour: bands become outlines.
     private var isPlain: Bool { renderingMode != .fullColor }
 
     var body: some View {
-        content
-            .environment(\.colorScheme, entry.style.appearance.colorScheme ?? systemScheme)
+        appearance(content)
             .containerBackground(for: .widget) { theme.plate }
+    }
+
+    /// Only the app's Light or Dark setting overrides the mode; System leaves it to iOS.
+    @ViewBuilder
+    private func appearance(_ view: some View) -> some View {
+        if let scheme = entry.style.appearance.colorScheme {
+            view.environment(\.colorScheme, scheme)
+        } else {
+            view
+        }
     }
 
     @ViewBuilder
