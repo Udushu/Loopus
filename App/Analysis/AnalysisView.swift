@@ -31,6 +31,7 @@ struct AnalysisView: View {
                         Hairline()
                         DetailRow(title: "Atlas", value: dynamicTypeSize.isAccessibilitySize ? nil : "days that were alike", id: "atlasRow") { AtlasView() }
                         DetailRow(title: "Cycle replay", value: dynamicTypeSize.isAccessibilitySize ? nil : "one past Loop cycle", id: "replayRow") { CycleReplayView() }
+                        DetailRow(title: "Search cycles", value: dynamicTypeSize.isAccessibilitySize ? nil : "failures, gaps, errors", id: "replaySearchRow") { ReplaySearchView() }
                     }
                     Picker("Analysis part", selection: $segment) {
                         ForEach(AnalysisSegment.allCases) { Text($0.title).tag($0) }
@@ -322,6 +323,7 @@ struct AnalysisDefinitionsView: View {
         ("Unlike the others", "Even the closest day differs clearly more than is usual: above the median plus twice the typical spread, and at least 1.5 times the median."),
         ("Cycle replay", "One past Loop upload as it was saved: its cycle time and upload time, IOB and COB with their own times, its forecast and the commands it reported. Uploads of the same cycle from the same device count as one, and the earliest is shown. Without a cycle time an upload is shown at its upload time and is not a cycle. The glucose shown is the last reading at or before the cycle, at most an hour old. Commands are not proof of delivery, and nothing here says why Loop did something."),
         ("Replay context", "Under what the upload reported: the profile with the latest start at or before the cycle, its scheduled basal and correction range, and the override and temp basal logged then, as found in the saved data now. A profile uploaded after the cycle is marked: Loop may not have had it. Before the first known profile nothing is shown. Other uploads of the same cycle are compared field by field, never merged."),
+        ("Replay search", "Lists the saved cycles of the chosen days that meet any chosen criterion, oldest first: a failure reason reported (its text is not searched), an upload without a cycle time, a forecast that differs from the later measured value by at least the chosen amount at the chosen time (the same comparison as the replay outcome), the pump reported suspended, more than one upload of the cycle, or no reading in the 10 minutes before the cycle. Nothing is ranked. At most 500 are listed."),
         ("Replay history and lanes", "Earlier forecasts: the forecasts of up to 6 reported cycles before the chosen one, each from its own start, for comparison only. Uploads without a cycle time and forecasts not stored or not readable are left out and counted. IOB and COB lanes: the values Loop reported, one per cycle at their own times. Time without a value is hatched, never filled."),
         ("Replay outcome", "The cycle's own forecast 15, 30, 60 and 120 minutes after the cycle, against the glucose measured then: on the line between readings, or the nearest reading within 150 seconds. Forecast minus measured. Never compared with a later forecast, never extended past its last value, and nothing after now. Later carbs and boluses are listed, not blamed."),
         ("Data quality", "Gaps over 10 minutes; readings less than 30 seconds apart; times more than 5 minutes in the future; the same value for an hour; one reading at least 30 mg/dL (1.7 mmol/L) away from both neighbours; and a drop of at least 3 mg/dL (0.17 mmol/L) per minute for 10 minutes that rebounds as fast within an hour. A flag is a pattern in the data, not a diagnosis. No reading is removed."),
@@ -340,6 +342,7 @@ struct AnalysisDefinitionsView: View {
             (AtlasReport.metricID, AtlasReport.metricVersion),
             (ReplayBuilder.policyID, ReplayBuilder.policyVersion), (ReplayOutcomeEvaluation.metricID, ReplayOutcomeEvaluation.metricVersion),
             (ReplayContextJoin.policyID, ReplayContextJoin.policyVersion),
+            (ReplaySearch.metricID, ReplaySearch.metricVersion),
         ]
         return metrics.map { "\($0.0) v\($0.1)" }.joined(separator: ", ") + "."
     }()
