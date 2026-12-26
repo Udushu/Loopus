@@ -1,6 +1,6 @@
 # ADR 0017: Cycle replay, one past Loop cycle as it was reported
 
-Status: accepted. PR 1 merged (PR #40), PR 2 merged (PR #41). PR 3, context and diagnostics, asked for on 2026-12-25. PR 4–6 are planned, each reviewed before the next starts.
+Status: accepted. PR 1 merged (PR #40), PR 2 merged (PR #41), PR 3 merged (PR #47). PR 4, forecast history and IOB/COB lanes, asked for on 2026-12-25, before the owner's check of PR 3 on a device. PR 5–6 are planned, each reviewed before the next starts.
 
 ## Context
 The owner wants to look at one moment in the past and see what Loop reported then: the cycle time, IOB and COB, the forecast, the commands and the pump state, and afterwards what was measured. The owner's brief is in `docs/cycle-replay-specification.md` (v1.2).
@@ -58,6 +58,13 @@ Rules of PR 1 (`replay.grouping` v1, `docs/metric-definitions.md`):
 - Deep links: a meal (at its first carbs), an Atlas day (at noon) and a data-quality flag (at its start) open replay at the nearest cycle and say how far it is. Across a gap, the nearest on either side is shown and called a gap.
 - Not in this PR: Loop's own override and settings sections of the device status are not decoded yet; the override shown is the logged treatment. A link from Live is not added, so Live does not change.
 - Owner check on device: a few cycles against Loop and Nightscout, by match or mismatch category only (spec §8).
+
+## PR 4: forecast history and IOB/COB lanes
+
+- Earlier forecasts, off by default: the forecasts of the 1–6 reported cycles before the chosen one (3 by default), each from its own start and spacing, lighter and dotted, labelled by cycle time. The chosen forecast stays dashed and dark. Upload-only anchors are passed over, and forecasts not stored or rejected are left out; each is counted under the chart (RP19). Only those few forecasts are read, by upload. Displayed, never scored, averaged or blended.
+- IOB and COB lanes, on by default: one point per cycle (the upload shown in replay), at the value's own time, as steps with a dot per value. A value with only an upload time has a hollow dot. Runs break where points are more than 10 minutes apart, and the time without a value is hatched: no zero fill, no bridging (RP20). IOB below zero is drawn below the zero line. Labelled "reported by Loop".
+- The lanes come from the uploads already read for the day (`replayTelemetry`), not from a new query. That read covers the day and 6 hours on either side, so a 12 or 24 hour view of an early cycle is hatched before it.
+- Not in this PR: values of later uploads of a cycle in the lanes; a tap on a lane value.
 
 ## Limits
 - Nightscout keeps the latest revision of a record. "Earliest retained upload" may not be the first version Loop sent.

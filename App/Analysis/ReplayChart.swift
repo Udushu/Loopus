@@ -13,6 +13,10 @@ struct ReplayChart: View {
     let hours: Int
     let reveal: Bool
     let unit: GlucoseUnit
+    /// Forecasts of earlier cycles, newest first (PR 4). Empty when the comparison is off.
+    let earlier: [ReplayEarlierForecast]
+    /// IOB and COB lanes as reported by Loop (PR 4).
+    let showsLanes: Bool
     let onPick: (Date) -> Void
     @Environment(\.theme) private var theme
     @State private var plotX: PlotX?
@@ -20,7 +24,9 @@ struct ReplayChart: View {
     private var ranges = StoredRanges()
 
     init(day: ReplayDay, cycle: ReplayCycle, detail: ReplayDetail?, hours: Int, reveal: Bool, unit: GlucoseUnit,
-         onPick: @escaping (Date) -> Void) {
+         earlier: [ReplayEarlierForecast] = [], showsLanes: Bool = false, onPick: @escaping (Date) -> Void) {
+        self.earlier = earlier
+        self.showsLanes = showsLanes
         self.day = day
         self.cycle = cycle
         self.detail = detail
@@ -68,6 +74,16 @@ struct ReplayChart: View {
         }
     }
 
+    /// Each earlier forecast from its own start and spacing, cut to the view. Never joined to another.
+    private var earlierPoints: [Point] {
+        earlier.flatMap { e in
+            e.forecast.valuesMgdL.enumerated().compactMap { i, v -> Point? in
+                let at = e.forecast.startAt.addingTimeInterval(Double(i) * e.forecast.interval)
+                return at >= start && at <= end ? Point(id: "e\(e.id)-\(i)", series: "Earlier \(e.id)", at: at, mgdL: v) : nil
+            }
+        }
+    }
+
     /// Stretches without readings from the left edge to the last shown time. Never bridged by a line.
     private var gaps: [Gap] {
         let shown = (before + after).map(\.measuredAt).sorted()
@@ -86,7 +102,10 @@ struct ReplayChart: View {
         let past = line(before, "Before")
         let later = line(after, "After")
         let forecast = forecastPoints
-        let domain = ReportFormat.yDomain((past + later + forecast).map(\.mgdL), unit: unit)
+        let older = earlierPoints
+        let domain = ReportFormat.yDomain((past + later + forecast + older).map(\.mgdL), unit: unit)
+        let iobRuns = showsLanes ? day.iob.within(start, shownUntil) : []
+        let cobRuns = showsLanes ? day.cob.within(start, shownUntil) : []
         let laneEnd = shownUntil.addingTimeInterval(1)
         let boluses = day.log.boluses(from: start, to: laneEnd)
         let carbs = day.log.carbs(from: start, to: laneEnd)
@@ -117,6 +136,22 @@ struct ReplayChart: View {
                         LineMark(x: .value("Time", p.at), y: .value("Glucose", y(p.mgdL)), series: .value("Series", p.series))
                             .foregroundStyle(theme.ink2)
                             .lineStyle(StrokeStyle(lineWidth: 1, lineCap: .round, lineJoin: .round))
+                    }
+                    ForEach(older) { p in
+                        LineMark(x: .value("Time", p.at), y: .value("Glucose", y(p.mgdL)), series: .value("Series", p.series))
+                            .foregroundStyle(theme.ink2.opacity(0.55))
+                            .lineStyle(StrokeStyle(lineWidth: 1, dash: [1.5, 2.5]))
+                    }
+                    ForEach(earlier) { e in
+                        // Labelled by its cycle time at its first value in view.
+                        if let first = older.first(where: { $0.series == "Earlier \(e.id)" }) {
+                            PointMark(x: .value("Time", first.at), y: .value("Glucose", y(first.mgdL)))
+                                .symbolSize(10)
+                                .foregroundStyle(theme.ink2)
+                                .annotation(position: .bottom, spacing: 1) {
+                                    Text(AnalysisFormat.time(e.cycleAt, day.timeZone)).font(.caption2).foregroundStyle(theme.ink2)
+                                }
+                        }
                     }
                     ForEach(forecast) { p in
                         LineMark(x: .value("Time", p.at), y: .value("Glucose", y(p.mgdL)), series: .value("Series", p.series))
@@ -178,6 +213,10 @@ struct ReplayChart: View {
                             }
                         }
                 }
+                if showsLanes {
+                    reportedLane(isIOB: true, runs: iobRuns)
+                    reportedLane(isIOB: false, runs: cobRuns)
+                }
                 if hasBasal {
                     Color.clear
                         .frame(height: BasalLane.height)
@@ -198,6 +237,23 @@ struct ReplayChart: View {
         .onChange(of: cycle.id) { selection = nil }
     }
 
+    private func reportedLane(isIOB: Bool, runs: [[ReplayReportedPoint]]) -> some View {
+        let format: (Double) -> String = isIOB ? { ReplayFormat.signedUnits($0) } : { LiveFormat.grams($0) }
+        let spoken: (Double) -> String = isIOB
+            ? { "\($0 < 0 ? "minus " : "")\(LiveFormat.units(abs($0))) units" }
+            : { "\(LiveFormat.grams($0)) grams" }
+        return Color.clear
+            .frame(height: ReportedLane.height)
+            .overlay {
+                if let plotX {
+                    ReportedLane(title: isIOB ? "IOB" : "COB", unitLabel: isIOB ? "U" : "g", runs: runs, start: start, end: end,
+                                 shownUntil: shownUntil, plot: plotX, format: format, spoken: spoken)
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(isIOB ? "replayIOBLane" : "replayCOBLane")
+    }
+
     private func legend(hasTreatments: Bool, hasBasal: Bool, hasSchedule: Bool) -> String {
         var parts = ["Solid: measured up to the cycle (vertical line).", "Dashed: this cycle's own forecast."]
         if reveal { parts.append("Thin: measured after the cycle, up to 2 hours.") }
@@ -210,6 +266,12 @@ struct ReplayChart: View {
             parts.append("No profile is known for this time, so no schedule is shown.")
         }
         if hasBasal { parts.append("Neither is delivered insulin.") }
+        if !earlier.isEmpty {
+            parts.append("Dotted, lighter: the forecasts of earlier cycles, each from its own start and labelled by its cycle time. Shown for comparison, not scored.")
+        }
+        if showsLanes {
+            parts.append("IOB and COB: the values Loop reported, one step per cycle, at their own times; a hollow dot has only its upload time. Hatched: no value reported. IOB below zero is valid.")
+        }
         if !reveal { parts.append("Later readings and entries are hidden until you reveal the outcome.") }
         return parts.joined(separator: " ")
     }
